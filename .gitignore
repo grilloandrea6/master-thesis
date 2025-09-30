@@ -8,3 +8,5 @@
 /*.out
 /*.pdf
 /*.rubbercache
+/*.fdb_latexmk
+/*.fls

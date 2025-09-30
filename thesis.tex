@@ -12,120 +12,204 @@
 % Options: MScThesis, BScThesis, MScProject, BScProject
 \usepackage[MScThesis,lablogo]{EPFLreport}
 \usepackage{xspace}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\title{A wonderful thesis\\about solving MPC on Intel Loihi 2 Neuromorphic chip}
+\author{Andrea Grillo}
+% \supervisor{The Doctoral Student}
+\adviser{Prof. Brian Plancher - A2R Lab, Dartmouth College}
+\coadviser{Prof. Colin Neil Jones - Automatic Control Lab, EPFL}
+% \expert{The External Reviewer}
 
-\title{A wonderful thesis\\about the merits of scientific writing}
-\author{The Student}
-\supervisor{The Doctoral Student}
-\adviser{Prof. Dr. sc. ETH Mathias Payer}
-\coadviser{Second Adviser}
-\expert{The External Reviewer}
+
 
 \newcommand{\sysname}{FooSystem\xspace}
 
 \begin{document}
 \maketitle
+
 \makededication
 \makeacks
 
-\begin{abstract}
-The \sysname tool enables lateral decomposition of a multi-dimensional
-flux compensator along the timing and space axes.
 
-The abstract serves as an executive summary of your project.
-Your abstract should cover at least the following topics, 1-2 sentences for
-each: what area you are in, the problem you focus on, why existing work is
-insufficient, what the high-level intuition of your work is, maybe a neat
-design or implementation decision, and key results of your evaluation.
+
+\begin{abstract}
+\textbf{TO BE DEFINED}
+
 \end{abstract}
 
-\begin{frenchabstract}
-For a doctoral thesis, you have to provide a French translation of the
-English abstract. For other projects this is optional.
-\end{frenchabstract}
 
 \maketoc
 
-%%%%%%%%%%%%%%%%%%%%%%
+
+%------------------------------------------------
 \chapter{Introduction}
-%%%%%%%%%%%%%%%%%%%%%%
 
-The introduction is a longer writeup that gently eases the reader into your
-thesis~\cite{dinesh20oakland}. Use the first paragraph to discuss the setting.
-In the second paragraph you can introduce the main challenge that you see.
-The third paragraph lists why related work is insufficient.
-The fourth and fifth paragraphs discuss your approach and why it is needed.
-The sixth paragraph will introduce your thesis statement. Think how you can
-distill the essence of your thesis into a single sentence.
-The seventh paragraph will highlight some of your results
-The eights paragraph discusses your core contribution.
+Model Predictive Control (MPC) has emerged as a powerful control paradigm for robotics and other cyber-physical systems. Unlike classical controllers such as PID, which rely on simple feedback rules, MPC formulates the control problem as a constrained optimization problem that is solved at every timestep. By incorporating a prediction model of the system dynamics and optimizing over a finite horizon, MPC enables the handling of input and state constraints while anticipating future behavior. This makes it especially suitable for robotics, where constraints on actuators and safety-critical limits on states are pervasive.
 
-This section is usually 3-5 pages.
+However, the real-time nature of MPC comes with a significant computational burden. At each control step, typically within milliseconds, the controller must solve a quadratic programming (QP) problem or, in more complex cases, a sequence of non-convex problems approximated by convex formulations. The computational bottleneck is often the repeated solution of large-scale linear systems derived from the Karush--Kuhn--Tucker (KKT) conditions. Efficiently solving these problems under stringent latency requirements is therefore central to deploying MPC in practical robotic applications.
 
-%%%%%%%%%%%%%%%%%%%%
-\chapter{Background}
-%%%%%%%%%%%%%%%%%%%%
+Traditional hardware platforms such as microcontrollers (MCUs), CPUs, GPUs, and FPGAs each present trade-offs in terms of speed, energy efficiency, and precision. For example, MCUs without floating-point units (FPUs) struggle with the precision demands of optimization solvers, while GPUs and FPGAs offer parallelism but face limitations in integration and energy efficiency. This motivates the exploration of alternative hardware architectures that can accelerate optimization-based control.
 
-The background section introduces the necessary background to understand your
-work. This is not necessarily related work but technologies and dependencies
-that must be resolved to understand your design and implementation.
+Neuromorphic hardware, such as Intel’s Loihi chip, provides a fundamentally different computing paradigm inspired by the brain. Loihi implements event-driven, asynchronous spiking neural networks (SNNs) with local memory, thereby avoiding the bottlenecks of global memory access. Importantly, it operates with fixed-point arithmetic, which raises questions about the feasibility of implementing numerical optimization methods in this environment. If successful, however, mapping MPC solvers to neuromorphic platforms could yield highly efficient, low-power control solutions for embedded robotics.
 
-This section is usually 3-5 pages.
+The central question of this thesis is therefore: \textit{How can MPC optimization problems, particularly the solution of linear systems arising from KKT conditions, be mapped onto neuromorphic hardware such as Loihi?}
 
+The contributions of this thesis are threefold:
+\begin{enumerate}
+  \item A systematic formulation of MPC problems as optimization problems amenable to neuromorphic computation, emphasizing the role of linear system solvers.
+  \item An exploration of iterative methods (Jacobi, Richardson, gradient descent) in fixed-point arithmetic and their mapping to spiking neural networks.
+  \item Experimental results obtained on Intel Loihi, including the deployment of a robotic control policy to evaluate the feasibility of neuromorphic MPC.
+\end{enumerate}
 
-%%%%%%%%%%%%%%%%
-\chapter{Design}
-%%%%%%%%%%%%%%%%
+%------------------------------------------------
+\chapter{Background and Problem Formulation}
 
-Introduce and discuss the design decisions that you made during this project.
-Highlight why individual decisions are important and/or necessary. Discuss
-how the design fits together.
+\section{Control Systems and MPC}
 
-This section is usually 5-10 pages.
+Robotic control systems rely on feedback loops in which sensor measurements are used to adjust actuator commands. A conventional control design may employ a proportional--integral--derivative (PID) controller, which is computationally simple but limited in handling complex dynamics and constraints. In contrast, Model Predictive Control (MPC) uses an explicit model of the robot’s dynamics to predict future states over a finite horizon and selects control actions by solving an optimization problem that minimizes a cost function while respecting constraints.
 
+Formally, the standard linear MPC problem can be stated as:
+\begin{align}
+\min_{u_0, \dots, u_{N-1}} \quad & \sum_{k=0}^{N-1} \ell(x_k, u_k) + \ell_f(x_N) \\
+\text{s.t.} \quad & x_{k+1} = A x_k + B u_k, \quad x_0 = x_{\text{current}}, \\
+& x_k \in \mathcal{X}, \quad u_k \in \mathcal{U}.
+\end{align}
 
-%%%%%%%%%%%%%%%%%%%%%%%%
-\chapter{Implementation}
-%%%%%%%%%%%%%%%%%%%%%%%%
+Here, $x_k$ denotes the system state, $u_k$ the control input, and $\ell(\cdot), \ell_f(\cdot)$ are stage and terminal cost functions. For quadratic costs and linear dynamics with convex constraints, the resulting optimization is a quadratic program (QP).
 
-The implementation covers some of the implementation details of your project.
-This is not intended to be a low level description of every line of code that
-you wrote but covers the implementation aspects of the projects.
+\section{From MPC to Optimization Problems}
 
-This section is usually 3-5 pages.
+While linear MPC leads to convex QPs, nonlinear system dynamics or non-convex constraints lead to more complex formulations. In practice, nonlinear MPC problems are often solved by sequential quadratic programming (SQP) methods, in which the original non-convex problem is approximated by a sequence of convex QPs. This highlights the central role of quadratic programming in MPC.
 
+A general quadratic program has the form:
+\begin{align}
+\min_{z} \quad & \tfrac{1}{2} z^T H z + f^T z \\
+\text{s.t.} \quad & G z \leq h, \quad A z = b,
+\end{align}
+where $H$ is positive semidefinite.
 
-%%%%%%%%%%%%%%%%%%%%
-\chapter{Evaluation}
-%%%%%%%%%%%%%%%%%%%%
+The Karush--Kuhn--Tucker (KKT) conditions yield:
+\begin{align}
+\begin{bmatrix}
+H & A^T \\
+A & 0
+\end{bmatrix}
+\begin{bmatrix}
+z \\ \lambda
+\end{bmatrix}
+=
+\begin{bmatrix}
+-f \\ b
+\end{bmatrix}.
+\end{align}
+The resulting KKT matrix is typically large, sparse, and indefinite. Its solution constitutes the main computational bottleneck in real-time MPC.
 
-In the evaluation you convince the reader that your design works as intended.
-Describe the evaluation setup, the designed experiments, and how the
-experiments showcase the individual points you want to prove.
+\section{Hardware--Software Considerations}
 
-This section is usually 5-10 pages.
+The numerical solution of KKT systems depends critically on hardware capabilities. Floating-point precision ensures accuracy but is costly in terms of energy and hardware resources, while fixed-point arithmetic is cheaper but more error-prone. Efficient MPC deployment thus depends on choosing hardware that balances speed, precision, and energy.
 
+%------------------------------------------------
+\chapter{Hardware--Software Codesign for MPC}
 
-%%%%%%%%%%%%%%%%%%%%%%
-\chapter{Related Work}
-%%%%%%%%%%%%%%%%%%%%%%
+\section{Traditional Hardware Options}
 
-The related work section covers closely related work. Here you can highlight
-the related work, how it solved the problem, and why it solved a different
-problem. Do not play down the importance of related work, all of these
-systems have been published and evaluated! Say what is different and how
-you overcome some of the weaknesses of related work by discussing the 
-trade-offs. Stay positive!
+\subsection{Microcontrollers (MCUs)}
+Microcontrollers are widely used in robotics due to their small size, low power consumption, and ease of integration. However, MCUs often lack dedicated FPUs, requiring software-emulated floating-point operations that significantly increase computation time.
 
-This section is usually 3-5 pages.
+\subsection{Field-Programmable Gate Arrays (FPGAs)}
+FPGAs provide highly parallelized computation and deterministic timing. They allow the custom design of arithmetic pipelines and can perform multiple operations simultaneously, enabling low-latency execution of linear algebra routines. Floating-point operations, however, are resource-intensive.
 
+\subsection{Other Accelerators}
+GPUs and ASICs offer high throughput but consume significant power, limiting their use in embedded robotics.
 
-%%%%%%%%%%%%%%%%%%%%
-\chapter{Conclusion}
-%%%%%%%%%%%%%%%%%%%%
+\section{Neuromorphic Hardware: Intel Loihi}
 
-In the conclusion you repeat the main result and finalize the discussion of
-your project. Mention the core results and why as well as how your system
-advances the status quo.
+Loihi implements asynchronous, event-driven spiking neural networks with local memory. Neurons communicate via spikes and process using fixed-point arithmetic.
+
+\subsection{Opportunities}
+\begin{itemize}
+  \item Energy efficiency from event-driven processing.
+  \item Parallel computation of large-scale networks.
+  \item Reduced memory bottlenecks via local storage.
+\end{itemize}
+
+\subsection{Challenges}
+\begin{itemize}
+  \item Limited precision due to fixed-point representation.
+  \item Reformulating numerical algorithms into spike-based computation.
+  \item Asynchronous updates complicating convergence guarantees.
+\end{itemize}
+
+%------------------------------------------------
+\chapter{Solving Optimization Problems in Fixed Precision}
+
+\section{Linear System Solvers}
+
+Iterative solvers are well-suited to fixed-point arithmetic.
+
+\subsection{Jacobi Iteration}
+\[
+x_i^{(k+1)} = \frac{1}{A_{ii}} \left(b_i - \sum_{j \neq i} A_{ij} x_j^{(k)}\right).
+\]
+
+\subsection{Richardson Iteration}
+\[
+x^{(k+1)} = x^{(k)} + \omega (b - A x^{(k)}).
+\]
+
+\subsection{Gradient Descent}
+\[
+x^{(k+1)} = x^{(k)} - \alpha (A x^{(k)} - b).
+\]
+
+\section{Mapping Iterative Solvers to Spiking Neural Networks}
+
+Variables can be encoded as spike trains; synaptic weights represent matrix elements. Iterative solvers are realized via recurrent dynamics.
+
+%------------------------------------------------
+\chapter{Overview of Existing Methods}
+
+\section{Hardware Acceleration of MPC}
+FPGAs, GPUs, and ASICs have been used to accelerate MPC, with varying trade-offs in latency, precision, and energy efficiency.
+
+\section{Neuromorphic Approaches}
+Spiking neural networks have been studied for optimization. Loihi has been applied to adaptive filtering, estimation, and small-scale optimization tasks.
+
+%------------------------------------------------
+\chapter{Preliminary Experiments on Loihi}
+
+\section{Stage 1: Linear Solver Experiments}
+Small-scale solvers (Jacobi, Richardson, gradient descent) were mapped to Loihi SNNs. Evaluation focused on convergence, accuracy, and spike efficiency.
+
+\section{Stage 2: Porting a Robotic Control Policy}
+The GenLoco locomotion policy was converted to an SNN and quantized for Loihi. Performance was evaluated in simulation.
+
+\section{Implications}
+Results suggest that iterative solvers can be mapped onto Loihi, with manageable precision constraints.
+
+%------------------------------------------------
+\chapter{Overview of Loihi 2 Architecture}
+
+Loihi 2 builds on the original chip with enhanced precision, programmability, and scalability.
+
+\section{Core Architecture}
+128 neuromorphic cores with 1024 neurons each, interconnected via a network-on-chip.
+
+\section{Learning and Adaptation}
+Supports supervised, unsupervised, and reinforcement learning via programmable synaptic plasticity.
+
+\section{Precision and Representation}
+Employs 32-bit integer arithmetic, improving numerical range compared to the original Loihi.
+
+\section{Energy Efficiency}
+Event-driven, asynchronous processing yields significant energy savings.
+
+\section{Scalability}
+Multi-chip systems such as Hala Point scale Loihi 2 to billions of neurons and synapses.
+
+%------------------------------------------------
+
 
 \cleardoublepage
 \phantomsection
@@ -148,3 +232,4 @@ advances the status quo.
 % \end{itemize}
 
 \end{document}
+
