@@ -64,7 +64,93 @@ The contributions of this thesis are threefold:
 
 %------------------------------------------------
 \chapter{Background and Problem Formulation}
+\section{Introduction to Control Systems}
 
+A control system is a framework designed to regulate the behavior of dynamic systems so that their outputs follow a desired performance specification. Control systems are fundamental in engineering and applied sciences, as they enable the manipulation of system behavior through deliberate input actions to achieve stability, accuracy, and robustness, even in the presence of disturbances and uncertainties.
+
+Controlling a system entails the systematic adjustment of its inputs based on the current state and desired objectives to achieve a specified output. This process requires a precise understanding of the system’s dynamics and the implementation of strategies to regulate its behavior effectively.
+
+\subsection{Fundamental Concepts}
+
+\begin{itemize}
+\item{\textbf{System} - a system is defined as a set of components that interact to transform one or more inputs into corresponding outputs. Systems can be physical, such as mechanical, electrical, or thermal processes, or abstract, such as economic or biological models. The behavior of a system is governed by its internal structure and dynamic properties.}
+
+\item {\textbf{Input} - The input represents the external action, excitation, or control signal applied to the system to influence its behavior. Inputs are typically chosen to drive the system toward a desired operational point or trajectory.}
+
+\item{\textbf{State} - The state of a system is a set of variables that captures its instantaneous condition and completely characterizes its future evolution, given the system dynamics and inputs. States are often represented in vector form in state-space analysis.}
+
+\item{\textbf{Output} - The output is the measurable response of the system to its inputs and initial conditions. Outputs represent the quantities of interest in a control problem and are used to assess performance relative to design objectives.}
+
+\item {\textbf{Controllers and Feedback} - A controller is an algorithmic or physical entity that manipulates the system input based on available information to drive the system toward the desired output. Feedback refers to the mechanism by which information about the system output is measured and fed back into the controller to reduce the deviation from the desired performance.
+
+The integration of feedback results in a closed-loop system, wherein the controller continuously adjusts the input based on real-time output measurements. Closed-loop control enhances system stability, accuracy, and robustness to uncertainties. In contrast, an open-loop system operates without feedback and cannot compensate for disturbances or modeling errors.}
+\end{itemize}
+Example: Temperature Regulation in a Closed-Loop System
+
+Consider a temperature control system for a thermal process:
+
+Input: Desired temperature setpoint.
+
+System: Heating or cooling apparatus and the thermal environment.
+
+State: Current temperature of the process.
+
+Output: Measured temperature.
+
+Controller: Device that adjusts the heating/cooling power.
+
+Feedback: Real-time measurement of the output temperature to correct deviations from the setpoint.
+
+This closed-loop configuration ensures precise regulation of the process temperature despite external disturbances or variations in system parameters.
+
+Control systems theory forms the foundation for advanced techniques in automation, optimization, and dynamic systems analysis, providing the mathematical and conceptual tools necessary to design controllers for complex and uncertain systems.
+
+\subsection{Mathematical Representation of Dynamical Systems}
+In control theory, a \textbf{dynamical system} is typically modeled through a set of equations that describe the evolution of its internal variables over time. For continuous-time nonlinear systems, the dynamics are commonly expressed in state-space form as
+\begin{align}
+\dot{x}(t) &= f(x(t), u(t)) \\
+y(t) &= g(x(t), u(t))
+\end{align}
+where $ x(t) \in \mathbb{R}^n$ denotes the \textbf{state vector}, $u(t) \in \mathbb{R}^m$ the \textbf{input vector}, and $y(t) \in \mathbb{R}^p$ the \textbf{output vector}. The functions $f(\cdot)$ and $g(\cdot)$ capture the system's dynamics and output mapping, respectively, and may be nonlinear in general.
+
+\subsubsection{Linear Systems and Linear State-Space models}
+If the underlying relationships are linear, or can be approximated as such, the system dynamics can be written using a \textbf{linear time-invariant (LTI) state-space representation}:
+\begin{align}
+\dot{x}(t) &= Ax(t) + Bu(t)) \\
+y(t) &= Cx(t) +D u(t))
+\end{align}
+where $A \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times m}$, $C \in \mathbb{R}^{p \times n}$, $D \in \mathbb{R}^{p \times m}$ define the linear structure of the system. LTI models are fundamental in modern control theory because they allow he use of powerful tools from linear algebra, stability theory, and optimal control.
+
+\subsection{Linearization of Nonlinear Systems}
+Many real-world systems are inherently nonlinear; however, when operating around a specific equilibrium or nominal trajectory, it is often useful to approximate them by a linear model. This process, known as linearization, involves computing the Jacobian matrices of $f$ and $g$ at an equilibrium point $(x_e,u_e)$. \\
+The matrices of the resulting linearized system are, therefore, computed as:
+\begin{align}
+\tilde{A} &= \left. \frac{\partial f}{\partial x} \right|_{(x,u)=(x_e,u_e)}
+\qquad 
+\tilde{B} = \left. \frac{\partial f}{\partial u} \right|_{(x,u)=(x_e,u_e)} \\[6pt]
+\tilde{C} &= \left. \frac{\partial g}{\partial x} \right|_{(x,u)=(x_e,u_e)}
+\qquad 
+\tilde{D} = \left. \frac{\partial g}{\partial u} \right|_{(x,u)=(x_e,u_e)}
+\end{align}
+The resulting linear system is defined on the deviation from the equilibrium point:
+\begin{align}
+\delta\dot{x}(t) &= A\delta x(t) + B\delta u(t)) \\
+\delta y(t) &= C\delta x(t) +D \delta u(t))
+\end{align}
+
+\subsection{Discrete-Time Modeling for Digital Control}
+In modern control applications, controllers are often implemented digitally. As a consequence, continuous-time system models must be converted into discrete-time form using a chosen sampling period $T_s$. The resulting discrete-time dynamical system is written as
+\begin{align}
+x_{k+1} &= f_d(x_k,u_k) \\
+y_k &= g_d(x_k, u_k)
+\end{align}
+where $x_k$, $u_k$ and $y_k$ denote the state, input, and output sampled at time $t=kT_s$, and $f_d$, $g_d$ represent the discrete-time dynamics.
+For linear systems, or linearized models, discretization produces the discretre-time LTI representation
+\begin{align}
+x_{k+1} &= A_d x_k + B_d u_k \\
+y_k &= C_d x_k + D_d u_k
+\end{align}
+where
 \section{Control Systems and MPC}
 
 Robotic control systems rely on feedback loops in which sensor measurements are used to adjust actuator commands. A conventional control design may employ a proportional--integral--derivative (PID) controller, which is computationally simple but limited in handling complex dynamics and constraints. In contrast, Model Predictive Control (MPC) uses an explicit model of the robot’s dynamics to predict future states over a finite horizon and selects control actions by solving an optimization problem that minimizes a cost function while respecting constraints.
