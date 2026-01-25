@@ -15,7 +15,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{float}
-\title{Solving linear MPC on alternative computing plaforms: experiments on Neuromorphic Hardware and FPGAs}
+\title{Solving linear MPC on alternative computing platforms: experiments on Neuromorphic Hardware and FPGAs}
 \author{Andrea Grillo}
 % \supervisor{The Doctoral Student}
 \adviser{Prof. Brian Plancher - A2R Lab, Dartmouth College}
@@ -124,8 +124,8 @@ The matrices of the resulting linearized system are, therefore, computed as:
 \end{align}
 The resulting linear system is defined on the deviation from the equilibrium point:
 \begin{align}
-\delta\dot{x}(t) &= \tilde{A}\delta x(t) + \tilde{B}\delta u(t)) \\
-\delta y(t) &= \tilde{C}\delta x(t) + \tilde{D} \delta u(t))
+\delta\dot{x}(t) &= \tilde{A}\delta x(t) + \tilde{B}\delta u(t) \\
+\delta y(t) &= \tilde{C}\delta x(t) + \tilde{D} \delta u(t)
 \end{align}
 
 \subsection{Discrete-Time Modeling for Digital Control}
@@ -164,7 +164,7 @@ At each sampling instant, it solves a constrained optimization problem of the fo
 Here, $x_k$ denotes the system state, $u_k$ the control input, and $\ell(\cdot), \ell_f(\cdot)$ are stage and terminal cost functions. \\
 In general, the cost function is chosen to be quadratic, in order to simplify the resolution of the optimal control problem. Quadratic costs lead to smooth and convex objective functions, which are easier to handle both algebraically and numerically. If the dynamics and/or the constraints are nonlinear, the resulting problem becomes a \textbf{nonlinear program (NLP)}, which is in general difficult to solve. A common approach in nonlinear MPC is to use \textbf{Sequential Quadratic Programming (SQP)}. SQP methods consist in taking successive linear (and affine) approximations of the dynamics and constraints around the current solution estimate, and solving the corresponding quadratic subproblems. The solution of each subproblem is then used to update the trajectory, gradually approximating the true solution. \\
 However, SQP methods are only \textbf{locally} convergent: they might converge to a local minimum or fail to converge if the initialization is poor or the problem is strongly non-convex. \\
-However, when the cost is quadratic, the dynamics are linear, and the constraints are convex, the resulting optimization problem is a quadratic program (QP). QPs benefit from strong theoretical guarantees, and many efficient solvers exist for them. In this case, the optimal control problem can be formulated as:
+When the cost is quadratic, the dynamics are linear, and the constraints are convex, the resulting optimization problem is a quadratic program (QP). QPs benefit from strong theoretical guarantees, and many efficient solvers exist for them. In this case, the optimal control problem can be formulated as:
 
 \begin{align}
 \min_{u_0, \dots, u_{N-1}} \quad & \sum_{k=0}^{N-1} (x^\top _kQx_k + u^\top _kRu_k) + x_N^\top Px_N \\
@@ -190,13 +190,13 @@ Recent results have demonstrated that linear MPC is even capable of controlling 
 
 
 \section{From MPC to Optimization Problems}
-In the following sections, we will focus only on solving QP for linear MPC. However, this does not come with loss of generality, because, as explained before, nonlinear MPC can be also approximated by a sequence of convex QP problems.\\
+In the following sections, we will focus only on solving QP for linear MPC, without loss of generality, because, as explained before, nonlinear MPC can be also approximated by a sequence of convex QP problems.\\
 A general quadratic program has the form:
 \begin{equation}
 \begin{aligned}
-\min_{z} \quad & \tfrac{1}{2} x^\top  H x + q^\top  x \\
+\min_{x} \quad & \tfrac{1}{2} x^\top  H x + q^\top  x \\
 \text{s.t.} \quad & G x \leq h \\
-\quad & A x = b
+& A x = b
 \end{aligned}
 \label{standardQP}
 \end{equation}
@@ -219,7 +219,7 @@ The optimality conditions of this problem, also called Karush--Kuhn--Tucker (KKT
 & \mu_i \,\big( G_i x - h_i \big) = 0 
 \quad \forall i .
 \end{align}
-As we can see, due to the inequality constraints, which introduce a nonlinear complementarity condition in the KKT system, this is not a trivial problem to solve and a linear system solve is not enough. In continuation, we will provide an overview of traditional methods for solving this kind of problems.
+As we can see, due to the inequality constraints, which introduce a nonlinear complementarity condition in the KKT system, this is not a trivial problem to solve and a linear system solve is not enough. Next, we will provide an overview of traditional methods for solving this kind of problems.
 \subsection{Methods for solving QPs}
 \begin{itemize}
     \item \textbf{Active-set methods} were the first widely used algorithms for QPs. They work by guessing which inequality constraints are active (binding) at the solution and iteratively updating this set. Active-set methods can be warm-started, which makes them efficient when solving a sequence of similar problems. However, in the worst case, they may need to explore many possible active sets, making them slow for large problems. \\
@@ -297,7 +297,7 @@ Despite their potential, alternative computing platforms face several challenges
 
 %------------------------------------------------
 \chapter{The ADMM algorithm}
-This section presents the ADMM algorithm and explains how it is applied to the solution of linear MPC problems.
+This chapter presents the ADMM algorithm and explains how it is applied to the solution of linear MPC problems.
 
 The alternating direction method of multipliers (ADMM) solves problems of the form
 \begin{align}
@@ -364,7 +364,7 @@ y^k \to y^\star .
 Although ADMM is a first-order method, it is particularly effective when the subproblems are easily solvable or separable, and it scales well to large problems.
 
 \subsection{ADMM for solving QP problems}\label{ADMMforQPs}
-Now we will consider a QP in the standard form as in \ref{standardQP}.\\
+Now we will consider a QP in the standard form as in Equation~\ref{standardQP}.\\
 This can be rewritten, introducing the variables $z$, as:
 \begin{equation}
 \begin{aligned}
@@ -380,7 +380,7 @@ That is also equivalent to:
 \text{s.t.} \quad & A x = z
 \end{aligned}
 \end{equation}
-Where $I_{\ell,u}$ is the indicator function
+where $I_{[\ell,u]}$ is the indicator function
 
 \begin{equation}
 I_{[\ell,u]}(z)\,{=}\begin{cases}
@@ -604,7 +604,7 @@ The cost function penalizes deviations from the desired state \(x_\mathrm{ref}\)
 \[
 J(z) = \sum_{k=0}^{N-1} (x_k - x_\mathrm{ref})^\top Q (x_k - x_\mathrm{ref}) + (u_k - u_\mathrm{ref})^\top R (u_k - u_\mathrm{ref}) + (x_N - x_\mathrm{ref})^\top Q_f (x_N - x_\mathrm{ref}),
 \]
-where \(Q, R, Q_f\) are diagonal matrices reflecting the maximum allowable deviations for each state and input.  
+where \(Q, R, Q_f\) are positive semi-definite weight matrices that penalize deviations in states and inputs.  
 
 These matrices are stacked along the diagonal of the Hessian \(P\) of the QP:
 \[
@@ -683,9 +683,9 @@ The resulting QP matrices (\(P, A, l, u\)) fully encode the linear MPC problem f
 
 Their block-diagonal and sparse structure is critical to achieving high-performance, real-time execution on resource-constrained hardware.
 
-\subsection{Linear System Solve}
+\subsection{Linear System Solving}
 
-The first step of the ADMM iteration (Eq.~\ref{linSysSolve}), which consist in the solution of a linear system, is the most computationally demanding part of the algorithm.  
+The first step of the ADMM iteration (Eq.~\ref{linSysSolve}), which consists of solving a linear system, is the most computationally demanding part of the algorithm.  
 
 The coefficient matrix $K$ is known in advance and exhibits a sparse, banded structure with low bandwidth (Fig.~\ref{fig:KMat}). This allows for an efficient, structure-exploiting linear solver.
 
@@ -752,7 +752,7 @@ l_{n,n-h+1} & \cdots & l_{n,n-1} & l_{n,n}^{-1}
 \end{bmatrix}.
 \]
 
-In \(L_\mathrm{band}\), each row contains only the nonzero elements within the bandwidth, with the **last element storing the reciprocal of the diagonal entry**.  
+In \(L_\mathrm{band}\), each row contains only the nonzero elements within the bandwidth, with the \textbf{last element storing the reciprocal of the diagonal entry}.  
 Zero-padding is applied at the beginning of the first few rows to maintain uniform row lengths.  
 
 This representation reduces both memory usage and computational overhead:
@@ -790,13 +790,14 @@ This sparse representation, together with the banded storage of the Cholesky fac
 It provides a good balance between memory efficiency and computational speed, allowing all linear algebra operations to be mapped naturally onto the FPGA.
 
 
-\section{hls module implementation, with sliding window}
-in this section an overview of the HLS implementation will be given, highlighting the optimizations 
-\subsection{ fpga onboard: PCB}
+\section{HLS Module Implementation}
+In this section an overview of the HLS implementation will be given, highlighting the optimizations.
 
-\subsection{integrating the hls IP in a fpga project}
-\subsection{SPI communication}
-\subsection{Crazyflie firmware integration}
+\subsection{FPGA Onboard: PCB Design}
+
+\subsection{Integrating the HLS IP in an FPGA Project}
+\subsection{SPI Communication}
+\subsection{Crazyflie Firmware Integration}
 
 \chapter{Implementation on Neuromorphic Hardware}
 
