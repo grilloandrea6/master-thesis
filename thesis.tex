@@ -14,7 +14,8 @@
 \usepackage{xspace}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
-\title{A wonderful thesis\\about solving MPC on Intel Loihi 2 Neuromorphic chip}
+\usepackage{float}
+\title{Solving linear MPC on alternative computing plaforms: experiments on Neuromorphic Hardware and FPGAs}
 \author{Andrea Grillo}
 % \supervisor{The Doctoral Student}
 \adviser{Prof. Brian Plancher - A2R Lab, Dartmouth College}
@@ -23,7 +24,12 @@
 
 
 
-\newcommand{\sysname}{FooSystem\xspace}
+
+% \newcommand{\sysname}{FooSystem\xspace}
+
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\setlength{\parindent}{0pt}
 
 \begin{document}
 \maketitle
@@ -34,8 +40,13 @@
 
 
 \begin{abstract}
-\textbf{TO BE DEFINED}
+Advanced control algorithms such as Model Predictive Control (MPC) offer strong performance guarantees for robotic systems, but their computational complexity often limits deployment on resource-constrained, low-power platforms. This thesis investigates hardware-efficient implementations of linear MPC, focusing on reduced-precision computation and alternative computing platforms to enable real-time control on embedded robotic systems.
 
+First, a linear MPC solver based on the Alternating Direction Method of Multipliers (ADMM) is implemented and optimized for deployment on an FPGA. The solver is designed using fixed-point arithmetic and tailored to the architectural constraints of FPGA hardware. A custom printed circuit board (PCB) integrating the FPGA is developed and mounted on a Crazyflie quadrotor, enabling fully onboard execution of the MPC controller. Experimental results demonstrate real-time closed-loop control and highlight the practical challenges of timing, numerical precision, memory bandwidth, and hardware–software co-design in embedded control deployment.
+
+Second, the thesis explores the implementation of an ADMM-based linear MPC solver for neuromorphic computing platforms. The solver is reformulated to align with the constraints of neuromorphic hardware, and its behavior is evaluated in simulation using GPU-based acceleration. This study investigates the impact of limited numerical precision and alternative computational paradigms on convergence properties and control performance, providing insights into the feasibility of neuromorphic approaches for optimization-based control.
+
+Overall, this work bridges advanced control algorithms and emerging hardware platforms by demonstrating how optimization-based controllers can be adapted to operate under strict resource constraints. The results contribute to the understanding of reduced-precision control, hardware-aware algorithm design, and the practical deployment of MPC on edge and non-von-Neumann computing architectures for robotics applications.
 \end{abstract}
 
 
@@ -47,20 +58,19 @@
 
 Model Predictive Control (MPC) has emerged as a powerful control paradigm for robotics and other cyber-physical systems. Unlike classical controllers such as PID, which rely on simple feedback rules, MPC formulates the control problem as a constrained optimization problem that is solved at every timestep. By incorporating a prediction model of the system dynamics and optimizing over a finite horizon, MPC enables the handling of input and state constraints while anticipating future behavior. This makes it especially suitable for robotics, where constraints on actuators and safety-critical limits on states are pervasive.
 
-However, the real-time nature of MPC comes with a significant computational burden. At each control step, typically within milliseconds, the controller must solve a quadratic programming (QP) problem or, in more complex cases, a sequence of non-convex problems approximated by convex formulations. The computational bottleneck is often the repeated solution of large-scale linear systems derived from the Karush--Kuhn--Tucker (KKT) conditions. Efficiently solving these problems under stringent latency requirements is therefore central to deploying MPC in practical robotic applications.
+However, the real-time nature of MPC comes with a significant computational burden. At each control step, typically within milliseconds, the controller must solve a quadratic programming (QP) problem or, in more complex cases, a sequence of non-convex problems approximated by convex formulations. The computational bottleneck is often the repeated solution of large-scale linear systems. Efficiently solving these problems under stringent latency requirements is therefore central to deploying MPC in practical robotic applications.
 
-Traditional hardware platforms such as microcontrollers (MCUs), CPUs, GPUs, and FPGAs each present trade-offs in terms of speed, energy efficiency, and precision. For example, MCUs without floating-point units (FPUs) struggle with the precision demands of optimization solvers, while GPUs and FPGAs offer parallelism but face limitations in integration and energy efficiency. This motivates the exploration of alternative hardware architectures that can accelerate optimization-based control.
+Traditional hardware platforms such as microcontrollers (MCUs), CPUs, GPUs, and FPGAs each present trade-offs in terms of speed, energy efficiency, and precision. For example, MCUs without floating-point units (FPUs) struggle with the precision demands of optimization solvers, while GPUs offer parallelism but face limitations in integration and energy efficiency. This motivates the exploration of alternative hardware architectures that can accelerate optimization-based control.
 
 Neuromorphic hardware, such as Intel’s Loihi chip, provides a fundamentally different computing paradigm inspired by the brain. Loihi implements event-driven, asynchronous spiking neural networks (SNNs) with local memory, thereby avoiding the bottlenecks of global memory access. Importantly, it operates with fixed-point arithmetic, which raises questions about the feasibility of implementing numerical optimization methods in this environment. If successful, however, mapping MPC solvers to neuromorphic platforms could yield highly efficient, low-power control solutions for embedded robotics.
 
-The central question of this thesis is therefore: \textit{How can MPC optimization problems, particularly the solution of linear systems arising from KKT conditions, be mapped onto neuromorphic hardware such as Loihi?}
 
-The contributions of this thesis are threefold:
-\begin{enumerate}
-  \item A systematic formulation of MPC problems as optimization problems amenable to neuromorphic computation, emphasizing the role of linear system solvers.
-  \item An exploration of iterative methods (Jacobi, Richardson, gradient descent) in fixed-point arithmetic and their mapping to spiking neural networks.
-  \item Experimental results obtained on Intel Loihi, including the deployment of a robotic control policy to evaluate the feasibility of neuromorphic MPC.
-\end{enumerate}
+The contributions of this thesis are threefold: \textbf{ToDo}
+% \begin{enumerate}
+%   \item A systematic formulation of MPC problems as optimization problems amenable to neuromorphic computation, emphasizing the role of linear system solvers.
+%   \item An exploration of iterative methods (Jacobi, Richardson, gradient descent) in fixed-point arithmetic and their mapping to spiking neural networks.
+%   \item Experimental results obtained on Intel Loihi, including the deployment of a robotic control policy to evaluate the feasibility of neuromorphic MPC.
+% \end{enumerate}
 
 %------------------------------------------------
 \chapter{Background and Problem Formulation}
@@ -73,38 +83,17 @@ Controlling a system entails the systematic adjustment of its inputs based on th
 \subsection{Fundamental Concepts}
 
 \begin{itemize}
-\item{\textbf{System} - a system is defined as a set of components that interact to transform one or more inputs into corresponding outputs. Systems can be physical, such as mechanical, electrical, or thermal processes, or abstract, such as economic or biological models. The behavior of a system is governed by its internal structure and dynamic properties.}
+\item{\textbf{System}} - a system is defined as a set of components that interact to transform one or more inputs into corresponding outputs. Systems can be physical, such as mechanical, electrical, or thermal processes, or abstract, such as economic or biological models. The behavior of a system is governed by its internal structure and dynamic properties.
 
-\item {\textbf{Input} - The input represents the external action, excitation, or control signal applied to the system to influence its behavior. Inputs are typically chosen to drive the system toward a desired operational point or trajectory.}
+\item {\textbf{Input}} - The input represents the external action, excitation, or control signal applied to the system to influence its behavior. Inputs are typically chosen to drive the system toward a desired operational point or trajectory.
 
-\item{\textbf{State} - The state of a system is a set of variables that captures its instantaneous condition and completely characterizes its future evolution, given the system dynamics and inputs. States are often represented in vector form in state-space analysis.}
+\item{\textbf{State}} - The state of a system is a set of variables that captures its instantaneous condition and completely characterizes its future evolution, given the system dynamics and inputs. States are often represented in vector form in state-space analysis.
 
-\item{\textbf{Output} - The output is the measurable response of the system to its inputs and initial conditions. Outputs represent the quantities of interest in a control problem and are used to assess performance relative to design objectives.}
+\item{\textbf{Output}} - The output is the measurable response of the system to its inputs and initial conditions. Outputs represent the quantities of interest in a control problem and are used to assess performance relative to design objectives.
 
-\item {\textbf{Controllers and Feedback} - A controller is an algorithmic or physical entity that manipulates the system input based on available information to drive the system toward the desired output. Feedback refers to the mechanism by which information about the system output is measured and fed back into the controller to reduce the deviation from the desired performance.
-
-The integration of feedback results in a closed-loop system, wherein the controller continuously adjusts the input based on real-time output measurements. Closed-loop control enhances system stability, accuracy, and robustness to uncertainties. In contrast, an open-loop system operates without feedback and cannot compensate for disturbances or modeling errors.}
+\item {\textbf{Controllers and Feedback}} - A controller is an algorithmic or physical entity that manipulates the system input based on available information to drive the system toward the desired output. Feedback refers to the mechanism by which information about the system output is measured and fed back into the controller to reduce the deviation from the desired performance. \\
+The integration of feedback results in a closed-loop system, wherein the controller continuously adjusts the input based on real-time output measurements. Closed-loop control enhances system stability, accuracy, and robustness to uncertainties. In contrast, an open-loop system operates without feedback and cannot compensate for disturbances or modeling errors.
 \end{itemize}
-Example: Temperature Regulation in a Closed-Loop System
-
-Consider a temperature control system for a thermal process:
-
-Input: Desired temperature setpoint.
-
-System: Heating or cooling apparatus and the thermal environment.
-
-State: Current temperature of the process.
-
-Output: Measured temperature.
-
-Controller: Device that adjusts the heating/cooling power.
-
-Feedback: Real-time measurement of the output temperature to correct deviations from the setpoint.
-
-This closed-loop configuration ensures precise regulation of the process temperature despite external disturbances or variations in system parameters.
-
-Control systems theory forms the foundation for advanced techniques in automation, optimization, and dynamic systems analysis, providing the mathematical and conceptual tools necessary to design controllers for complex and uncertain systems.
-
 \subsection{Mathematical Representation of Dynamical Systems}
 In control theory, a \textbf{dynamical system} is typically modeled through a set of equations that describe the evolution of its internal variables over time. For continuous-time nonlinear systems, the dynamics are commonly expressed in state-space form as
 \begin{align}
@@ -116,10 +105,11 @@ where $ x(t) \in \mathbb{R}^n$ denotes the \textbf{state vector}, $u(t) \in \mat
 \subsubsection{Linear Systems and Linear State-Space models}
 If the underlying relationships are linear, or can be approximated as such, the system dynamics can be written using a \textbf{linear time-invariant (LTI) state-space representation}:
 \begin{align}
-\dot{x}(t) &= Ax(t) + Bu(t)) \\
-y(t) &= Cx(t) +D u(t))
+\dot{x}(t) &= Ax(t) + Bu(t) \\
+y(t) &= Cx(t) +D u(t)
 \end{align}
-where $A \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times m}$, $C \in \mathbb{R}^{p \times n}$, $D \in \mathbb{R}^{p \times m}$ define the linear structure of the system. LTI models are fundamental in modern control theory because they allow he use of powerful tools from linear algebra, stability theory, and optimal control.
+where $A \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times m}$, $C \in \mathbb{R}^{p \times n}$, $D \in \mathbb{R}^{p \times m}$ define the linear structure of the system. 
+% LTI models are fundamental in modern control theory because they allow he use of powerful tools from linear algebra, stability theory, and optimal control.
 
 \subsection{Linearization of Nonlinear Systems}
 Many real-world systems are inherently nonlinear; however, when operating around a specific equilibrium or nominal trajectory, it is often useful to approximate them by a linear model. This process, known as linearization, involves computing the Jacobian matrices of $f$ and $g$ at an equilibrium point $(x_e,u_e)$. \\
@@ -134,8 +124,8 @@ The matrices of the resulting linearized system are, therefore, computed as:
 \end{align}
 The resulting linear system is defined on the deviation from the equilibrium point:
 \begin{align}
-\delta\dot{x}(t) &= A\delta x(t) + B\delta u(t)) \\
-\delta y(t) &= C\delta x(t) +D \delta u(t))
+\delta\dot{x}(t) &= \tilde{A}\delta x(t) + \tilde{B}\delta u(t)) \\
+\delta y(t) &= \tilde{C}\delta x(t) + \tilde{D} \delta u(t))
 \end{align}
 
 \subsection{Discrete-Time Modeling for Digital Control}
@@ -145,89 +135,864 @@ x_{k+1} &= f_d(x_k,u_k) \\
 y_k &= g_d(x_k, u_k)
 \end{align}
 where $x_k$, $u_k$ and $y_k$ denote the state, input, and output sampled at time $t=kT_s$, and $f_d$, $g_d$ represent the discrete-time dynamics.
-For linear systems, or linearized models, discretization produces the discretre-time LTI representation
+For linear systems, or linearized models, discretization produces the discrete-time LTI representation
 \begin{align}
 x_{k+1} &= A_d x_k + B_d u_k \\
 y_k &= C_d x_k + D_d u_k
 \end{align}
-where
-\section{Control Systems and MPC}
-
-Robotic control systems rely on feedback loops in which sensor measurements are used to adjust actuator commands. A conventional control design may employ a proportional--integral--derivative (PID) controller, which is computationally simple but limited in handling complex dynamics and constraints. In contrast, Model Predictive Control (MPC) uses an explicit model of the robot’s dynamics to predict future states over a finite horizon and selects control actions by solving an optimization problem that minimizes a cost function while respecting constraints.
-
-Formally, the standard linear MPC problem can be stated as:
+Numerous methods exist for discretizing a system representation; however, a detailed discussion is beyond the scope of this thesis.
+\section{Overview of control techniques}
+Traditional control strategies can broadly be categorized into model-based and model-free approaches, depending on the extent to which the controller explicitly relies on a mathematical model of the plant dynamics.
+\subsection{Model-free Control}
+Model-free control techniques do not depend on an explicit mathematical model of the system dynamics. Instead, they rely on heuristic or data-driven principles to regulate the system. Although generally less precise than model-based strategies, they are attractive in applications where modeling is difficult or expensive. In the past years, model-free control such as Reinforcement Learning techniques have gained popularity because of their outstanding performances. However, they often lack strong theoretical guarantees, especially for safety-critical applications. Their reliance on data also introduces challenges related to stability, sample efficiency, and robustness.
+\subsection{Model-based Control}
+Model-based control methods require an explicit representation of the system, typically in state-space form, to design controllers that achieve stability, robustness, and performance objectives.
+% \subsubsection{Linear Quadratic Regulator (LQR)}
+For example, the \textbf{Linear Quadratic Regulator (LQR)} is a widely used optimal control technique for linear systems. It seeks a state-feedback control law of the form
+\begin{align}
+u(t) &= -Kx(t)
+\end{align}
+that minimizes a quadratic performance cost, involving state deviations and control effort along an infinite horizon. LQR takes advantage of the knowledge of the system matrices $A$ and $B$ and provides optimal solutions for the assumed model. In this case there exist a closed-form solution to the optimal control problem.
+\subsection{Model Predictive Control (MPC)}
+Model Predictive Control relies on an optimization-driven approach. It uses the model of the system dynamics to predict future states over a finite horizon and selects control actions by solving an optimization problem that minimizes a cost function while respecting constraints. \\
+At each sampling instant, it solves a constrained optimization problem of the following form:
 \begin{align}
 \min_{u_0, \dots, u_{N-1}} \quad & \sum_{k=0}^{N-1} \ell(x_k, u_k) + \ell_f(x_N) \\
-\text{s.t.} \quad & x_{k+1} = A x_k + B u_k, \quad x_0 = x_{\text{current}}, \\
+\text{s.t.} \quad & x_{k+1} = f_d(x_k,u_k), \quad x_0 = x(t), \\
 & x_k \in \mathcal{X}, \quad u_k \in \mathcal{U}.
 \end{align}
+Here, $x_k$ denotes the system state, $u_k$ the control input, and $\ell(\cdot), \ell_f(\cdot)$ are stage and terminal cost functions. \\
+In general, the cost function is chosen to be quadratic, in order to simplify the resolution of the optimal control problem. Quadratic costs lead to smooth and convex objective functions, which are easier to handle both algebraically and numerically. If the dynamics and/or the constraints are nonlinear, the resulting problem becomes a \textbf{nonlinear program (NLP)}, which is in general difficult to solve. A common approach in nonlinear MPC is to use \textbf{Sequential Quadratic Programming (SQP)}. SQP methods consist in taking successive linear (and affine) approximations of the dynamics and constraints around the current solution estimate, and solving the corresponding quadratic subproblems. The solution of each subproblem is then used to update the trajectory, gradually approximating the true solution. \\
+However, SQP methods are only \textbf{locally} convergent: they might converge to a local minimum or fail to converge if the initialization is poor or the problem is strongly non-convex. \\
+However, when the cost is quadratic, the dynamics are linear, and the constraints are convex, the resulting optimization problem is a quadratic program (QP). QPs benefit from strong theoretical guarantees, and many efficient solvers exist for them. In this case, the optimal control problem can be formulated as:
 
-Here, $x_k$ denotes the system state, $u_k$ the control input, and $\ell(\cdot), \ell_f(\cdot)$ are stage and terminal cost functions. For quadratic costs and linear dynamics with convex constraints, the resulting optimization is a quadratic program (QP).
+\begin{align}
+\min_{u_0, \dots, u_{N-1}} \quad & \sum_{k=0}^{N-1} (x^\top _kQx_k + u^\top _kRu_k) + x_N^\top Px_N \\
+\text{s.t.} \quad & x_{k+1} = A_d x_k + B_d u_k, \quad k=0,...,N-1 \\
+\quad & x_0 = \hat{x}(t), \\
+& x_k \in \mathcal{X}, \quad u_k \in \mathcal{U}.
+\end{align}
+where $\mathcal{X}$ and $\mathcal{U}$ are polyhedra, defined as:
+\begin{align}
+\mathcal{X} &:= \{ x \mid Fx \le f \}\\
+\mathcal{U} &:= \{ u \mid Mu \le m \}
+\end{align}
+To keep the problem convex and well-posed, the following conditions have to be satisfied by the cost matrices:
+\begin{align}
+Q \succeq 0, \quad R \succ 0, \quad P \succeq 0
+\end{align}
+
+\section{Linear MPC vs Nonlinear MPC} 
+Nonlinear MPC is, in principle, more accurate than linear MPC since it exploits the full nonlinear model of the system. However, the resulting optimization problem is non-convex, and convergence to the global optimum is not guaranteed; in practice, the solution quality strongly depends on initialization and solver behavior.
+
+Linear MPC, instead, allows the optimization problem to be solved to optimality with strong theoretical guarantees, and it performs well in practice even for highly nonlinear systems such as quadrupeds and humanoids. Thanks to frequent replanning and feedback, linear MPC can compensate for modeling errors and capture the dominant dynamics sufficiently well.
+Recent results have demonstrated that linear MPC is even capable of controlling reliable and efficient locomotion behaviors \cite{effectivenessLinearModel}, a notable outcome given the highly nonlinear nature of quadrupedal systems.
+
 
 \section{From MPC to Optimization Problems}
-
-While linear MPC leads to convex QPs, nonlinear system dynamics or non-convex constraints lead to more complex formulations. In practice, nonlinear MPC problems are often solved by sequential quadratic programming (SQP) methods, in which the original non-convex problem is approximated by a sequence of convex QPs. This highlights the central role of quadratic programming in MPC.
-
+In the following sections, we will focus only on solving QP for linear MPC. However, this does not come with loss of generality, because, as explained before, nonlinear MPC can be also approximated by a sequence of convex QP problems.\\
 A general quadratic program has the form:
+\begin{equation}
+\begin{aligned}
+\min_{z} \quad & \tfrac{1}{2} x^\top  H x + q^\top  x \\
+\text{s.t.} \quad & G x \leq h \\
+\quad & A x = b
+\end{aligned}
+\label{standardQP}
+\end{equation}
+where $H$ is positive semidefinite, otherwise the problem is non convex and hard to solve.\\
+For this problem we can define the Lagrangian function:
 \begin{align}
-\min_{z} \quad & \tfrac{1}{2} z^T H z + f^T z \\
-\text{s.t.} \quad & G z \leq h, \quad A z = b,
+\mathcal{L}(x, \lambda, \mu) = \frac{1}{2} x^\top H x + q^\top x + \lambda^\top (A x - b) + \mu^\top (G x - h),
 \end{align}
-where $H$ is positive semidefinite.
-
-The Karush--Kuhn--Tucker (KKT) conditions yield:
+where \(\lambda\) and \(\mu\) are the Lagrange multipliers for equality and inequality constraints, respectively.
+The optimality conditions of this problem, also called Karush--Kuhn--Tucker (KKT) conditions, yield:
 \begin{align}
+\textbf{Stationarity:} \quad 
+& H x + q + A^\top \lambda + G^\top \mu = 0, \\
+\textbf{Primal feasibility:} \quad 
+& A x = b, \\
+& G x \le h, \\
+\textbf{Dual feasibility:} \quad 
+& \mu \ge 0, \\
+\textbf{Complementarity:} \quad 
+& \mu_i \,\big( G_i x - h_i \big) = 0 
+\quad \forall i .
+\end{align}
+As we can see, due to the inequality constraints, which introduce a nonlinear complementarity condition in the KKT system, this is not a trivial problem to solve and a linear system solve is not enough. In continuation, we will provide an overview of traditional methods for solving this kind of problems.
+\subsection{Methods for solving QPs}
+\begin{itemize}
+    \item \textbf{Active-set methods} were the first widely used algorithms for QPs. They work by guessing which inequality constraints are active (binding) at the solution and iteratively updating this set. Active-set methods can be warm-started, which makes them efficient when solving a sequence of similar problems. However, in the worst case, they may need to explore many possible active sets, making them slow for large problems. \\
+    \item \textbf{Interior-point methods} became popular in the 1980s and are now commonly used in commercial solvers. These methods handle constraints using barrier functions and solve a series of unconstrained problems to approach the optimum. Interior-point methods are very robust and work well across a wide range of problems, but they are harder to warm-start and may not scale efficiently for extremely large QPs. \\
+    \item \textbf{First-order methods}, including operator splitting techniques such as the Alternating Direction Method of Multipliers (ADMM), only use gradient information and have very cheap computational steps. They are well suited for embedded or large-scale problems where modest accuracy is sufficient. First-order methods are simple to implement, can be distributed across multiple processors, and are effective for real-time applications. Their drawbacks are slower convergence to high accuracy and sensitivity to algorithm parameters.
+\end{itemize}
+
+
+
+\section{The Challenge of Real-time Optimization for MPC}
+
+As described in the previous section, Model Predictive Control (MPC) is a powerful but computationally demanding control strategy for dynamical systems. Unlike classical controllers such as PID or LQR, which involve simple algebraic computations, MPC requires solving an optimization problem at each control step. The need to repeatedly solve such problems in real time is what makes MPC particularly challenging for fast or high-dimensional systems.
+
+Historically, MPC was first applied in the 1980s to the control of chemical industrial processes, where system dynamics are relatively slow and control hardware could accommodate significant computational requirements. In these applications, control cycles were on the order of seconds or minutes, allowing the use of general-purpose computers to solve the underlying optimization problems.
+
+In recent years, advances in computing power have made it possible to run MPC on systems with faster dynamics and higher update rates. Nevertheless, optimizing MPC for either very large problems (e.g., long prediction horizons or systems with many degrees of freedom) or very fast dynamics remains a challenge. This is particularly critical for modern applications such as robotics, autonomous vehicles, or embedded systems, where computational resources are constrained and power consumption must be minimized.
+
+Moreover, with the slowdown of Moore's law, relying solely on increasingly powerful CPUs is no longer a viable strategy for improving MPC performance. Simply waiting for faster hardware each year is no longer a reliable path, so alternative strategies are required. These include the development of tailored optimization algorithms that exploit problem structure, as well as solvers designed for specific hardware platforms to maximize computational efficiency.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{images/moore law.png}
+    \caption{Although transistor counts continue to increase in accordance with Moore’s Law, single-thread performance has reached a plateau.}
+    \label{fig:moore}
+\end{figure}
+This approach is generally referred to as \textbf{hardware-software co-design} \cite{optimizingAtAllScales}, in which the algorithm is carefully crafted and optimized with respect to:
+\begin{itemize}
+    \item the specific hardware on which it will run, and
+    \item the structure of the optimization problem it is intended to solve.
+\end{itemize}
+By co-designing algorithms and hardware, one can achieve real-time performance even on embedded platforms with limited computational resources.
+
+
+\section{Compute Hardware Platforms}
+In this section, we review the different computing platforms commonly used to solve optimization problems, highlighting the strengths and challenges of each class.
+
+\subsection{CPU}
+Central Processing Units (CPUs) are versatile processors capable of performing fast sequential computations. They are widely used in both desktop and embedded applications, and are the platforms most commonly employed to solve optimization problems due to their general-purpose nature and broad software support. 
+
+In the context of embedded systems and robotics, microcontrollers (MCUs) are a special class of CPUs that are particularly attractive because of their small size, low power consumption, and ease of integration. However, many MCUs lack dedicated floating-point units (FPUs), which means that floating-point operations must often be emulated in software, significantly increasing computation time. Additionally, CPUs execute operations sequentially, limiting the potential for parallelization and reducing scalability for larger or more complex optimization problems.
+
+Despite these limitations, recent advances in algorithm design and computational techniques have enabled the deployment of MPC and optimization algorithms even on very small MCUs. Approaches such as \textbf{Explicit MPC} \cite{explicitMPC}, in which the optimal control policy is precomputed offline as a piecewise affine function and then retrieved at runtime via a lookup table, allow the control law to be evaluated extremely quickly without solving an optimization problem online. Other approaches, such as \textbf{TinyMPC} \cite{tinympc}, precompute and cache matrix factorizations to enable very fast online computation that is division- and inversion-free, significantly reducing computational load on resource-constrained microcontrollers.
+
+\subsection{GPU}
+Graphics Processing Units (GPUs) are highly parallel computing platforms designed to perform many operations simultaneously. They implement the \textbf{Single Instruction, Multiple Data (SIMD)} paradigm, in which a single instruction is applied concurrently to multiple data elements. This architecture allows GPUs to achieve very high throughput for linear algebra and other operations that can be vectorized, making them particularly attractive for solving large-scale optimization problems and MPCs with long prediction horizons or high-dimensional systems.
+
+Recent works have demonstrated that MPC solvers can indeed be efficiently implemented on GPUs \cite{gato, mpcgpu, osqp-gpu}, taking advantage of their massive parallelism to accelerate online computation. 
+
+However, GPUs have two main limitations:
+\begin{itemize}
+    \item \textbf{High power consumption:} GPUs typically require significant energy to operate, which limits their suitability for embedded applications with strict energy budgets.
+    \item \textbf{Limited compute flow flexibility:} The SIMD paradigm enforces that the same instruction is applied across large arrays of data. This makes it challenging to efficiently implement algorithms that require heterogeneous operations or branching, which can reduce performance for some optimization routines.
+\end{itemize}
+
+\subsection{FPGA}
+Field-Programmable Gate Arrays (FPGAs) provide highly parallel computation with deterministic timing. They allow the custom design of arithmetic pipelines and can perform multiple operations simultaneously, enabling low-latency execution of linear algebra routines. Floating-point operations on FPGAs are, however, resource-intensive and may require careful optimization to achieve acceptable performance.  
+
+A wide range of FPGA platforms is available, spanning from small, low-power devices suitable for embedded applications to large, high-end devices designed for computationally intensive tasks. This flexibility allows FPGAs to be tailored to both energy-constrained systems and large-scale optimization problems requiring significant computational resources.
+
+\subsection{Alternative Computing Platforms}
+Emerging computing platforms, such as hardware accelerators, neuromorphic processors \cite{neuromorphicComputing, Theilman2025NeuromorphicFEM}, and optical or photonic computing systems, offer opportunities to implement alternative solver architectures with the goal of reducing latency and energy consumption for MPC .
+
+These platforms are particularly attractive for specialized applications requiring extremely low-latency or highly energy-efficient computation.
+
+\subsubsection{Challenges of Alternative Computing Platforms}
+Despite their potential, alternative computing platforms face several challenges:
+\begin{itemize}
+    \item They are generally less general-purpose than CPUs and GPUs.
+    \item Many rely on non–von Neumann architectures, which are less mature and less widely understood.
+    \item Hardware integration is often platform-specific and requires tight hardware–software co-design.
+    \item The software stack must be highly optimized and tailored to the target hardware.
+    \item These platforms are not yet widely adopted, although interest and adoption are steadily increasing.
+    \item Numerical precision is often limited (e.g., fixed-point or reduced precision), requiring careful algorithm design to ensure convergence in the presence of quantization errors.
+\end{itemize}
+
+
+%------------------------------------------------
+\chapter{The ADMM algorithm}
+This section presents the ADMM algorithm and explains how it is applied to the solution of linear MPC problems.
+
+The alternating direction method of multipliers (ADMM) solves problems of the form
+\begin{align}
+\min_{x,z} \quad & f(x) + g(z) \\
+\text{subject to} \quad & Ax + Bz = c ,
+\end{align}
+with variables $x \in \mathbb{R}^n$ and $z \in \mathbb{R}^m$, where 
+$A \in \mathbb{R}^{p \times n}$, 
+$B \in \mathbb{R}^{p \times m}$, 
+and $c \in \mathbb{R}^p$. 
+We assume that $f$ and $g$ are closed, proper, and convex.  
+As we will show later, the standard QP form introduced in \ref{standardQP} can be rewritten in this form by introducing suitable auxiliary variables.
+
+\subsection{Augmented Lagrangian}
+
+To apply ADMM, we first form the augmented Lagrangian,
+\begin{align}
+L_\rho(x,z,y) 
+    = f(x) + g(z) 
+    + y^\top(Ax + Bz - c) 
+    + \tfrac{\rho}{2}\|Ax + Bz - c\|_2^2 ,
+\end{align}
+where $y \in \mathbb{R}^p$ is the Lagrange multiplier (dual variable) associated with the constraint, and $\rho > 0$ is a penalty parameter.  
+The quadratic term ensures strong convexity in the constraint residual and improves numerical stability compared to the standard Lagrangian.
+
+\subsection{ADMM iterations}
+
+ADMM proceeds by alternating between minimizing $L_\rho$ over $x$ and $z$, followed by a dual ascent step.  
+Given $(x^k, z^k, y^k)$, the updates are
+\begin{align}
+x^{k+1} 
+    &:= \arg\min_x \; L_\rho(x, z^k, y^k), \\
+z^{k+1} 
+    &:= \arg\min_z \; L_\rho(x^{k+1}, z, y^k), \\
+y^{k+1} 
+    &:= y^k + \rho\!\left(Ax^{k+1} + Bz^{k+1} - c\right).
+\end{align}
+
+Each iteration consists of:
+\begin{itemize}
+    \item \textbf{$x$-update:} minimize the augmented Lagrangian with respect to $x$ while holding $z$ and $y$ fixed.  
+    This step often corresponds to solving a simpler subproblem related to $f$.
+    
+    \item \textbf{$z$-update:} minimize with respect to $z$.  
+    This decouples the structure in $g$ and often yields closed-form or proximal updates.
+    
+    \item \textbf{Dual update:} a gradient ascent step on the dual variable.  
+    It can be written as  
+    \[
+    y^{k+1} = y^k + \rho r^{k+1}, \qquad 
+    r^{k+1} = Ax^{k+1} + Bz^{k+1} - c.
+    \]
+    The vector $r^{k+1}$ is the primal residual.
+\end{itemize}
+
+\subsection{Convergence}
+
+Under standard convexity assumptions, the ADMM iterates converge to a primal-dual solution:
+\[
+x^k \to x^\star, \qquad
+z^k \to z^\star, \qquad
+y^k \to y^\star .
+\]
+Although ADMM is a first-order method, it is particularly effective when the subproblems are easily solvable or separable, and it scales well to large problems.
+
+\subsection{ADMM for solving QP problems}\label{ADMMforQPs}
+Now we will consider a QP in the standard form as in \ref{standardQP}.\\
+This can be rewritten, introducing the variables $z$, as:
+\begin{equation}
+\begin{aligned}
+\min_{x} \quad & \tfrac{1}{2} x^\top  H x + q^\top  x \\
+\text{s.t.} \quad & A x = z \\
+\quad & \ell \leq z \leq u
+\end{aligned}
+\end{equation}
+That is also equivalent to:
+\begin{equation}
+\begin{aligned}
+\min_{x,z} \quad & \tfrac{1}{2} x^\top  H x + q^\top  x  + I_{[\ell,u]}(z)\\
+\text{s.t.} \quad & A x = z
+\end{aligned}
+\end{equation}
+Where $I_{\ell,u}$ is the indicator function
+
+\begin{equation}
+I_{[\ell,u]}(z)\,{=}\begin{cases}
+0&\hspace{-2mm}\text{if }\ell\leq z \leq u, \\
+\infty&\hspace{-2mm}\text{otherwise.}
+\end{cases}
+\end{equation}
+
+The Augmented lagrangian takes this form:
+\begin{equation}
+    L_\rho(x,z,y) = \tfrac{1}{2} x^\top  H x + q^\top  x  + I_{[\ell,u]}(z) + y^\top (Ax-z) + \tfrac{\rho}{2}\norm{Ax-z}^2_2
+\end{equation}
+
+\subsubsection{$x$-update}
+The $x$-update step is then an unconstrained minimization problem:
+\begin{equation}
+\begin{aligned}
+    x^{k+1} &= \argmin_x L_\rho(x, z^k, y^k)
+\end{aligned}
+\end{equation}
+That can be solved by taking the first-order derivative and setting it equal to 0:
+\begin{equation}
+    \begin{aligned}
+        \nabla_x L_\rho(x) = Hx + q + A^\top y  + \rho A^\top  (Ax - z) = 0
+    \end{aligned}
+\end{equation}
+Thus, the $x$-update is the solution of the following linear system, obtained by grouping the terms in $x$:
+\begin{equation}
+    (H + \rho A^\top A)x^{k+1} = -q-A^\top y+\rho A^\top z
+\end{equation}
+The coefficient matrix $(H + \rho A^\top A)$ does not change over ADMM iterations, and if the system model does not change (as in linear MPC), it will not change even for successive problems. This means that a factorization of this matrix can be computed once and then the solve of the system can be extremely fast. This is already exploited in existing solvers, such as OSQP \cite{osqp}.
+\subsubsection{$z$-update}
+
+The $z$-update minimizes the augmented Lagrangian with respect to $z$, while keeping $x$ and $y$ fixed:
+\begin{equation}
+    z^{k+1} = \arg\min_z \; I_{[\ell,u]}(z) - y^\top z + \frac{\rho}{2} \|Ax^{k+1} - z\|_2^2.
+\end{equation}
+
+Since $I_{[\ell,u]}(z)$ is an indicator function, going through some algebraic steps, this reduces to a projection onto the box $[\ell, u]$:
+\begin{equation}
+    z^{k+1} = \Pi_{[\ell,u]}\big(A x^{k+1} + \frac{1}{\rho}y^k\big),
+\end{equation}
+where $\Pi_{[\ell,u]}(\cdot)$ denotes elementwise projection onto the interval $[\ell,u]$.
+
+\subsubsection{$y$-update}
+
+Finally, the dual variable $y$ is updated by a gradient ascent step on the dual:
+\begin{equation}
+    y^{k+1} = y^k + \rho (A x^{k+1} - z^{k+1}).
+\end{equation}
+This completes the standard ADMM iteration for the QP.
+
+
+\chapter{FPGA implementation}
+In this chapter, we describe the complete hardware–software co-design process leading to the implementation of the ADMM algorithm on an FPGA and its deployment on a custom-designed PCB mounted on a Crazyflie platform, enabling efficient real-time flight control.
+
+\section{Sizing and Choice of the FPGA}
+
+The first step in the hardware--software co-design process is the selection of the target hardware for deployment. This choice is driven by a set of constraints and trade-offs, including available computational resources, communication latency, power consumption, and physical integration with the aerial platform.
+
+Three possible FPGA configurations were considered:
+
+\begin{enumerate}
+    \item \textbf{Offboard, bulky FPGA:}  
+    A large FPGA is used offboard, relaxing resource constraints and allowing the implementation of larger optimization problems (e.g., longer horizons and larger matrices). Communication with the drone occurs wirelessly via radio, supported by the existing firmware.
+
+    \item \textbf{Onboard, small FPGA:}  
+    The implementation is constrained to fit on the very small FPGA available on the Crazyflie expansion deck. While attractive from a miniaturization perspective, this option is extremely challenging due to the severely limited computational and memory resources.
+
+    \item \textbf{Onboard, medium FPGA:}  
+    An FPGA larger than the ICE40UP5K is selected, while still remaining small enough to fit on a $\approx 3.5 \times 3.5\text{ cm}$ PCB that can be mounted directly on the drone.
+\end{enumerate}
+
+When using an offboard FPGA, communication latency introduced by the wireless link must be carefully accounted for. However, this option benefits from significantly increased computational resources, enabling the solution of larger optimization problems. Conversely, an onboard FPGA eliminates wireless communication latency, but constrains the problem size due to limited available resources.
+
+The communication interface between the FPGA and the drone depends on the selected configuration:
+\begin{itemize}
+    \item \textbf{Onboard FPGA:} the Crazyflie expansion interface exposes UART, I\textsuperscript{2}C, and SPI communication buses.
+    \item \textbf{Offboard FPGA:} communication is performed via a USB radio dongle (Crazyradio~2.0\footnote{\url{https://www.bitcraze.io/products/crazyradio-2-0/}}), connected to a host computer that interfaces with the FPGA.
+\end{itemize}
+
+After evaluating all configurations, the onboard medium FPGA solution was selected for the following reasons:
+\begin{itemize}
+    \item While an offboard FPGA would simplify the implementation, it would conflict with the primary objective of this work: demonstrating that linear MPC can be solved on low-power edge hardware.
+    \item The very small FPGA available on the existing expansion deck (ICE40UP5K) presents an appealing challenge; however, the level of optimization required to implement ADMM on such constrained hardware would significantly exceed the scope of a master’s thesis. Furthermore, extending the controller with additional functionalities, such as obstacle avoidance, would be extremely difficult on this platform. Finally, the lack of mature high-level synthesis (HLS) tools for this FPGA further limits its practicality.
+\end{itemize}
+
+Based on these considerations, an \textbf{AMD Xilinx Artix-7 100T} FPGA was selected. This device is widely available, supported by mature development tools with HLS capabilities, and provides sufficient resources to accommodate the ADMM-based controller while enabling future extensions beyond basic tracking control.
+
+\section{High-Level Synthesis}
+
+High-Level Synthesis (HLS) is a design methodology that enables the generation of hardware descriptions from high-level programming languages such as C, C++, or SystemC. Instead of manually describing cycle-accurate behavior using Register-Transfer Level (RTL) languages (e.g., Verilog or VHDL), the designer specifies the algorithm at a higher level of abstraction, while the HLS tool automatically derives the corresponding hardware implementation, including datapaths, control logic, and memory interfaces.
+
+Compared to traditional RTL-based design, HLS significantly reduces development complexity and design time. This abstraction allows the designer to focus primarily on algorithmic correctness and architectural exploration, rather than low-level hardware details. In particular, HLS facilitates rapid iteration, enabling quick evaluation of different design choices such as loop unrolling, pipelining, and memory partitioning through simple code annotations and pragmas.
+
+In this work, HLS was chosen for several key reasons:
+\begin{itemize}
+    \item First, it substantially lowers the barrier to entry for FPGA-based acceleration, making the design process more accessible and manageable for a single developer. Implementing a sophisticated optimization algorithm such as ADMM directly in RTL would require a significant engineering effort, extensive debugging, and deep expertise in low-level hardware design. Achieving a functionally correct and high-performance RTL implementation of such an algorithm would typically demand a large, specialized team and a long development cycle.
+    \item Second, HLS provides greater flexibility during the hardware--software co-design process. Since the hardware description is derived from a high-level algorithmic specification, modifications to the problem formulation, numerical precision, or control structure can be implemented rapidly without rewriting large portions of RTL code. This flexibility is particularly valuable in research-oriented projects, where algorithmic changes are frequent and design requirements may evolve over time.
+    \item Finally, the use of HLS aligns with one of the broader objectives of this work: to demonstrate that efficient and high-performance hardware--software co-design does not necessarily require a large engineering team or industrial-scale resources. By relying on HLS, it is possible for a single researcher to develop, optimize, and deploy a complex FPGA-based control algorithm that achieves real-time performance on resource-constrained edge hardware. In contrast, an equivalent RTL-based approach would be significantly more difficult to realize within the scope of an individual master’s thesis, especially for an algorithm of comparable sophistication.
+\end{itemize}
+\section{the algorithm}
+The algorithm to be implemented is ADMM, as it has been described before (\ref{ADMMforQPs}).
+as a summary, the steps are the following:
+
+For each iteration, perform the following 3 steps:
+
+\begin{align}
+    &\text{Solve linear system: }   K \cdot x^+ = A^\top(\rho z - y) \\ \label{linSysSolve}
+    &z^+ = \Pi_{[\ell,u]} \big( A \cdot x^+ + \frac{y}{\rho} \big) \\
+    &y^+ = y + \rho \, (A \cdot x^+ - z^+)
+\end{align}
+
+Where the following implementation details apply:
+\begin{itemize}
+    \item The superscript $\cdot^+$ denotes the vector at the next iteration.
+    \item The vectors $x$, $y$, $z$ will be stored as fixed-point values in a fixed number of bits (24?). 
+    \item $\cdot$ denotes matrix multiplication.
+    \item $\rho$ is chosen as a power of 2, to enable efficient bit-shift implementation.
+    \item $\Pi_{[\ell,u]}$ is a clipping between the values $l$ and $u$, which can be chosen to optimize the clipping implementation.
+    \item All matrices are fixed and hardcoded at bitstream compile time.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/dataflow_fpga.png}
+    \caption{dataflow}
+    \label{fig:fpga_dataflow}
+\end{figure}
+\subsection{model of the drone, linearization, etc. with citation}
+we will start with the description of the model of the drone, how we linearize it, because the structure of all of this will have a huge impact on the algorithm design because we can exploit the structure of our problem, that depends on how we set it up in the first place
+
+- - - placeholder for all of this - - - 
+
+
+\subsection{Linear system solve}
+The first step of the algorithm \ref{linSysSolve} is the "hardest" and more computationally intense step of our algorithm.
+However, as we really know the data and the algorithm, we can exploit the structure of the problem.
+The coefficient matrix K of the linear system solve is sparse with a quite low bandwidth, so a s
+The matrix $K$ is sparse and banded with a low bandwidth (Fig.~\ref{fig:KMat}), so a structure-exploiting linear solver can be implemented. 
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/KMatrix.png}
+        \caption{K Matrix}
+        \label{fig:KMat}
+    \end{minipage}\hfill
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/sparsityPatternCholesky.png}
+        \caption{Cholesky factorization of matrix K}
+        \label{fig:cholSparsity}
+    \end{minipage}
+
+\end{figure}
+So we the Cholesky factorization of the matrix,
+\[
+K = L L^\top
+\]
+Here, \(L\) is a lower–triangular matrix that preserves a good level of sparsity from \(K\), as illustrated in Fig.~\ref{fig:cholSparsity}.  
+
+Once the factorization is performed offline, the linear system \(Kx = b\) can be solved online in FPGA in two steps involving forward and backward substitution.\\
+The Cholesky factor \(L\) has a mean of only 16 nonzero entries per row and a maximum of 21 for our problem. This does not change with the size of the problem.
+
+\section{The Algorithm}
+
+The algorithm implemented in this work is ADMM, as described in Section~\ref{ADMMforQPs}.  
+For clarity, the iteration steps can be summarized as follows:
+
+\begin{align}
+    &\text{Solve linear system: }   K \cdot x^+ = A^\top(\rho z - y) \\ \label{linSysSolve}
+    &z^+ = \Pi_{[\ell,u]} \big( A \cdot x^+ + \frac{y}{\rho} \big) \\
+    &y^+ = y + \rho \, (A \cdot x^+ - z^+)
+\end{align}
+
+The following implementation details are noteworthy:
+
+\begin{itemize}
+    \item The superscript $\cdot^+$ denotes the value at the next iteration.
+    \item The vectors $x$, $y$, and $z$ are represented using fixed-point arithmetic with a predetermined number of bits (e.g., 24 bits).
+    \item The symbol $\cdot$ represents matrix multiplication.
+    \item The penalty parameter $\rho$ is chosen as a power of 2 to enable efficient bit-shift operations.
+    \item $\Pi_{[\ell,u]}$ denotes clipping between the bounds $\ell$ and $u$, which can be optimized for efficient hardware implementation.
+    \item All matrices are constant and hardcoded at bitstream compile time.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/dataflow_fpga.png}
+    \caption{Dataflow diagram of the FPGA implementation.}
+    \label{fig:fpga_dataflow}
+\end{figure}
+
+\subsection{Drone Model and Linearization} \label{sec:drone_model}
+The first step in the design is the definition of the drone model and its linearization.  
+The structure of the model has a significant impact on the algorithm design, as the sparsity, bandedness, and other structural properties of the resulting matrices can be exploited in the solver to achieve efficient FPGA implementation.  
+
+% --- Placeholder for the model definition and linearization ---
+% This section will include:
+% - Equations of motion of the drone
+% - Linearization around the operating point
+% - State-space representation
+% - Discussion of how the model structure influences the ADMM implementation
+
+
+
+The dynamics of the Crazyflie quadrotor are modeled as a 13-dimensional system with four control inputs corresponding to the individual rotor thrusts:
+\[
+x = \begin{bmatrix} 
+p \\ q \\ v \\ \omega 
+\end{bmatrix} \in \mathbb{R}^{13}, \quad
+u = \begin{bmatrix} u_1 \\ u_2 \\ u_3 \\ u_4 \end{bmatrix} \in \mathbb{R}^{4},
+\]
+where \(p \in \mathbb{R}^3\) is the position, \(q \in \mathbb{R}^4\) is the quaternion representing orientation, \(v \in \mathbb{R}^3\) is the linear velocity, and \(\omega \in \mathbb{R}^3\) is the angular velocity.
+
+\subsubsection{Nonlinear Dynamics}
+
+The translational and rotational dynamics are governed by:
+\begin{align}
+\dot{p} &= v, \\
+\dot{q} &= \frac{1}{2} L(q) \, H \, \omega, \\
+\dot{v} &= \frac{1}{m} Q(q) \, F_\text{motors} + g_\text{vec}, \\
+\dot{\omega} &= J^{-1} \Big( -\hat{\omega} J \omega + \tau_\text{motors} \Big),
+\end{align}
+where:
+\begin{itemize}
+    \item \(m\) is the mass of the quadrotor, \(J \in \mathbb{R}^{3\times 3}\) is the inertia matrix.
+    \item \(L(q)\) is the quaternion kinematic matrix:
+    \[
+    L(q) = \begin{bmatrix} s & -v^\top \\ v & s I_3 + \hat{v} \end{bmatrix}, \quad q = [s, v^\top]^\top
+    \]
+        with \(\hat{v}\) the skew-symmetric matrix of \(v\).
+    \item \(H = \begin{bmatrix} 0_{1\times 3} \\ I_3 \end{bmatrix}\) maps angular velocity to quaternion derivative.
+    \item \(Q(q) = H^\top T L(q)^\top T L(q) H\) maps motor thrusts to body-frame accelerations (\(T = \mathrm{diag}(1,-1,-1,-1)\)).
+    \item \(F_\text{motors} = \begin{bmatrix} k_t & k_t & k_t & k_t \end{bmatrix}^\top \odot u\) is the thrust generated by the four motors, with thrust coefficient \(k_t\).
+    \item \(g_\text{vec} = [0,0,-g]^\top\) represents gravity.
+    \item \(\hat{\omega}\) is the skew-symmetric matrix of \(\omega\).
+    \item \(\tau_\text{motors} \in \mathbb{R}^3\) is the torque generated by the rotors, computed as:
+    \[
+    \tau_\text{motors} = 
+    \begin{bmatrix}
+        -\ell k_t (u_1 + u_2 - u_3 - u_4) \\
+        -\ell k_t (u_1 - u_2 - u_3 + u_4) \\
+        -k_m u_1 + k_m u_2 - k_m u_3 + k_m u_4
+    \end{bmatrix},
+    \]
+    where \(\ell\) is the motor arm length and \(k_m\) the torque coefficient.
+\end{itemize}
+
+\subsubsection{Linearization}
+
+To implement linear MPC, the nonlinear dynamics are linearized around a reference state \(x_\text{ref}\) and input \(u_\text{ref}\).  
+The Jacobians of the RK4-integrated dynamics are computed using automatic differentiation:
+\[
+A = \frac{\partial f_\text{RK4}}{\partial x} \Big|_{x_\text{ref},u_\text{ref}}, \qquad
+B = \frac{\partial f_\text{RK4}}{\partial u} \Big|_{x_\text{ref},u_\text{ref}}.
+\]
+
+Because the state includes quaternions, a coordinate transformation is applied to reduce the quaternion representation to a minimal 3D rotation variation:
+\[
+x_\text{lin} = E(q_\text{ref})^\top (x - x_\text{ref}), \qquad
+u_\text{lin} = E(q_\text{ref})^\top (u - u_\text{ref}),
+\]
+yielding the linearized system, with a state size of 12 instead of 13:
+\[
+x_\text{lin}^+ = A_\text{lin} x_\text{lin} + B_\text{lin} u_\text{lin}, \quad
+A_\text{lin} = E(q_\text{ref})^\top A E(q_\text{ref}), \quad
+B_\text{lin} = E(q_\text{ref})^\top B.
+\]
+
+
+
+The sparsity and structure of \(A_\text{lin}\) and \(B_\text{lin}\) are exploited in the ADMM implementation, allowing efficient FPGA computation even for long prediction horizons.
+
+
+\subsection{Construction of the QP Matrices}
+
+With the linearized quadrotor dynamics at hand (Section~\ref{sec:drone_model}), the next step is to formulate the quadratic program (QP) underlying the linear MPC problem.  
+This requires constructing the Hessian, equality constraints, and inequality constraints that encode the dynamics, cost, and input limits over the prediction horizon.
+
+\subsubsection{Prediction Horizon and Variables}
+
+Let \(N\) be the prediction horizon, and denote by \(x_k \in \mathbb{R}^{n}\) and \(u_k \in \mathbb{R}^{m}\) the state and control input at time step \(k\).  
+The QP decision vector is defined in an \emph{interleaved} ordering:
+\[
+z = \begin{bmatrix} x_0 \\ u_0 \\ x_1 \\ u_1 \\ \dots \\ x_N \end{bmatrix} \in \mathbb{R}^{(N+1)n + N m}.
+\]
+
+\subsubsection{Cost Function}
+
+The cost function penalizes deviations from the desired state \(x_\mathrm{ref}\) and input \(u_\mathrm{ref}\) using quadratic weights:
+\[
+J(z) = \sum_{k=0}^{N-1} (x_k - x_\mathrm{ref})^\top Q (x_k - x_\mathrm{ref}) + (u_k - u_\mathrm{ref})^\top R (u_k - u_\mathrm{ref}) + (x_N - x_\mathrm{ref})^\top Q_f (x_N - x_\mathrm{ref}),
+\]
+where \(Q, R, Q_f\) are diagonal matrices reflecting the maximum allowable deviations for each state and input.  
+
+These matrices are stacked along the diagonal of the Hessian \(P\) of the QP:
+\[
+P =
 \begin{bmatrix}
-H & A^T \\
-A & 0
-\end{bmatrix}
-\begin{bmatrix}
-z \\ \lambda
-\end{bmatrix}
-=
-\begin{bmatrix}
--f \\ b
+Q & & & & \\
+& R & & & \\
+& & Q & & \\
+& & & R & \\
+& & & & \ddots \\
+& & & & & Q_f
 \end{bmatrix}.
-\end{align}
-The resulting KKT matrix is typically large, sparse, and indefinite. Its solution constitutes the main computational bottleneck in real-time MPC.
+\]
+resulting in a sparse, block-diagonal structure suitable for efficient FPGA implementation.
 
-\section{Hardware--Software Considerations}
+\subsubsection{Equality Constraints: Dynamics}
 
-The numerical solution of KKT systems depends critically on hardware capabilities. Floating-point precision ensures accuracy but is costly in terms of energy and hardware resources, while fixed-point arithmetic is cheaper but more error-prone. Efficient MPC deployment thus depends on choosing hardware that balances speed, precision, and energy.
+The linearized dynamics are enforced through equality constraints:
+\[
+x_{k+1} - A x_k - B u_k = 0, \quad k = 0, \dots, N-1,
+\]
+where \(A\) and \(B\) are the linearized system matrices around the hover point.  
+An initial condition constraint is also included:
+\[
+x_0 = x_\mathrm{init}.
+\]
 
-%------------------------------------------------
-\chapter{Hardware--Software Codesign for MPC}
+These constraints are assembled into a single matrix \(A_\mathrm{eq}\) and vector \(b_\mathrm{eq}\), following the interleaved ordering:
+\[
+A_\mathrm{eq} \, z = b_\mathrm{eq}.
+\]
 
-\section{Traditional Hardware Options}
+\subsubsection{Inequality Constraints: Input Limits}
 
-\subsection{Microcontrollers (MCUs)}
-Microcontrollers are widely used in robotics due to their small size, low power consumption, and ease of integration. However, MCUs often lack dedicated FPUs, requiring software-emulated floating-point operations that significantly increase computation time.
+Actuator saturation is enforced through simple box constraints on the inputs:
+\[
+u_\mathrm{min} \le u_k \le u_\mathrm{max}, \quad k = 0, \dots, N-1.
+\]
 
-\subsection{Field-Programmable Gate Arrays (FPGAs)}
-FPGAs provide highly parallelized computation and deterministic timing. They allow the custom design of arithmetic pipelines and can perform multiple operations simultaneously, enabling low-latency execution of linear algebra routines. Floating-point operations, however, are resource-intensive.
+These constraints are represented in the QP as an inequality matrix \(A_\mathrm{ineq}\) and bounds vectors:
+\[
+A_\mathrm{ineq} \, z \le u_\mathrm{ineq}, \qquad A_\mathrm{ineq} \, z \ge l_\mathrm{ineq}.
+\]
 
-\subsection{Other Accelerators}
-GPUs and ASICs offer high throughput but consume significant power, limiting their use in embedded robotics.
+\subsubsection{ADMM-Specific Formulation}
 
-\section{Neuromorphic Hardware: Intel Loihi}
+For the ADMM implementation, all constraints are stacked together:
+\[
+A = \begin{bmatrix} A_\mathrm{eq} \\ A_\mathrm{ineq} \end{bmatrix}, \qquad
+l = \begin{bmatrix} b_\mathrm{eq} \\ u_\mathrm{min} \end{bmatrix}, \qquad
+u = \begin{bmatrix} b_\mathrm{eq} \\ u_\mathrm{max} \end{bmatrix}.
+\]
 
-Loihi implements asynchronous, event-driven spiking neural networks with local memory. Neurons communicate via spikes and process using fixed-point arithmetic.
+A diagonal scaling matrix \(\rho_\mathrm{diag}\) is defined based on the ADMM penalty parameter \(\rho\), allowing for efficient formation of the KKT matrix:
+\[
+K_\mathrm{KT} = P + A^\top \, \rho_\mathrm{diag} \, A.
+\]
 
-\subsection{Opportunities}
+\subsubsection{Cholesky Factorization}
+
+Finally, the KKT matrix is factorized offline using the Cholesky decomposition:
+\[
+K_\mathrm{KT} = L L^\top,
+\]
+where \(L\) is a lower-triangular matrix preserving sparsity.  
+This factorization enables the online ADMM iteration to solve the linear system efficiently using forward and backward substitution on the FPGA.
+
+\subsubsection{Summary}
+
+The resulting QP matrices (\(P, A, l, u\)) fully encode the linear MPC problem for the Crazyflie, incorporating:
 \begin{itemize}
-  \item Energy efficiency from event-driven processing.
-  \item Parallel computation of large-scale networks.
-  \item Reduced memory bottlenecks via local storage.
+    \item The linearized quadrotor dynamics.
+    \item A horizon-dependent quadratic cost.
+    \item Input saturation constraints.
 \end{itemize}
 
-\subsection{Challenges}
+Their block-diagonal and sparse structure is critical to achieving high-performance, real-time execution on resource-constrained hardware.
+
+- - - placeholder for all of this - - - 
+
+\subsection{Linear System Solve}
+
+The first step of the ADMM iteration (Eq.~\ref{linSysSolve}), which consist in the solution of a linear system, is the most computationally demanding part of the algorithm.  
+
+The coefficient matrix $K$ is known in advance and exhibits a sparse, banded structure with low bandwidth (Fig.~\ref{fig:KMat}). This allows for an efficient, structure-exploiting linear solver.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/KMatrix.png}
+        \caption{Sparsity pattern of the matrix $K$.}
+        \label{fig:KMat}
+    \end{minipage}\hfill
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/sparsityPatternCholesky.png}
+        \caption{Sparsity pattern of the Cholesky factor $L$ of $K$.}
+        \label{fig:cholSparsity}
+    \end{minipage}
+\end{figure}
+
+We perform a Cholesky factorization of the matrix:
+\[
+K = L L^\top,
+\]
+where $L$ is a lower-triangular matrix that preserves much of the sparsity of $K$, as illustrated in Fig.~\ref{fig:cholSparsity}.  
+
+Once the factorization is computed offline, the linear system \(Kx = b\) can be solved online on the FPGA using a two-step procedure: first, forward substitution, followed by backward substitution.  
+
+For the current problem, the Cholesky factor \(L\) contains, on average, only 16 nonzero entries per row, with a maximum of 21. This sparsity pattern remains constant even as the problem size increases with a longer prediction horizon, enabling efficient hardware implementation.
+
+Exploiting this structure allows for a highly efficient FPGA implementation that achieves real-time performance without excessive resource usage.
+
+
+\subsection{Efficient Storage of Matrices}
+
+As previously discussed, the implementation has been performed using HLS.  
+The matrices required by the algorithm are generated offline using Python scripts, whose purpose is to produce header files containing all the hardcoded data.  
+These headers are then compiled together with the algorithm into the FPGA design.
+
+A significant effort has been dedicated to optimizing the storage of these matrices, both in terms of memory footprint and access efficiency during the algorithm execution.  
+Efficient storage is critical on the FPGA, where on-chip memory is limited and access patterns can significantly impact performance.
+
+\subsubsection{Cholesky Factor}
+
+The Cholesky factor \(L \in \mathbb{R}^{n \times n}\) of the KKT matrix is stored using a banded-row format to exploit its sparsity.  
+If the matrix has a bandwidth of \(h\), it is compressed into an \(n \times h\) form, denoted as \(L_\mathrm{band}\).  
+
+The compression can be visualized as follows:
+\[
+L = 
+\begin{bmatrix}
+l_{1,1} & 0      & 0      & \cdots & 0 \\
+l_{2,1} & l_{2,2} & 0      & \cdots & 0 \\
+l_{3,1} & l_{3,2} & l_{3,3} & \cdots & 0 \\
+\vdots  & \vdots  & \vdots  & \ddots & \vdots \\
+0 & 0 & 0 & \cdots & l_{n,n}
+\end{bmatrix}
+\;\;\;\;\longrightarrow\;\;\;\;
+L_\mathrm{band} =
+\begin{bmatrix}
+0 & \cdots & 0 & l_{1,1}^{-1} \\
+0 & \cdots & l_{2,1} & l_{2,2}^{-1} \\
+\vdots & \iddots & \vdots & \vdots \\
+l_{n,n-h+1} & \cdots & l_{n,n-1} & l_{n,n}^{-1}
+\end{bmatrix}.
+\]
+
+In \(L_\mathrm{band}\), each row contains only the nonzero elements within the bandwidth, with the **last element storing the reciprocal of the diagonal entry**.  
+Zero-padding is applied at the beginning of the first few rows to maintain uniform row lengths.  
+
+This representation reduces both memory usage and computational overhead:
 \begin{itemize}
-  \item Limited precision due to fixed-point representation.
-  \item Reformulating numerical algorithms into spike-based computation.
-  \item Asynchronous updates complicating convergence guarantees.
+    \item Only the necessary band elements are stored.
+    \item Access patterns are simple, enabling efficient forward and backward substitution on FPGA.
+    \item Runtime divisions are eliminated by precomputing the reciprocals of the diagonal elements.
 \end{itemize}
 
-%------------------------------------------------
+\subsubsection{Constraint Matrix \(A\)}
+
+The equality and inequality constraint matrix \(A \in \mathbb{R}^{p \times q}\) is stored in a \textit{sparse row-wise format}.  
+For each row, only the nonzero elements are retained, together with their corresponding column indices.  
+This allows for compact representation of large, mostly-zero matrices and enables efficient memory access during matrix-vector multiplications in the ADMM iterations.
+
+A single row of \(A\) can be visualized as follows:
+\[
+\text{full row:} \quad
+A_i = [0, 0, a_{i,3}, 0, a_{i,5}, 0, 0, a_{i,8}, 0] 
+\quad \longrightarrow \quad
+\text{compressed: } 
+\begin{bmatrix} a_{i,3} & a_{i,5} & a_{i,8} \end{bmatrix}, \quad
+\text{indices: } 
+\begin{bmatrix} 3 & 5 & 8 \end{bmatrix}.
+\]
+
+By storing both the nonzero values and their column indices, we can:
+\begin{itemize}
+    \item Reduce memory usage by omitting zeros.
+    \item Keep a simple and regular access pattern for FPGA implementation.
+    \item Compute the number of bits required for each index from the maximum column index, further minimizing memory requirements.
+\end{itemize}
+
+This sparse representation, together with the banded storage of the Cholesky factor, ensures that the ADMM solver can operate efficiently in real time on the resource-constrained Crazyflie hardware.  
+It provides a good balance between memory efficiency and computational speed, allowing all linear algebra operations to be mapped naturally onto the FPGA.
+
+
+\section{hls module implementation, with sliding window}
+in this section an overview of the HLS implementation will be given, highlighting the optimizations 
+\subsection{ fpga onboard: PCB}
+
+\subsection{integrating the hls IP in a fpga project}
+\subsection{SPI communication}
+\subsection{Crazyflie firmware integration}
+
+\chapter{Implementation on Neuromorphic Hardware}
+
+\chapter{Implementation on Neuromorphic Hardware}
+
+\section{Overview of Loihi 2}
+
+Neuromorphic computing is an emerging paradigm that seeks to emulate the computational principles of the brain. Unlike traditional von Neumann architectures, which separate memory and processing units, neuromorphic systems aim to co-locate memory and computation, enabling low-latency and energy-efficient operations. Intel's Loihi 2 is a state-of-the-art neuromorphic processor designed explicitly to explore these principles and to accelerate spiking neural networks (SNNs) in hardware.
+
+Loihi 2 is inspired by biological neural networks in several fundamental ways. First, information is transmitted in the form of discrete spikes, or events, rather than continuous numerical values. This event-driven processing allows the chip to perform computations only when activity occurs, reducing dynamic energy consumption compared to conventional synchronous processors. Second, Loihi 2 operates asynchronously, without a global clock. Neurons update their states independently in response to incoming spikes, mimicking the temporal dynamics observed in the brain. This asynchronous operation enables highly parallel computation and allows the network to naturally handle sparse, irregular inputs.
+
+Another key feature of Loihi 2 is the close integration of memory and compute within each neuron and synapse. Each neuron maintains its internal state locally, and synaptic weights are stored nearby. This eliminates the need for frequent transfers of data between memory and processing units, which is a major source of energy consumption in conventional processors. This feature, combined with the event-driven nature of computation, makes Loihi 2 particularly well-suited for artificial intelligence tasks, including pattern recognition, optimization, and control.
+
+\subsection{Core Architecture}
+
+The Loihi 2 processor is composed of 128 neuromorphic cores, each capable of hosting up to 1024 neurons. These cores are interconnected through a high-bandwidth network-on-chip (NoC) that allows spikes to be routed efficiently across the processor. Each neuron maintains one or more internal state variables, such as membrane potential, refractory state, and synaptic traces. The neuron updates its state asynchronously upon receiving spikes from other neurons.
+
+Synaptic connections between neurons carry discrete spike events and are implemented with programmable weights, enabling flexible network configurations. Weights are represented using a combination of mantissa and exponent to achieve a wide dynamic range while keeping resource usage efficient. Each neuron can receive input from multiple presynaptic neurons, and the resulting computation occurs locally, allowing massive parallelism across the entire chip.
+
+Some of the architectural benefits of Loihi 2 include:
+
+\begin{itemize}
+    \item \textbf{Co-located memory and compute:} Each neuron and synapse stores its own state and parameters, minimizing data movement and improving latency.
+    \item \textbf{Event-driven processing:} Computation occurs only when a neuron receives a spike, reducing unnecessary operations and energy consumption.
+    \item \textbf{Scalability:} The network-on-chip allows communication across hundreds of thousands of neurons, making it suitable for large-scale simulations.
+    \item \textbf{Asynchronous operation:} Neurons update independently, providing temporal dynamics similar to those found in biological networks and enabling natural parallelism.
+\end{itemize}
+
+Overall, Loihi 2 provides a flexible and efficient platform for exploring spiking neural networks and algorithms that are naturally suited to event-driven and highly parallel computation. In the following sections, we will describe how data is represented on Loihi 2, including neuron states, synaptic weights, and spikes, and how these representations influence algorithm design for control applications such as linear model predictive control (MPC).
+
+\section{Data Representation on Loihi 2}
+
+A key challenge when working with Loihi 2 is its unconventional data representation. Unlike standard CPUs and GPUs that use floating-point arithmetic with uniform precision, Loihi 2 relies on fixed-point arithmetic and discrete spike events. This approach allows for highly energy-efficient computation but requires careful design to preserve numerical accuracy.
+
+The main components of Loihi 2 data representation are:
+
+\begin{itemize}
+    \item \textbf{Neuron State:} Each neuron maintains an internal state stored as a 24-bit signed integer. This internal state can include:
+    \begin{itemize}
+        \item Membrane potential: representing the current activation of the neuron.
+        \item Refractory state: indicating if the neuron is temporarily unable to spike.
+        \item Synaptic traces: capturing temporal information for learning or dynamics.
+    \end{itemize}
+    The 24-bit signed range, $[-2^{23}, 2^{23}-1]$, provides sufficient precision for most neural computations while keeping memory usage low. By maintaining local state, Loihi 2 reduces the need for frequent access to external memory, which improves both latency and energy efficiency.
+
+    \item \textbf{Synaptic Weights:} Weights are stored using a mantissa-exponent format:
+    \begin{itemize}
+        \item Mantissa: 8-bit signed integer, range $[-2^7, 2^7-1]$.
+        \item Exponent: 6-bit signed integer, range $[-2^5, 2^5-1]$. Each layer may use a global exponent or up to 16 different exponent groups.
+    \end{itemize}
+    The effective weight is computed as
+    \[
+        w = m \cdot 2^e,
+    \]
+    where \(m\) is the mantissa and \(e\) is the exponent. This representation allows a wide dynamic range while keeping hardware resource usage compact. Using exponent groups enables different parts of a matrix to have different scaling factors, which is particularly useful for matrices with large dynamic ranges.
+
+    \item \textbf{Spikes:} Neurons communicate through spikes, which can be represented using 1, 8, 16, 24, or 32 bits. The spike magnitude determines the impact on postsynaptic neurons. Larger bitwidths allow for higher precision but require more memory and communication bandwidth. Event-driven computation ensures that neurons update only when spikes occur, minimizing unnecessary energy usage.
+
+    \item \textbf{Example – Matrix-Vector Multiplication:} Consider a layer performing
+    \[
+        y = A x,
+    \]
+    where \(A\) is a synaptic weight matrix and \(x\) is a vector of spikes from the previous layer. If \(A\) has a large dynamic range, it can be partitioned into up to 16 exponent groups. The input vector \(x\) may consist of spikes with up to 32-bit precision. Using the mantissa-exponent format for weights and integer spikes for inputs, Loihi 2 can perform high-dynamic-range operations efficiently without floating-point arithmetic. This motivates algorithmic designs that carefully consider precision limits, particularly for optimization-based tasks such as linear MPC.
+\end{itemize}
+\section{Programmable Microcode in Neurons}
+
+Each neuron on Loihi 2 can execute a small, simple program known as \emph{microcode}. This program runs locally within the neuron and allows it to process its internal state or incoming spikes before generating an output spike. Microcode can implement custom behaviors such as adjusting thresholds, performing basic arithmetic on the neuron’s state, or conditionally producing spikes.  
+
+The execution of microcode is asynchronous, occurring only when the neuron receives spikes, which makes it highly energy-efficient. Different neurons can be programmed with different microcode, allowing heterogeneous behaviors within the same network. However, microcode is deliberately simple and operates only on the neuron’s local state; more complex operations require communication through spikes to other neurons.  
+
+In practice, microcode transforms each neuron into a tiny, event-driven processor, enabling local computations that reduce the need for external processing and take full advantage of Loihi 2’s parallel, asynchronous architecture.
+
+\section{Representing Data on Loihi 2 for Iterative Algorithms}
+
+Quantization of neural networks has become a common practice in AI to reduce memory and computational requirements while maintaining accuracy~\cite{gupta2015deep, han2015deep}. In many AI applications, such as image recognition or language models, networks tolerate reduced precision well, and errors introduced by quantization do not accumulate significantly. As a result, mapping these networks to fixed-point hardware like Loihi 2 is relatively straightforward. 
+
+However, when implementing iterative algorithms, such as the alternating direction method of multipliers (ADMM), care must be taken to prevent errors from growing across iterations. In these algorithms, small numerical inaccuracies can accumulate and potentially cause divergence or poor convergence. Therefore, representing data efficiently while controlling quantization error becomes critical.
+
+On Loihi 2, synaptic weights are represented using an 8-bit signed mantissa and a 6-bit signed exponent, with up to 16 different exponent groups per layer. To minimize the error introduced by this representation, we formulated the problem of selecting the optimal mantissas and exponents for a given matrix \(A\) as the following optimization problem:
+
+\[
+\begin{aligned}
+\min_{\{m_{ij}\},\, \mathcal{E}} \quad &
+\left\| A - \widehat{A} \right\|_2 \\[2mm]
+\text{s.t.} \quad &
+\widehat{A}_{ij} = m_{ij} \, 2^{e_{ij}}, \quad \forall i,j \\[1mm]
+& m_{ij} \in \{-2^7, \ldots, 2^7 - 1\}, \\[1mm]
+& e_{ij} \in \mathcal{E}, \\[1mm]
+& |\mathcal{E}| = 16, \\[1mm]
+& \mathcal{E} \subset \{-2^5, \ldots, 2^5 - 1\}. 
+\end{aligned}
+\]
+
+This is a mixed-integer nonlinear optimization problem, where the goal is to find mantissas \(m_{ij}\) and a set of exponent groups \(\mathcal{E}\) that best approximate the original matrix \(A\) while respecting Loihi 2’s hardware constraints. Solving this problem exactly is feasible for small matrices, but the computational cost grows rapidly with matrix size. 
+
+To address larger matrices, we adopted a practical approach based on binning. Each matrix is partitioned into smaller blocks, and the optimization is applied independently to each block. This reduces the complexity of the problem while still capturing most of the dynamic range of the matrix. Once the optimal exponents for each block are determined, the corresponding mantissas are computed to minimize the quantization error within that block.
+
+Using this approach, matrices for iterative algorithms such as ADMM can be represented efficiently on Loihi 2 without significant error accumulation, enabling reliable execution of linear model predictive control and other optimization-based tasks on neuromorphic hardware.
+
+\section{Linear Model Predictive Control on Loihi}
+
+The implementation of linear model predictive control (MPC) on Loihi 2 requires adapting traditional numerical algorithms to the constraints and opportunities of neuromorphic hardware. Our starting point is the \emph{RELUQP} approach, which formulates the quadratic program (QP) arising in linear MPC as a sequence of operations involving rectified linear units (ReLUs) and matrix-vector multiplications. This formulation is particularly suitable for parallel execution because many of the computations can be expressed as independent, element-wise operations.
+
+To efficiently implement MPC on Loihi, we combined the alternating direction method of multipliers (ADMM) into a single matrix multiplication. In this approach, all updates for the primal and dual variables are performed concurrently within a single layer of neurons. Each neuron is responsible for computing a small portion of the overall update, leveraging Loihi’s massive parallelism and local memory. Spikes carry the necessary information between neurons asynchronously, allowing the network to update all variables simultaneously without a global clock.
+
+Originally, the RELUQP + ADMM algorithm was designed for GPUs, where high-throughput matrix operations and parallel threads are used to accelerate computation. On Loihi, we map these parallel operations to neurons and synapses: each neuron represents a single variable or part of a vector, synaptic weights encode the matrix entries, and spikes propagate updates through the network. By carefully choosing mantissas and exponents for weights and spikes, as described in the previous section, we ensure that numerical errors do not accumulate across ADMM iterations.
+
+This approach allows linear MPC to be executed entirely on Loihi 2 in an event-driven, massively parallel fashion. The combination of local computation within neurons, asynchronous spike communication, and efficient fixed-point arithmetic enables the implementation of real-time optimization on neuromorphic hardware, opening the door to energy-efficient control applications that were previously limited to conventional GPUs or CPUs.
+
+
+
+\section{Preliminary Experiments on Loihi}
+
+\subsection{Stage 1: Linear Solver Experiments}
+Small-scale solvers (Jacobi, Richardson, gradient descent) were mapped to Loihi SNNs. Evaluation focused on convergence, accuracy, and spike efficiency.
+
+\subsection{Stage 2: Porting a Robotic Control Policy}
+The GenLoco locomotion policy was converted to an SNN and quantized for Loihi. Performance was evaluated in simulation.
+
+\subsection{Implications}
+Results suggest that iterative solvers can be mapped onto Loihi, with manageable precision constraints.
 \chapter{Solving Optimization Problems in Fixed Precision}
 
 \section{Linear System Solvers}
@@ -253,49 +1018,6 @@ x^{(k+1)} = x^{(k)} - \alpha (A x^{(k)} - b).
 
 Variables can be encoded as spike trains; synaptic weights represent matrix elements. Iterative solvers are realized via recurrent dynamics.
 
-%------------------------------------------------
-\chapter{Overview of Existing Methods}
-
-\section{Hardware Acceleration of MPC}
-FPGAs, GPUs, and ASICs have been used to accelerate MPC, with varying trade-offs in latency, precision, and energy efficiency.
-
-\section{Neuromorphic Approaches}
-Spiking neural networks have been studied for optimization. Loihi has been applied to adaptive filtering, estimation, and small-scale optimization tasks.
-
-%------------------------------------------------
-\chapter{Preliminary Experiments on Loihi}
-
-\section{Stage 1: Linear Solver Experiments}
-Small-scale solvers (Jacobi, Richardson, gradient descent) were mapped to Loihi SNNs. Evaluation focused on convergence, accuracy, and spike efficiency.
-
-\section{Stage 2: Porting a Robotic Control Policy}
-The GenLoco locomotion policy was converted to an SNN and quantized for Loihi. Performance was evaluated in simulation.
-
-\section{Implications}
-Results suggest that iterative solvers can be mapped onto Loihi, with manageable precision constraints.
-
-%------------------------------------------------
-\chapter{Overview of Loihi 2 Architecture}
-
-Loihi 2 builds on the original chip with enhanced precision, programmability, and scalability.
-
-\section{Core Architecture}
-128 neuromorphic cores with 1024 neurons each, interconnected via a network-on-chip.
-
-\section{Learning and Adaptation}
-Supports supervised, unsupervised, and reinforcement learning via programmable synaptic plasticity.
-
-\section{Precision and Representation}
-Employs 32-bit integer arithmetic, improving numerical range compared to the original Loihi.
-
-\section{Energy Efficiency}
-Event-driven, asynchronous processing yields significant energy savings.
-
-\section{Scalability}
-Multi-chip systems such as Hala Point scale Loihi 2 to billions of neurons and synapses.
-
-%------------------------------------------------
-
 
 \cleardoublepage
 \phantomsection
@@ -304,12 +1026,13 @@ Multi-chip systems such as Hala Point scale Loihi 2 to billions of neurons and s
 
 % Appendices are optional
 % \appendix
+
 % %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % \chapter{How to make a transmogrifier}
 % %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
+
 % In case you ever need an (optional) appendix.
-%
+
 % You need the following items:
 % \begin{itemize}
 % \item A box
