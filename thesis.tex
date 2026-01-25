@@ -482,70 +482,6 @@ In this work, HLS was chosen for several key reasons:
     \item Second, HLS provides greater flexibility during the hardware--software co-design process. Since the hardware description is derived from a high-level algorithmic specification, modifications to the problem formulation, numerical precision, or control structure can be implemented rapidly without rewriting large portions of RTL code. This flexibility is particularly valuable in research-oriented projects, where algorithmic changes are frequent and design requirements may evolve over time.
     \item Finally, the use of HLS aligns with one of the broader objectives of this work: to demonstrate that efficient and high-performance hardware--software co-design does not necessarily require a large engineering team or industrial-scale resources. By relying on HLS, it is possible for a single researcher to develop, optimize, and deploy a complex FPGA-based control algorithm that achieves real-time performance on resource-constrained edge hardware. In contrast, an equivalent RTL-based approach would be significantly more difficult to realize within the scope of an individual master’s thesis, especially for an algorithm of comparable sophistication.
 \end{itemize}
-\section{the algorithm}
-The algorithm to be implemented is ADMM, as it has been described before (\ref{ADMMforQPs}).
-as a summary, the steps are the following:
-
-For each iteration, perform the following 3 steps:
-
-\begin{align}
-    &\text{Solve linear system: }   K \cdot x^+ = A^\top(\rho z - y) \\ \label{linSysSolve}
-    &z^+ = \Pi_{[\ell,u]} \big( A \cdot x^+ + \frac{y}{\rho} \big) \\
-    &y^+ = y + \rho \, (A \cdot x^+ - z^+)
-\end{align}
-
-Where the following implementation details apply:
-\begin{itemize}
-    \item The superscript $\cdot^+$ denotes the vector at the next iteration.
-    \item The vectors $x$, $y$, $z$ will be stored as fixed-point values in a fixed number of bits (24?). 
-    \item $\cdot$ denotes matrix multiplication.
-    \item $\rho$ is chosen as a power of 2, to enable efficient bit-shift implementation.
-    \item $\Pi_{[\ell,u]}$ is a clipping between the values $l$ and $u$, which can be chosen to optimize the clipping implementation.
-    \item All matrices are fixed and hardcoded at bitstream compile time.
-\end{itemize}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.5\linewidth]{images/dataflow_fpga.png}
-    \caption{dataflow}
-    \label{fig:fpga_dataflow}
-\end{figure}
-\subsection{model of the drone, linearization, etc. with citation}
-we will start with the description of the model of the drone, how we linearize it, because the structure of all of this will have a huge impact on the algorithm design because we can exploit the structure of our problem, that depends on how we set it up in the first place
-
-- - - placeholder for all of this - - - 
-
-
-\subsection{Linear system solve}
-The first step of the algorithm \ref{linSysSolve} is the "hardest" and more computationally intense step of our algorithm.
-However, as we really know the data and the algorithm, we can exploit the structure of the problem.
-The coefficient matrix K of the linear system solve is sparse with a quite low bandwidth, so a s
-The matrix $K$ is sparse and banded with a low bandwidth (Fig.~\ref{fig:KMat}), so a structure-exploiting linear solver can be implemented. 
-
-\begin{figure}[H]
-    \centering
-    \begin{minipage}{0.48\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{images/KMatrix.png}
-        \caption{K Matrix}
-        \label{fig:KMat}
-    \end{minipage}\hfill
-    \begin{minipage}{0.48\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{images/sparsityPatternCholesky.png}
-        \caption{Cholesky factorization of matrix K}
-        \label{fig:cholSparsity}
-    \end{minipage}
-
-\end{figure}
-So we the Cholesky factorization of the matrix,
-\[
-K = L L^\top
-\]
-Here, \(L\) is a lower–triangular matrix that preserves a good level of sparsity from \(K\), as illustrated in Fig.~\ref{fig:cholSparsity}.  
-
-Once the factorization is performed offline, the linear system \(Kx = b\) can be solved online in FPGA in two steps involving forward and backward substitution.\\
-The Cholesky factor \(L\) has a mean of only 16 nonzero entries per row and a maximum of 21 for our problem. This does not change with the size of the problem.
 
 \section{The Algorithm}
 
@@ -578,16 +514,7 @@ The following implementation details are noteworthy:
 
 \subsection{Drone Model and Linearization} \label{sec:drone_model}
 The first step in the design is the definition of the drone model and its linearization.  
-The structure of the model has a significant impact on the algorithm design, as the sparsity, bandedness, and other structural properties of the resulting matrices can be exploited in the solver to achieve efficient FPGA implementation.  
-
-% --- Placeholder for the model definition and linearization ---
-% This section will include:
-% - Equations of motion of the drone
-% - Linearization around the operating point
-% - State-space representation
-% - Discussion of how the model structure influences the ADMM implementation
-
-
+The structure of the model has a significant impact on the algorithm design, as the sparsity, bandedness, and other structural properties of the resulting matrices can be exploited in the solver to achieve efficient FPGA implementation. 
 
 The dynamics of the Crazyflie quadrotor are modeled as a 13-dimensional system with four control inputs corresponding to the individual rotor thrusts:
 \[
@@ -756,8 +683,6 @@ The resulting QP matrices (\(P, A, l, u\)) fully encode the linear MPC problem f
 
 Their block-diagonal and sparse structure is critical to achieving high-performance, real-time execution on resource-constrained hardware.
 
-- - - placeholder for all of this - - - 
-
 \subsection{Linear System Solve}
 
 The first step of the ADMM iteration (Eq.~\ref{linSysSolve}), which consist in the solution of a linear system, is the most computationally demanding part of the algorithm.  
@@ -872,8 +797,6 @@ in this section an overview of the HLS implementation will be given, highlightin
 \subsection{integrating the hls IP in a fpga project}
 \subsection{SPI communication}
 \subsection{Crazyflie firmware integration}
-
-\chapter{Implementation on Neuromorphic Hardware}
 
 \chapter{Implementation on Neuromorphic Hardware}
 
