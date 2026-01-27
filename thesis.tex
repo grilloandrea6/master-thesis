@@ -795,6 +795,96 @@ In this section an overview of the HLS implementation will be given, highlightin
 
 \subsection{FPGA Onboard: PCB Design}
 
+To enable fully onboard execution of the MPC controller, a custom printed circuit board (PCB) was designed to host the Artix-7 FPGA and interface directly with the Crazyflie quadrotor. The design was inspired by previous work on FPGA-based control for UAVs, in particular the neural thrust controller developed by Azem et al.~\cite{azem2024fpga}, which demonstrated the feasibility of mounting an FPGA directly on the Crazyflie platform.
+
+The PCB design also draws from two commercially available development boards: the Digilent Arty A7-100T and the Digilent Cmod A7. The Arty A7-100T served as a reference for power delivery and peripheral interfacing, while the Cmod A7 provided inspiration for achieving a compact form factor suitable for integration on a small aerial platform.
+
+A key design goal was to ensure that all components could be easily sourced and assembled through JLCPCB's PCB assembly service. This constrained the component selection to parts available in JLCPCB's component library, favoring commonly stocked ICs and passives. This choice significantly reduced manufacturing complexity and cost, enabling rapid prototyping and iteration.
+
+The following subsections describe the key functional blocks of the schematic design, which is shown in Fig.~\ref{fig:schematic}.
+
+\begin{figure}[H]
+    \centering
+    % TODO: Replace with actual schematic image
+    \includegraphics[width=\textwidth]{images/schematic.png}
+    \caption{Schematic overview of the custom FPGA PCB.}
+    \label{fig:schematic}
+\end{figure}
+
+\subsubsection{PCB Layer Stackup}
+
+The Artix-7 100T FPGA is packaged in a CSG324 ball grid array (BGA) with a 0.8\,mm pitch, which presents significant routing challenges due to the high pin density. To accommodate the escape routing from the BGA and ensure signal integrity, a 4-layer PCB stackup was chosen.
+
+The layer assignment is as follows:
+\begin{itemize}
+    \item \textbf{Layer 1 (Top):} Signal routing and component placement.
+    \item \textbf{Layer 2 (Inner 1):} Solid ground plane, providing a low-impedance return path and shielding.
+    \item \textbf{Layer 3 (Inner 2):} Split power plane, carrying the multiple voltage rails required by the FPGA.
+    \item \textbf{Layer 4 (Bottom):} Signal routing and additional component placement.
+\end{itemize}
+
+The use of dedicated internal planes for ground and power significantly improves power delivery integrity and reduces electromagnetic interference (EMI). The split power plane on Layer~3 is carefully partitioned to separate the core, auxiliary, and I/O voltage domains, with appropriate decoupling capacitors placed close to the FPGA power pins. The complete PCB layout for all four layers is shown in Fig.~\ref{fig:pcb_layers}.
+
+\begin{figure}[H]
+    \centering
+    % TODO: Replace with actual images
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/pcb_layer1.png}
+        \caption*{(a) Layer 1 -- Top}
+    \end{minipage}\hfill
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/pcb_layer2.png}
+        \caption*{(b) Layer 2 -- Ground}
+    \end{minipage}
+    
+    \vspace{0.5cm}
+    
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/pcb_layer3.png}
+        \caption*{(c) Layer 3 -- Power}
+    \end{minipage}\hfill
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/pcb_layer4.png}
+        \caption*{(d) Layer 4 -- Bottom}
+    \end{minipage}
+    \caption{PCB layout of the custom FPGA board showing all four layers.}
+    \label{fig:pcb_layers}
+\end{figure}
+
+\subsubsection{Power Supply and Sequencing}
+
+The Artix-7 FPGA requires multiple voltage rails with specific sequencing requirements. According to the Xilinx power guidelines, the core voltage (\(V_\text{CCINT}\) = 1.0\,V) must be applied before or simultaneously with the auxiliary voltage (\(V_\text{CCAUX}\) = 1.8\,V), which in turn must precede the I/O bank voltages (\(V_\text{CCIO}\)).
+
+The power subsystem uses a combination of switching regulators and low-dropout (LDO) regulators to generate the required rails from the battery voltage supplied by the Crazyflie. A power sequencer IC ensures that the voltage rails are brought up in the correct order during power-on and are shut down in reverse order during power-off, preventing latch-up conditions and ensuring reliable FPGA initialization.
+
+The power budget was estimated using Xilinx Vivado's power analysis tools, taking into account the expected switching activity of the ADMM solver and the clock frequency. This analysis informed the selection of regulators with adequate current capacity and thermal performance.
+
+\subsubsection{Connection to Crazyflie}
+
+The PCB interfaces with the Crazyflie through its expansion deck connector, which provides access to power, ground, and several communication buses. The primary communication interface between the FPGA and the Crazyflie's STM32 microcontroller is SPI, which offers sufficient bandwidth for exchanging state estimates and control commands at the required control rate.
+
+Additional GPIO lines are exposed for synchronization signals and debugging purposes. The mechanical design ensures that the PCB aligns with the Crazyflie's deck mounting system, maintaining the center of gravity close to the original position to minimize impact on flight dynamics.
+
+\subsubsection{Clock}
+
+The FPGA requires an external clock source to drive its internal logic. A low-jitter crystal oscillator is included on the PCB, providing a stable reference clock. The oscillator frequency was chosen to be compatible with the FPGA's clock management tiles (MMCMs), allowing the internal PLLs to synthesize the various clock domains required by the design, including the main compute clock and the SPI interface clock.
+
+\subsubsection{Programming Interface}
+
+The FPGA is programmed via a JTAG interface, which is exposed through a standard connector on the PCB. This allows the use of a Xilinx-compatible programmer (such as the Digilent JTAG-HS3 or a Platform Cable USB) for bitstream loading and debugging. The JTAG interface also supports the Vivado Hardware Manager for real-time debugging using integrated logic analyzers (ILA).
+
+\subsubsection{SPI Flash}
+
+To enable standalone operation without a connected programmer, the PCB includes an SPI flash memory. The FPGA can be configured to load its bitstream from the flash at power-on, allowing the board to operate autonomously once programmed. The flash size was selected to accommodate the compressed bitstream with margin for potential future designs.
+
+\subsubsection{LEDs}
+
+Several LEDs are included on the PCB to provide visual feedback during operation. These are directly connected to FPGA I/O pins and can be used to indicate status information such as power-on, configuration complete, controller active, or error conditions. During development, the LEDs proved invaluable for debugging timing and communication issues without requiring a logic analyzer.
+
 \subsection{Integrating the HLS IP in an FPGA Project}
 \subsection{SPI Communication}
 \subsection{Crazyflie Firmware Integration}
