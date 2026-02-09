@@ -10,6 +10,21 @@
   file = {/home/andrea/Zotero/storage/9MKCJHNH/Adabag et al. - 2024 - MPCGPU Real-Time Nonlinear Model Predictive Control through Preconditioned Conjugate Gradient on th.pdf}
 }
 
+@inproceedings{adhauImplementationAnalysisOffsetFree2019,
+  title = {Implementation and {{Analysis}} of {{Offset-Free Explicit Model Predictive Controller}} on {{FPGA}}},
+  booktitle = {2019 {{Fifth Indian Control Conference}} ({{ICC}})},
+  author = {Adhau, Saket and Phalke, Kiran and Nalawade, Apeksha and Ingole, Deepak and Patil, Sayli and Sonawane, Dayaram},
+  year = 2019,
+  month = jan,
+  pages = {231--236},
+  doi = {10.1109/INDIANCC.2019.8715619},
+  urldate = {2026-02-09},
+  abstract = {It is well-known that the real-time implementation of Model Predictive Control (MPC) is cumbersome because of the huge burden of solving optimization problem on-line at each sample time. Due to this, MPC has been mainly restricted to processes with rather slow dynamics, such as the ones encountered in the oil and gas refineries. However, recent algorithmic advances (such as the explicit MPC) allowed usage of MPC to problems arising in the automotive or power electronics industry where the time scales are in the milli- to microsecond range. This paper focuses on the Field Programmable Gate Array (FPGA) implementation of offset-free explicit MPC and its detailed analysis for the position control of PMDC motor. We show the analysis of controller computational complexity in terms of memory, resource utilization, clock and power consumption. Along that effects of various tuning parameters on the number of regions is also presented with respect to the changing prediction horizon length. Finally, the performance of implemented offset-free explicit MPC is compared with the standard explicit MPC and Proportional-Integral controller for reference-tracking, constraints handling, and disturbance rejection. Results indicate that the performance of offset-free explicit MPC is superior but at the cost of increased memory footprint.},
+  keywords = {DC motors,Field programmable gate arrays,Mathematical model,Memory management,Optimization,Position control,Predictive models},
+  file = {/home/andrea/Zotero/storage/ZIQ9IM84/Adhau et al. - 2019 - Implementation and Analysis of Offset-Free Explicit Model Predictive Controller on FPGA.pdf}
+}
+
+
 @article{aimoneNeuromorphicComputingTheoretical2025,
   title = {Neuromorphic {{Computing}}: {{A Theoretical Framework}} for {{Time}}, {{Space}}, and {{Energy Scaling}}},
   shorttitle = {Neuromorphic {{Computing}}},
@@ -129,6 +144,36 @@
   abstract = {Alternative and more efficient computational methods can extend the applicability of model predictive control (MPC) to systems with tight real-time requirements. This paper presents a system-on-a-chip MPC system, implemented on a field-programmable gate array (FPGA), consisting of a sparse structure-exploiting primal dual interior point (PDIP) quadratic program (QP) solver for MPC reference tracking and a fast gradient QP solver for steady-state target calculation. A parallel reduced precision iterative solver is used to accelerate the solution of the set of linear equations forming the computational bottleneck of the PDIP algorithm. A numerical study of the effect of reducing the number of iterations highlights the effectiveness of the approach. The system is demonstrated with an FPGA-in-the-loop testbench controlling a nonlinear simulation of a large airliner. This paper considers many more manipulated inputs than any previous FPGA-based MPC implementation to date, yet the implementation comfortably fits into a midrange FPGA, and the controller compares well in terms of solution quality and latency to state-of-the-art QP solvers running on a standard PC.},
   keywords = {Aerospace control,Algorithm design and analysis,Atmospheric modeling,Field programmable gate arrays,field-programmable gate arrays (FPGAs),Hardware,optimization methods,Prediction algorithms,predictive control,Predictive control,predictive control.,Steady-state},
   file = {/home/andrea/Zotero/storage/NVLAVG4X/Hartley et al. - 2014 - Predictive Control Using an FPGA With Application to Aircraft Control.pdf}
+}
+
+@inproceedings{ingoleFPGAbasedExplicitModel2015,
+  title = {{{FPGA-based}} Explicit Model Predictive Control for Closed-Loop Control of Intravenous Anesthesia},
+  booktitle = {2015 20th {{International Conference}} on {{Process Control}} ({{PC}})},
+  author = {Ingole, Deepak and Holaza, Juraj and Tak{\'a}cs, B{\'a}lint and Kvasnica, Michal},
+  year = 2015,
+  month = jun,
+  pages = {42--47},
+  doi = {10.1109/PC.2015.7169936},
+  urldate = {2026-02-09},
+  abstract = {Over the last decade, anesthesia research community witnessed numerous advances in controllers and their implementation platforms to control the depth of anesthesia (DoA) in a patient undergoing surgery. Today's operating theaters are extremely complex and crowded. New surgical techniques bring new medical technologies and more devices in the operation rooms, which often results in complex configurations, computer based control, and cable clutter. In an effort to reduce hardware size and to the improve quality control of anesthesia, we present a field programmable gate array (FPGA) based explicit model predictive control (EMPC) scheme which can take into account the control and state constraints that naturally arise in anesthesia. Real-time implementation of model predictive control (MPC), mainly requires solving an optimization problem at regular time intervals. We propose an FPGA-based EMPC-on-a-chip algorithm with customized 32-bit floating-point addition, substation, and multiplication algorithms. Simulation results with four compartmental PK-PD model, input constraints and a variable bispectral index (BIS) set-point are presented. The real-time simulation results are achieved with Xilinx's Vertex 4 XC4VLX25-10FF668 FPGA.},
+  keywords = {Anesthesia,Biological system modeling,Drugs,Field programmable gate arrays,Indexes,Mathematical model,Predictive control},
+  file = {/home/andrea/Zotero/storage/Y45238K7/Ingole et al. - 2015 - FPGA-based explicit model predictive control for closed-loop control of intravenous anesthesia.pdf}
+}
+
+@inproceedings{jeongWhenFPGAsMeet2020,
+  title = {When {{FPGAs Meet Regionless Explicit MPC}}: {{An Implementation}} of {{Long-horizon Linear MPC}} for {{Power Electronic Systems}}},
+  shorttitle = {When {{FPGAs Meet Regionless Explicit MPC}}},
+  booktitle = {{{IECON}} 2020 {{The}} 46th {{Annual Conference}} of the {{IEEE Industrial Electronics Society}}},
+  author = {Jeong, Min and Fuchs, Simon and Biela, J{\"u}rgen},
+  year = 2020,
+  month = oct,
+  pages = {3085--3092},
+  issn = {2577-1647},
+  doi = {10.1109/IECON43393.2020.9254277},
+  urldate = {2026-02-09},
+  abstract = {This paper presents a novel real-time implementation of linear model predictive control (MPC) schemes based on region-less explicit MPC (RL-EMPC). RL-EMPC is a recently proposed explicit MPC solution for achieving a low memory footprint compared to other explicit MPC methods. Thus RL-EMPC can effectively handle systems with high sampling rates even for large-size MPC problems, i.e. systems with many states and/or constraints. An architecture for an implementation on an FPGA device is presented and validated with two application examples (buck-boost converter, modular multilevel converter). Simulation results on FPGA hardware-level demonstrate that long-horizon linear MPC can be implemented on low-cost FPGAs with the proposed architecture for various power electronic systems.},
+  keywords = {Buck-Boost-converter,continuous control set (CCS) MPC,Field programmable gate arrays,Linear systems,M2C),Memory management,modular multilevel converter (MMC,modulated MPC,Optimization,Power electronics,Predictive control,Real-time systems},
+  file = {/home/andrea/Zotero/storage/M3WUB8YC/Jeong et al. - 2020 - When FPGAs Meet Regionless Explicit MPC An Implementation of Long-horizon Linear MPC for Power Elec.pdf}
 }
 
 @inproceedings{jeongWhenFPGAsMeet2023,
@@ -327,4 +372,20 @@
   langid = {english},
   keywords = {Applied mathematics,Computational neuroscience},
   file = {/home/andrea/Zotero/storage/QGZ3X2PH/Theilman and Aimone - 2025 - Solving sparse finite element problems on neuromorphic hardware.pdf}
+}
+
+@inproceedings{tondelComputationApproximationPiecewise2002,
+  title = {Computation and Approximation of Piecewise Affine Control Laws via Binary Search Trees},
+  booktitle = {Proceedings of the 41st {{IEEE Conference}} on {{Decision}} and {{Control}}, 2002.},
+  author = {Tondel, P. and Johansen, T.A. and Bemporad, A.},
+  year = 2002,
+  month = dec,
+  volume = {3},
+  pages = {3144-3149 vol.3},
+  issn = {0191-2216},
+  doi = {10.1109/CDC.2002.1184353},
+  urldate = {2026-02-09},
+  abstract = {We present an algorithm for generating a binary search tree that allows efficient computation of piecewise affine (PWA) functions defined on a polyhedral partition. This is useful for PWA control approaches, such as explicit model predictive control (MPC), as it allows the controller to be implemented on-line with small computational effort. The computation time is logarithmic in the number of regions in the PWA partition. A method for generating an approximate PWA function based on a binary search tree is also presented, giving further simplification of PWA control.},
+  keywords = {Binary search trees,Data structures,Partitioning algorithms,Predictive control,Predictive models,Quadratic programming,Robustness,Sampling methods,State feedback,State-space methods},
+  file = {/home/andrea/Zotero/storage/K5ZFWNAE/Tondel et al. - 2002 - Computation and approximation of piecewise affine control laws via binary search trees.pdf}
 }
