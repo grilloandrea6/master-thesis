@@ -1,0 +1,529 @@
+
+\chapter{FPGA implementation}
+In this chapter, we describe the complete hardware–software co-design process leading to the implementation of the ADMM algorithm on an FPGA and its deployment on a custom-designed PCB mounted on a Crazyflie platform, enabling efficient real-time flight control.
+
+\section{Motivation and Related Work}
+
+Linear quadratic programming (QP)-based model predictive control (MPC) is a well-established control approach, and numerous solvers exist for different platforms, ranging from small-footprint embedded devices to large-scale GPU systems~\cite{nguyenTinyMPCModelPredictiveControl2024, schubigerGPUAccelerationADMM2020}. Despite the maturity of these solvers, deploying MPC on very small edge devices remains challenging due to constraints on both computational resources and memory.
+
+For instance, \textit{TinyMPC}~\cite{nguyenTinyMPCModelPredictiveControl2024} demonstrates MPC deployment on very light weight quadrotors. While functional, the approach fully saturates the CPU and memory, leaving little to no capacity for other tasks such as sensor processing, communication, or higher-level decision-making. This highlights a key limitation: as the problem size or update rate increases, the microcontroller alone may not be sufficient to guarantee real-time performance.
+
+FPGA-based MPC implementations have also been explored in the literature \cite{gerkšičFinitewordlengthFPGAImplementation2021, hartleyPredictiveControlUsing2014, jerezEmbeddedOnlineOptimization2014, jerezFPGAImplementationInterior2010, jerezFPGAImplementationSparse2011, jeongWhenFPGAsMeet2023, liuFPGAImplementationInterior2014, shuklaSoftwareHardwareCode2017, adhauImplementationAnalysisOffsetFree2019, ingoleFPGAbasedExplicitModel2015, jeongWhenFPGAsMeet2020, tondelComputationApproximationPiecewise2002}. However, most of these solutions either:
+\begin{itemize}
+    \item rely on \textit{explicit MPC} \cite{adhauImplementationAnalysisOffsetFree2019, ingoleFPGAbasedExplicitModel2015, jeongWhenFPGAsMeet2020, tondelComputationApproximationPiecewise2002}, which pre-computes control laws offline and stores them in memory. While efficient for certain applications, explicit MPC is inflexible and scales poorly with dynamic constraints. 
+    \item target high throughput for large problem scales \cite{jerezFPGAImplementationSparse2011, liuFPGAImplementationInterior2014}, by deploying on very large FPGA boards, that are not suitable for embedded and edge deployment.
+    \item are often designed for power electronics or general-purpose development boards \cite{jeongWhenFPGAsMeet2023, shuklaSoftwareHardwareCode2017, jerezEmbeddedOnlineOptimization2014}, rather than robotics platforms with strict weight, power, and interface constraints.
+
+\end{itemize}
+In this work, we address these limitations by introducing an \textbf{FPGA accelerator for MPC} that operates in parallel with the Crazyflie’s microcontroller. Our approach \textit{offloads the computationally intensive tasks} from the CPU, enabling real-time control without saturating the microcontroller’s resources. The contribution of this work is end-to-end: we develop a novel \textit{compressed caching-based fixed-point ADMM algorithm}, implement it on FPGA, design the associated PCB for onboard integration, and deploy the full system on the Crazyflie platform.
+
+The main contributions of this work are therefore:  
+\begin{itemize}
+    \item Co-design of the MPC algorithm and FPGA accelerator to achieve efficient parallel computation.  
+    \item Integration of the FPGA-based controller with the Crazyflie, including PCB design and deployment.  
+    \item Demonstration of a complete end-to-end system that offloads computation from a resource-constrained microcontroller while maintaining flexibility and real-time performance.
+\end{itemize}
+
+\section{Sizing and Choice of the FPGA}
+
+The first step in the hardware--software co-design process is the selection of the target hardware for deployment. This choice is driven by a set of constraints and trade-offs, including available computational resources, communication latency, power consumption, and physical integration with the aerial platform.
+
+Three possible FPGA configurations were considered:
+
+\begin{enumerate}
+    \item \textbf{Offboard, bulky FPGA:}  
+    A large FPGA is used offboard, relaxing resource constraints and allowing the implementation of larger optimization problems (e.g., longer horizons and larger matrices). Communication with the drone occurs wirelessly via radio, supported by the existing firmware.
+
+    \item \textbf{Onboard, small FPGA:}  
+    The implementation is constrained to fit on the very small FPGA available on the Crazyflie expansion deck. While attractive from a miniaturization perspective, this option is extremely challenging due to the severely limited computational and memory resources.
+
+    \item \textbf{Onboard, medium FPGA:}  
+    An FPGA larger than the ICE40UP5K is selected, while still remaining small enough to fit on a $\approx 3.5 \times 3.5\text{ cm}$ PCB that can be mounted directly on the drone.
+\end{enumerate}
+
+When using an offboard FPGA, communication latency introduced by the wireless link must be carefully accounted for. However, this option benefits from significantly increased computational resources, enabling the solution of larger optimization problems. Conversely, an onboard FPGA eliminates wireless communication latency, but constrains the problem size due to limited available resources.
+
+The communication interface between the FPGA and the drone depends on the selected configuration:
+\begin{itemize}
+    \item \textbf{Onboard FPGA:} the Crazyflie expansion interface exposes UART, I\textsuperscript{2}C, and SPI communication buses.
+    \item \textbf{Offboard FPGA:} communication is performed via a USB radio dongle (Crazyradio~2.0\footnote{\url{https://www.bitcraze.io/products/crazyradio-2-0/}}), connected to a host computer that interfaces with the FPGA.
+\end{itemize}
+
+After evaluating all configurations, the onboard medium FPGA solution was selected for the following reasons:
+\begin{itemize}
+    \item While an offboard FPGA would simplify the implementation, it would conflict with the primary objective of this work: demonstrating that linear MPC can be solved on low-power edge hardware.
+    \item The very small FPGA available on the existing expansion deck (ICE40UP5K) presents an appealing challenge; however, the level of optimization required to implement ADMM on such constrained hardware would significantly exceed the scope of a master’s thesis. Furthermore, extending the controller with additional functionalities, such as obstacle avoidance, would be extremely difficult on this platform. Finally, the lack of mature high-level synthesis (HLS) tools for this FPGA further limits its practicality.
+\end{itemize}
+
+Based on these considerations, an \textbf{AMD Xilinx Artix-7 100T} FPGA was selected. This device is widely available, supported by mature development tools with HLS capabilities, and provides sufficient resources to accommodate the ADMM-based controller while enabling future extensions beyond basic tracking control.
+
+\section{High-Level Synthesis}
+
+High-Level Synthesis (HLS) is a design methodology that enables the generation of hardware descriptions from high-level programming languages such as C, C++, or SystemC. Instead of manually describing cycle-accurate behavior using Register-Transfer Level (RTL) languages (e.g., Verilog or VHDL), the designer specifies the algorithm at a higher level of abstraction, while the HLS tool automatically derives the corresponding hardware implementation, including datapaths, control logic, and memory interfaces.
+
+Compared to traditional RTL-based design, HLS significantly reduces development complexity and design time. This abstraction allows the designer to focus primarily on algorithmic correctness and architectural exploration, rather than low-level hardware details. In particular, HLS facilitates rapid iteration, enabling quick evaluation of different design choices such as loop unrolling, pipelining, and memory partitioning through simple code annotations and pragmas.
+
+In this work, HLS was chosen for several key reasons:
+\begin{itemize}
+    \item First, it substantially lowers the barrier to entry for FPGA-based acceleration, making the design process more accessible and manageable for a single developer. Implementing a sophisticated optimization algorithm such as ADMM directly in RTL would require a significant engineering effort, extensive debugging, and deep expertise in low-level hardware design. Achieving a functionally correct and high-performance RTL implementation of such an algorithm would typically demand a large, specialized team and a long development cycle.
+    \item Second, HLS provides greater flexibility during the hardware--software co-design process. Since the hardware description is derived from a high-level algorithmic specification, modifications to the problem formulation, numerical precision, or control structure can be implemented rapidly without rewriting large portions of RTL code. This flexibility is particularly valuable in research-oriented projects, where algorithmic changes are frequent and design requirements may evolve over time.
+    \item Finally, the use of HLS aligns with one of the broader objectives of this work: to demonstrate that efficient and high-performance hardware--software co-design does not necessarily require a large engineering team or industrial-scale resources. By relying on HLS, it is possible for a single researcher to develop, optimize, and deploy a complex FPGA-based control algorithm that achieves real-time performance on resource-constrained edge hardware. In contrast, an equivalent RTL-based approach would be significantly more difficult to realize within the scope of an individual master’s thesis, especially for an algorithm of comparable sophistication.
+\end{itemize}
+
+\section{The Algorithm}
+
+The algorithm implemented in this work is ADMM, as described in Section~\ref{ADMMforQPs}.  
+For clarity, the iteration steps can be summarized as follows:
+
+\begin{align}
+    &\text{Solve linear system: }   K \cdot x^+ = A^\top(\rho z - y) \\ \label{linSysSolve}
+    &z^+ = \Pi_{[\ell,u]} \big( A \cdot x^+ + \frac{y}{\rho} \big) \\
+    &y^+ = y + \rho \, (A \cdot x^+ - z^+)
+\end{align}
+
+The following implementation details are noteworthy:
+
+\begin{itemize}
+    \item The superscript $\cdot^+$ denotes the value at the next iteration.
+    \item The vectors $x$, $y$, and $z$ are represented using fixed-point arithmetic with a predetermined number of bits (e.g., 24 bits).
+    \item The symbol $\cdot$ represents matrix multiplication.
+    \item The penalty parameter $\rho$ is chosen as a power of 2 to enable efficient bit-shift operations.
+    \item $\Pi_{[\ell,u]}$ denotes clipping between the bounds $\ell$ and $u$, which can be optimized for efficient hardware implementation.
+    \item All matrices are constant and hardcoded at bitstream compile time.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/dataflow_fpga.png}
+    \caption{Dataflow diagram of the FPGA implementation.}
+    \label{fig:fpga_dataflow}
+\end{figure}
+
+\section{Drone Model and Linearization} \label{sec:drone_model}
+The first step in the design is the definition of the drone model and its linearization.  
+The structure of the model has a significant impact on the algorithm design, as the sparsity, bandedness, and other structural properties of the resulting matrices can be exploited in the solver to achieve efficient FPGA implementation. 
+
+The dynamics of the Crazyflie quadrotor are modeled as a 13-dimensional system with four control inputs corresponding to the individual rotor thrusts:
+\[
+x = \begin{bmatrix} 
+p \\ q \\ v \\ \omega 
+\end{bmatrix} \in \mathbb{R}^{13}, \quad
+u = \begin{bmatrix} u_1 \\ u_2 \\ u_3 \\ u_4 \end{bmatrix} \in \mathbb{R}^{4},
+\]
+where \(p \in \mathbb{R}^3\) is the position, \(q \in \mathbb{R}^4\) is the quaternion representing orientation, \(v \in \mathbb{R}^3\) is the linear velocity, and \(\omega \in \mathbb{R}^3\) is the angular velocity.
+
+\subsubsection{Nonlinear Dynamics}
+
+The translational and rotational dynamics are governed by:
+\begin{align}
+\dot{p} &= v, \\
+\dot{q} &= \frac{1}{2} L(q) \, H \, \omega, \\
+\dot{v} &= \frac{1}{m} Q(q) \, F_\text{motors} + g_\text{vec}, \\
+\dot{\omega} &= J^{-1} \Big( -\hat{\omega} J \omega + \tau_\text{motors} \Big),
+\end{align}
+where:
+\begin{itemize}
+    \item \(m\) is the mass of the quadrotor, \(J \in \mathbb{R}^{3\times 3}\) is the inertia matrix.
+    \item \(L(q)\) is the quaternion kinematic matrix:
+    \[
+    L(q) = \begin{bmatrix} s & -v^\top \\ v & s I_3 + \hat{v} \end{bmatrix}, \quad q = [s, v^\top]^\top
+    \]
+        with \(\hat{v}\) the skew-symmetric matrix of \(v\).
+    \item \(H = \begin{bmatrix} 0_{1\times 3} \\ I_3 \end{bmatrix}\) maps angular velocity to quaternion derivative.
+    \item \(Q(q) = H^\top T L(q)^\top T L(q) H\) maps motor thrusts to body-frame accelerations (\(T = \mathrm{diag}(1,-1,-1,-1)\)).
+    \item \(F_\text{motors} = \begin{bmatrix} k_t & k_t & k_t & k_t \end{bmatrix}^\top \odot u\) is the thrust generated by the four motors, with thrust coefficient \(k_t\).
+    \item \(g_\text{vec} = [0,0,-g]^\top\) represents gravity.
+    \item \(\hat{\omega}\) is the skew-symmetric matrix of \(\omega\).
+    \item \(\tau_\text{motors} \in \mathbb{R}^3\) is the torque generated by the rotors, computed as:
+    \[
+    \tau_\text{motors} = 
+    \begin{bmatrix}
+        -\ell k_t (u_1 + u_2 - u_3 - u_4) \\
+        -\ell k_t (u_1 - u_2 - u_3 + u_4) \\
+        -k_m u_1 + k_m u_2 - k_m u_3 + k_m u_4
+    \end{bmatrix},
+    \]
+    where \(\ell\) is the motor arm length and \(k_m\) the torque coefficient.
+\end{itemize}
+
+\subsubsection{Linearization}
+
+To implement linear MPC, the nonlinear dynamics are linearized around a reference state \(x_\text{ref}\) and input \(u_\text{ref}\).  
+The Jacobians of the RK4-integrated dynamics are computed using automatic differentiation:
+\[
+A = \frac{\partial f_\text{RK4}}{\partial x} \Big|_{x_\text{ref},u_\text{ref}}, \qquad
+B = \frac{\partial f_\text{RK4}}{\partial u} \Big|_{x_\text{ref},u_\text{ref}}.
+\]
+
+Because the state includes quaternions, a coordinate transformation is applied to reduce the quaternion representation to a minimal 3D rotation variation:
+\[
+x_\text{lin} = E(q_\text{ref})^\top (x - x_\text{ref}), \qquad
+u_\text{lin} = E(q_\text{ref})^\top (u - u_\text{ref}),
+\]
+yielding the linearized system, with a state size of 12 instead of 13:
+\[
+x_\text{lin}^+ = A_\text{lin} x_\text{lin} + B_\text{lin} u_\text{lin}, \quad
+A_\text{lin} = E(q_\text{ref})^\top A E(q_\text{ref}), \quad
+B_\text{lin} = E(q_\text{ref})^\top B.
+\]
+
+
+
+The sparsity and structure of \(A_\text{lin}\) and \(B_\text{lin}\) are exploited in the ADMM implementation, allowing efficient FPGA computation even for long prediction horizons.
+
+
+\section{Construction of the QP Matrices}
+
+With the linearized quadrotor dynamics at hand (Section~\ref{sec:drone_model}), the next step is to formulate the quadratic program (QP) underlying the linear MPC problem.  
+This requires constructing the Hessian, equality constraints, and inequality constraints that encode the dynamics, cost, and input limits over the prediction horizon.
+
+\subsubsection{Prediction Horizon and Variables}
+
+Let \(N\) be the prediction horizon, and denote by \(x_k \in \mathbb{R}^{n}\) and \(u_k \in \mathbb{R}^{m}\) the state and control input at time step \(k\).  
+The QP decision vector is defined in an \emph{interleaved} ordering:
+\[
+z = \begin{bmatrix} x_0 \\ u_0 \\ x_1 \\ u_1 \\ \dots \\ x_N \end{bmatrix} \in \mathbb{R}^{(N+1)n + N m}.
+\]
+
+\subsubsection{Cost Function}
+
+The cost function penalizes deviations from the desired state \(x_\mathrm{ref}\) and input \(u_\mathrm{ref}\) using quadratic weights:
+\[
+J(z) = \sum_{k=0}^{N-1} (x_k - x_\mathrm{ref})^\top Q (x_k - x_\mathrm{ref}) + (u_k - u_\mathrm{ref})^\top R (u_k - u_\mathrm{ref}) + (x_N - x_\mathrm{ref})^\top Q_f (x_N - x_\mathrm{ref}),
+\]
+where \(Q, R, Q_f\) are positive semi-definite weight matrices that penalize deviations in states and inputs.  
+
+These matrices are stacked along the diagonal of the Hessian \(P\) of the QP:
+\[
+P =
+\begin{bmatrix}
+Q & & & & \\
+& R & & & \\
+& & Q & & \\
+& & & R & \\
+& & & & \ddots \\
+& & & & & Q_f
+\end{bmatrix}.
+\]
+resulting in a sparse, block-diagonal structure suitable for efficient FPGA implementation.
+
+\subsection*{Equality Constraints: Dynamics}
+
+The linearized dynamics are enforced through equality constraints:
+\[
+x_{k+1} - A x_k - B u_k = 0, \quad k = 0, \dots, N-1,
+\]
+where \(A\) and \(B\) are the linearized system matrices around the hover point.  
+An initial condition constraint is also included:
+\[
+x_0 = x_\mathrm{init}.
+\]
+
+These constraints are assembled into a single matrix \(A_\mathrm{eq}\) and vector \(b_\mathrm{eq}\), following the interleaved ordering:
+\[
+A_\mathrm{eq} \, z = b_\mathrm{eq}.
+\]
+
+\subsection*{Inequality Constraints: Input Limits}
+
+Actuator saturation is enforced through simple box constraints on the inputs:
+\[
+u_\mathrm{min} \le u_k \le u_\mathrm{max}, \quad k = 0, \dots, N-1.
+\]
+
+These constraints are represented in the QP as an inequality matrix \(A_\mathrm{ineq}\) and bounds vectors:
+\[
+A_\mathrm{ineq} \, z \le u_\mathrm{ineq}, \qquad A_\mathrm{ineq} \, z \ge l_\mathrm{ineq}.
+\]
+
+\subsection*{ADMM-Specific Formulation}
+
+For the ADMM implementation, all constraints are stacked together:
+\[
+A = \begin{bmatrix} A_\mathrm{eq} \\ A_\mathrm{ineq} \end{bmatrix}, \qquad
+l = \begin{bmatrix} b_\mathrm{eq} \\ u_\mathrm{min} \end{bmatrix}, \qquad
+u = \begin{bmatrix} b_\mathrm{eq} \\ u_\mathrm{max} \end{bmatrix}.
+\]
+
+A diagonal scaling matrix \(\rho_\mathrm{diag}\) is defined based on the ADMM penalty parameter \(\rho\), allowing for efficient formation of the KKT matrix:
+\[
+K_\mathrm{KT} = P + A^\top \, \rho_\mathrm{diag} \, A.
+\]
+
+\subsection*{Cholesky Factorization}
+
+Finally, the KKT matrix is factorized offline using the Cholesky decomposition:
+\[
+K_\mathrm{KT} = L L^\top,
+\]
+where \(L\) is a lower-triangular matrix preserving sparsity.  
+This factorization enables the online ADMM iteration to solve the linear system efficiently using forward and backward substitution on the FPGA.
+
+\subsection*{Summary}
+
+The resulting QP matrices (\(P, A, l, u\)) fully encode the linear MPC problem for the Crazyflie, incorporating:
+\begin{itemize}
+    \item The linearized quadrotor dynamics.
+    \item A horizon-dependent quadratic cost.
+    \item Input saturation constraints.
+\end{itemize}
+
+Their block-diagonal and sparse structure is critical to achieving high-performance, real-time execution on resource-constrained hardware.
+
+\section{Linear System Solving}
+
+The first step of the ADMM iteration (Eq.~\ref{linSysSolve}), which consists of solving a linear system, is the most computationally demanding part of the algorithm.  
+
+The coefficient matrix $K$ is known in advance and exhibits a sparse, banded structure with low bandwidth (Fig.~\ref{fig:KMat}). This allows for an efficient, structure-exploiting linear solver.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/KMatrix.png}
+        \caption{Sparsity pattern of the matrix $K$.}
+        \label{fig:KMat}
+    \end{minipage}\hfill
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/sparsityPatternCholesky.png}
+        \caption{Sparsity pattern of the Cholesky factor $L$ of $K$.}
+        \label{fig:cholSparsity}
+    \end{minipage}
+\end{figure}
+
+We perform a Cholesky factorization of the matrix:
+\[
+K = L L^\top,
+\]
+where $L$ is a lower-triangular matrix that preserves much of the sparsity of $K$, as illustrated in Fig.~\ref{fig:cholSparsity}.  
+
+Once the factorization is computed offline, the linear system \(Kx = b\) can be solved online on the FPGA using a two-step procedure: first, forward substitution, followed by backward substitution.  
+
+For the current problem, the Cholesky factor \(L\) contains, on average, only 16 nonzero entries per row, with a maximum of 21. This sparsity pattern remains constant even as the problem size increases with a longer prediction horizon, enabling efficient hardware implementation.
+
+Exploiting this structure allows for a highly efficient FPGA implementation that achieves real-time performance without excessive resource usage.
+
+
+\section{Efficient Storage of Matrices}
+
+As previously discussed, the implementation has been performed using HLS.  
+The matrices required by the algorithm are generated offline using Python scripts, whose purpose is to produce header files containing all the hardcoded data.  
+These headers are then compiled together with the algorithm into the FPGA design.
+
+This allows for a division-free implementation of the algorithm, by leveraging the storage of reciprocal values, in order to only have multiplication operations.
+
+A significant effort has been dedicated to optimizing the storage of these matrices, both in terms of memory footprint and access efficiency during the algorithm execution.  
+Efficient storage is critical on the FPGA, where on-chip memory is limited and access patterns can significantly impact performance.
+
+
+
+\subsection{Cholesky Factor}
+
+The Cholesky factor \(L \in \mathbb{R}^{n \times n}\) of the KKT matrix is stored using a banded-row format to exploit its sparsity.  
+If the matrix has a bandwidth of \(h\), it is compressed into an \(n \times h\) form, denoted as \(L_\mathrm{band}\).  
+
+The compression can be visualized as follows:
+\[
+L = 
+\begin{bmatrix}
+l_{1,1} & 0      & 0      & \cdots & 0 \\
+l_{2,1} & l_{2,2} & 0      & \cdots & 0 \\
+l_{3,1} & l_{3,2} & l_{3,3} & \cdots & 0 \\
+\vdots  & \vdots  & \vdots  & \ddots & \vdots \\
+0 & 0 & 0 & \cdots & l_{n,n}
+\end{bmatrix}
+\;\;\;\;\longrightarrow\;\;\;\;
+L_\mathrm{band} =
+\begin{bmatrix}
+0 & \cdots & 0 & l_{1,1}^{-1} \\
+0 & \cdots & l_{2,1} & l_{2,2}^{-1} \\
+\vdots & \iddots & \vdots & \vdots \\
+l_{n,n-h+1} & \cdots & l_{n,n-1} & l_{n,n}^{-1}
+\end{bmatrix}.
+\]
+
+In \(L_\mathrm{band}\), each row contains only the nonzero elements within the bandwidth, with the \textbf{last element storing the reciprocal of the diagonal entry}.  
+Zero-padding is applied at the beginning of the first few rows to maintain uniform row lengths.  
+
+This representation reduces both memory usage and computational overhead:
+\begin{itemize}
+    \item Only the necessary band elements are stored.
+    \item Access patterns are simple, enabling efficient forward and backward substitution on FPGA.
+    \item Runtime divisions are eliminated by precomputing the reciprocals of the diagonal elements.
+\end{itemize}
+
+\subsection{Constraint Matrix \texorpdfstring{$A$}{A}}
+
+The equality and inequality constraint matrix \(A \in \mathbb{R}^{p \times q}\) is stored in a \textit{sparse row-wise format}.  
+For each row, only the nonzero elements are retained, together with their corresponding column indices.  
+This allows for compact representation of large, mostly-zero matrices and enables efficient memory access during matrix-vector multiplications in the ADMM iterations.
+
+A single row of \(A\) can be visualized as follows:
+\[
+\text{full row:} \quad
+A_i = [0, 0, a_{i,3}, 0, a_{i,5}, 0, 0, a_{i,8}, 0] 
+\quad \longrightarrow \quad
+\text{compressed: } 
+\begin{bmatrix} a_{i,3} & a_{i,5} & a_{i,8} \end{bmatrix}, \quad
+\text{indices: } 
+\begin{bmatrix} 3 & 5 & 8 \end{bmatrix}.
+\]
+
+By storing both the nonzero values and their column indices, we can:
+\begin{itemize}
+    \item Reduce memory usage by omitting zeros.
+    \item Keep a simple and regular access pattern for FPGA implementation.
+    \item Compute the number of bits required for each index from the maximum column index, further minimizing memory requirements.
+\end{itemize}
+
+This sparse representation, together with the banded storage of the Cholesky factor, ensures that the ADMM solver can operate efficiently in real time on the resource-constrained Crazyflie hardware.  
+It provides a good balance between memory efficiency and computational speed, allowing all linear algebra operations to be mapped naturally onto the FPGA.
+
+
+\section{HLS Module Implementation}
+In this section an overview of the HLS implementation will be given, highlighting the optimizations.
+
+\textbf{ToDo}
+
+\section{FPGA Onboard: PCB Design}
+
+To enable fully onboard execution of the MPC controller, a custom printed circuit board (PCB) was designed to host the Artix-7 FPGA and interface directly with the Crazyflie quadrotor. The design was inspired by previous work on FPGA-based control for UAVs, in particular the neural thrust controller developed by Azem et al.~\cite{azemFPGABasedNeuralThrust2024}, which demonstrated the feasibility of mounting an FPGA directly on the Crazyflie platform.
+
+The PCB design also draws from a commercially available development board, the Digilent Arty A7, which features the same FPGA model.
+
+A key design goal was to ensure that all components could be easily sourced and assembled through JLCPCB's PCB assembly service. This constrained the component selection to parts available in JLCPCB's component library, favoring commonly stocked ICs and passives. This choice significantly reduced manufacturing complexity and cost, enabling rapid prototyping.
+
+The following subsections describe the key functional blocks of the schematic design, which is shown in Fig.~\ref{fig:schematic}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/Deck_FPGA.pdf}
+    \caption{Schematic overview of the custom FPGA PCB.}
+    \label{fig:schematic}
+\end{figure}
+
+The main sections of the schematic are as follows:
+
+\begin{itemize}
+    \item \textbf{Power Regulation:} A \textit{TPS65023} IC was selected to provide the three voltages required by the FPGA (1.0 V, 1.8 V, and 3.3 V). It can be powered directly from the Crazyflie's single-cell LiPo battery (3.3–4.2 V). A power sequencer, the LM3880, ensures proper FPGA power-up sequencing. The supporting circuitry, including inductors and capacitors, was inspired by the design from Azem et al.
+    
+    \item \textbf{SPI Flash:} A \textit{S25FL128} SPI flash memory stores the FPGA bitstream and potentially additional user data.
+    
+    \item \textbf{Clock:} A 100 MHz oscillator, following the Arty A7 design, provides a fast clock to support the MPC algorithms.
+    
+    \item \textbf{JTAG Connection:} An external JTAG interface allows FPGA programming, SPI flash programming, and debugging.
+    
+    \item \textbf{Crazyflie Communication:} Multiple interfaces were included for flexibility: I\textsuperscript{2}C, two UARTs, SPI, and two GPIOs. While SPI is the planned primary communication method, the additional interfaces allow testing and future expansion.
+    
+    \item \textbf{User Push Button:} Directly connected to the FPGA, the button can trigger user-defined functions, such as resetting the algorithm.
+    
+    \item \textbf{LED Indicators:} Three LEDs provide status feedback: one connected to the FPGA \texttt{DONE} pin, and two general-purpose LEDs to signal algorithm stages.
+    
+    \item \textbf{FPGA I/O Bank Configuration:} Only the necessary I/O banks are powered, while all others are grounded, in accordance with Artix-7 documentation.
+\end{itemize}
+
+\subsubsection{PCB Layer Stackup}
+
+The Artix-7 100T FPGA is packaged in a CSG324 ball grid array (BGA) with a 0.8\,mm pitch, which presents significant routing challenges due to the high pin density. To accommodate the escape routing from the BGA and ensure signal integrity, a 4-layer PCB stackup was chosen.
+
+The layer assignment is as follows:
+\begin{itemize}
+    \item \textbf{Layer 1 (Top):} Signal routing and component placement.
+    \item \textbf{Layer 2 (Inner 1):} Solid ground plane, providing a low-impedance return path and shielding.
+    \item \textbf{Layer 3 (Inner 2):} Split power plane, carrying the multiple voltage rails required by the FPGA.
+    \item \textbf{Layer 4 (Bottom):} Signal routing and additional component placement, mainly decoupling capacitors and resistors.
+\end{itemize}
+
+The use of dedicated internal planes for ground and power significantly improves power delivery integrity and reduces electromagnetic interference (EMI). The split power plane on Layer~3 is carefully partitioned to separate the core, auxiliary, and I/O voltage domains, with appropriate decoupling capacitors placed close to the FPGA power pins. The complete PCB layout for all four layers is shown in Fig.~\ref{fig:pcb_layers}.
+
+\begin{figure}[H]
+    \centering
+    
+    % First row
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/pcb_layer1.pdf}
+        \caption{Top Layer -- Components and Signals}
+        \label{fig:pcb_layers:a}
+    \end{subfigure}\hfill
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/pcb_layer2.pdf}
+        \caption{Inner Layer 1 -- Ground Plane}
+        \label{fig:pcb_layers:b}
+    \end{subfigure}
+    
+    \vspace{0.3cm} % small vertical gap between rows
+    
+    % Second row
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/pcb_layer3.pdf}
+        \caption{Inner Layer 2 -- Split Power Plane}
+        \label{fig:pcb_layers:c}
+    \end{subfigure}\hfill
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/pcb_layer4.pdf}
+        \caption{Bottom Layer -- Signals}
+        \label{fig:pcb_layers:d}
+    \end{subfigure}
+    
+    \caption{PCB layout of the custom FPGA board.}
+    \label{fig:pcb_layers}
+\end{figure}
+
+\subsubsection{Power Supply and Sequencing}
+
+The Artix-7 FPGA requires multiple voltage rails with specific sequencing requirements. According to the Xilinx power guidelines, the core voltage (\(V_\text{CCINT}\) = 1.0\,V) must be applied before or simultaneously with the auxiliary voltage (\(V_\text{CCAUX}\) = 1.8\,V), which in turn must precede the I/O bank voltages (\(V_\text{CCIO}\)).
+
+The power subsystem uses a combination of switching regulators and low-dropout (LDO) regulators to generate the required rails from the battery voltage supplied by the Crazyflie. A power sequencer IC ensures that the voltage rails are brought up in the correct order during power-on and are shut down in reverse order during power-off, preventing latch-up conditions and ensuring reliable FPGA initialization.
+
+The power budget was estimated using Xilinx Vivado's power analysis tools, taking into account the expected switching activity of the ADMM solver and the clock frequency. This analysis informed the selection of regulators with adequate current capacity and thermal performance.
+
+\subsubsection{Connection to Crazyflie}
+
+The PCB interfaces with the Crazyflie through its expansion deck connector, which provides access to power, ground, and several communication buses. The primary communication interface between the FPGA and the Crazyflie's STM32 microcontroller is SPI, which offers sufficient bandwidth for exchanging state estimates and control commands at the required control rate.
+
+Additional GPIO lines are exposed for synchronization signals and debugging purposes. The mechanical design ensures that the PCB aligns with the Crazyflie's deck mounting system, maintaining the center of gravity close to the original position to minimize impact on flight dynamics.
+
+\subsubsection{Clock}
+
+The FPGA requires an external clock source to drive its internal logic. A low-jitter crystal oscillator is included on the PCB, providing a stable reference clock. The oscillator frequency was chosen to be compatible with the FPGA's clock management tiles, inspired by the commercial board Arty A7.
+
+\subsubsection{Programming Interface}
+
+The FPGA is programmed via a JTAG interface, which is exposed through a standard connector on the PCB. This allows the use of a Xilinx-compatible programmer (such as the Digilent JTAG-HS3) for bitstream loading and debugging. The JTAG interface also supports the flashing the SPI flash..
+
+\subsubsection{SPI Flash}
+
+To enable standalone operation without a connected programmer, the PCB includes an SPI flash memory. The FPGA is configured to load its bitstream from the flash at power-on, allowing the board to operate autonomously once programmed. The flash size was selected to accommodate the bitstream with margin for potential user data.
+
+\subsubsection{LEDs}
+
+Three LEDs are included on the PCB to provide visual feedback during operation. Two of them are directly connected to FPGA I/O pins and can be used to indicate status information such as power-on, configuration complete, controller active, or error conditions. During development, the LEDs are useful for debugging timing and communication issues without requiring a logic analyzer. The third LED is connected to the DONE pin of the FPGA, showing when the chip has completed the bitstream loading.
+
+
+\begin{figure}[H]
+    \centering    
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/renderKiCad.png}
+        \caption{Render without components}
+        \label{fig:pcbKicad:a}
+    \end{subfigure}\hfill
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/renderJLC.png}
+        \caption{Render with components}
+        \label{fig:pcbJlc:b}
+    \end{subfigure}
+    \caption{Render of the custom PCB.}
+    \label{fig:pcb_layers}
+\end{figure}
+
+
+\section{Integrating the HLS IP in an FPGA Project}
+\section{SPI Communication}
+\section{Crazyflie Firmware Integration}
