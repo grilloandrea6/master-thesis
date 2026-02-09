@@ -73,6 +73,22 @@
   file = {/home/andrea/Zotero/storage/5MUWK4DH/Du et al. - 2025 - GATO GPU-Accelerated and Batched Trajectory Optimization for Scalable Edge Model Predictive Control.pdf}
 }
 
+@article{gerkšičFinitewordlengthFPGAImplementation2021,
+  title = {Finite-Word-Length {{FPGA}} Implementation of Model Predictive Control for {{ITER}} Resistive Wall Mode Control},
+  author = {Gerk{\v s}i{\v c}, Samo and Pregelj, Bo{\v s}tjan},
+  year = 2021,
+  month = aug,
+  journal = {Fusion Engineering and Design},
+  volume = {169},
+  pages = {112480},
+  issn = {0920-3796},
+  doi = {10.1016/j.fusengdes.2021.112480},
+  urldate = {2026-02-09},
+  abstract = {In advanced tokamak scenarios, active feedback control of unstable resistive wall modes (RWM) may be required. A RWM is an instability due to plasma kink at higher plasma pressure, moderated by the presence of a resistive wall surrounding the plasma. We address the dominant kink instability associated with the main non-axisymmetric (n = 1) RWM, described by the CarMa model. Model predictive control (MPC) is used, with the aim of enlarging the domain of attraction of the unstable RWM modes subject to power-supply voltage constraints. The implementation of MPC is challenging, because the related quadratic programming (QP) on-line optimization problems must be solved at a sub-ms sampling rate. Using complexity-reduction pre-processing techniques and a primal fast gradient method (FGM) QP solver, sufficiently short computation times for ITER are reachable using a standard personal computer (PC). In this work we explore even faster finite-word-length (FWL) implementation using field-programmable gate arrays (FPGA), which would facilitate experimental testing of such control algorithms on dynamically faster medium-sized tokamaks, and compare the computational accuracy and time with the PC implementation.},
+  keywords = {Fast gradient method,FPGA,Plasma magnetic control,Predictive control,Quadratic programming},
+  file = {/home/andrea/Zotero/storage/LKBBN22Z/Gerkšič and Pregelj - 2021 - Finite-word-length FPGA implementation of model predictive control for ITER resistive wall mode cont.pdf;/home/andrea/Zotero/storage/YRGQIS2Q/S0920379621002568.html}
+}
+
 @inproceedings{guptaDeepLearningLimited2015,
   title = {Deep {{Learning}} with {{Limited Numerical Precision}}},
   booktitle = {Proceedings of the 32nd {{International Conference}} on {{Machine Learning}}},
@@ -96,6 +112,116 @@
   editor = {Bengio, Yoshua and LeCun, Yann},
   year = 2016,
   urldate = {2026-02-09}
+}
+
+@article{hartleyPredictiveControlUsing2014,
+  title = {Predictive {{Control Using}} an {{FPGA With Application}} to {{Aircraft Control}}},
+  author = {Hartley, Edward Nicholas and Jerez, Juan Luis and Suardi, Andrea and Maciejowski, Jan M. and Kerrigan, Eric C. and Constantinides, George A.},
+  year = 2014,
+  month = may,
+  journal = {IEEE Transactions on Control Systems Technology},
+  volume = {22},
+  number = {3},
+  pages = {1006--1017},
+  issn = {1558-0865},
+  doi = {10.1109/TCST.2013.2271791},
+  urldate = {2026-02-09},
+  abstract = {Alternative and more efficient computational methods can extend the applicability of model predictive control (MPC) to systems with tight real-time requirements. This paper presents a system-on-a-chip MPC system, implemented on a field-programmable gate array (FPGA), consisting of a sparse structure-exploiting primal dual interior point (PDIP) quadratic program (QP) solver for MPC reference tracking and a fast gradient QP solver for steady-state target calculation. A parallel reduced precision iterative solver is used to accelerate the solution of the set of linear equations forming the computational bottleneck of the PDIP algorithm. A numerical study of the effect of reducing the number of iterations highlights the effectiveness of the approach. The system is demonstrated with an FPGA-in-the-loop testbench controlling a nonlinear simulation of a large airliner. This paper considers many more manipulated inputs than any previous FPGA-based MPC implementation to date, yet the implementation comfortably fits into a midrange FPGA, and the controller compares well in terms of solution quality and latency to state-of-the-art QP solvers running on a standard PC.},
+  keywords = {Aerospace control,Algorithm design and analysis,Atmospheric modeling,Field programmable gate arrays,field-programmable gate arrays (FPGAs),Hardware,optimization methods,Prediction algorithms,predictive control,Predictive control,predictive control.,Steady-state},
+  file = {/home/andrea/Zotero/storage/NVLAVG4X/Hartley et al. - 2014 - Predictive Control Using an FPGA With Application to Aircraft Control.pdf}
+}
+
+@inproceedings{jeongWhenFPGAsMeet2023,
+  title = {When {{FPGAs Meet ADMM}} with {{High-level Synthesis}} ({{HLS}}): {{A Real-time Implementation}} of {{Long-horizon MPC}} for {{Power Electronic Systems}}},
+  shorttitle = {When {{FPGAs Meet ADMM}} with {{High-level Synthesis}} ({{HLS}})},
+  booktitle = {2023 11th {{International Conference}} on {{Power Electronics}} and {{ECCE Asia}} ({{ICPE}} 2023 - {{ECCE Asia}})},
+  author = {Jeong, Min and Schoen, Manuel and Biela, J{\"u}rgen},
+  year = 2023,
+  month = may,
+  pages = {1704--1711},
+  issn = {2150-6086},
+  doi = {10.23919/ICPE2023-ECCEAsia54778.2023.10213796},
+  urldate = {2026-02-09},
+  abstract = {This paper presents a rapid and scalable implementation of an embedded model predictive control (MPC) on a field-programmable gate arrays (FPGA) using a high-level synthesis (HLS) tool. This solution enables a real-time implementation of indirect MPC with a long-prediction horizon, even for systems operating at high switching frequencies. The effectiveness of the proposed method is validated by comparing the required solving time to other solvers and for different embedded platforms for an exemplary three-phase inverter with LCL-filter. The results show that a good operation of the power electronic system up to a switching frequency fsw of 100 kHz can be achieved even on a low-cost FPGA, opening up possibilities to facilitate MPC for a wide range of new applications.},
+  keywords = {Asia,Continuous control set (CCS) MPC,Control systems,Fast gradient method (FGM),Field programmable gate arrays,Gradient methods,Indirect MPC,Inverters,LCL-filter,Real-time systems,Switching frequency},
+  file = {/home/andrea/Zotero/storage/IKBRW9IR/Jeong et al. - 2023 - When FPGAs Meet ADMM with High-level Synthesis (HLS) A Real-time Implementation of Long-horizon MPC.pdf}
+}
+
+@article{jerezEmbeddedOnlineOptimization2014,
+  title = {Embedded {{Online Optimization}} for {{Model Predictive Control}} at {{Megahertz Rates}}},
+  author = {Jerez, Juan L. and Goulart, Paul J. and Richter, Stefan and Constantinides, George A. and Kerrigan, Eric C. and Morari, Manfred},
+  year = 2014,
+  month = dec,
+  journal = {IEEE Transactions on Automatic Control},
+  volume = {59},
+  number = {12},
+  pages = {3238--3251},
+  issn = {1558-2523},
+  doi = {10.1109/TAC.2014.2351991},
+  urldate = {2026-02-09},
+  abstract = {Faster, cheaper, and more power efficient optimization solvers than those currently possible using general-purpose techniques are required for extending the use of model predictive control (MPC) to resource-constrained embedded platforms. We propose several custom computational architectures for different first-order optimization methods that can handle linear-quadratic MPC problems with input, input-rate, and soft state constraints. We provide analysis ensuring the reliable operation of the resulting controller under reduced precision fixed-point arithmetic. Implementation of the proposed architectures in FPGAs shows that satisfactory control performance at a sample rate beyond 1 MHz is achievable even on low-end devices, opening up new possibilities for the application of MPC on embedded systems.},
+  keywords = {Computer architecture,Convergence,Embedded systems,Gradient methods,Hardware,Indexes,Mathematical model,optimization algorithms,predictive control of linear systems},
+  file = {/home/andrea/Zotero/storage/D6U9QR64/Jerez et al. - 2014 - Embedded Online Optimization for Model Predictive Control at Megahertz Rates.pdf}
+}
+
+@inproceedings{jerezFPGAImplementationInterior2010,
+  title = {{{FPGA}} Implementation of an Interior Point Solver for Linear Model Predictive Control},
+  booktitle = {2010 {{International Conference}} on {{Field-Programmable Technology}}},
+  author = {Jerez, Juan L. and Constantinides, George A. and Kerrigan, Eric C.},
+  year = 2010,
+  month = dec,
+  pages = {316--319},
+  doi = {10.1109/FPT.2010.5681439},
+  urldate = {2026-02-09},
+  abstract = {Automatic control, the process of measuring, computing, and applying an input to control the behaviour of a physical system, is ubiquitous in engineering and industry. Model predictive control (MPC) is an advanced control technology that has been very successful in the chemical process industries due to its ability to handle large multiple input multiple output (MIMO) systems with physical constraints. It has recently been proposed to be applied to higher bandwidth systems, which add the requirement of greater sampling frequencies. The main hurdle is the need to solve a computationally intensive quadratic programming (QP) problem in real-time. In this paper we address the need for acceleration by proposing a highly efficient floating-point field-programmable gate array (FPGA) implementation that exploits the parallelism opportunities offered by interior-point optimization methods. The approach yields a 5x improvement in latency and a 40x improvement in throughput for large problems over a software implementation. This work builds on a previous FPGA implementation of an iterative linear solver, an operation at the heart of the interior-point method.},
+  keywords = {Field programmable gate arrays,Hardware,Linear systems,Optimization,Predictive control,Predictive models,Throughput},
+  file = {/home/andrea/Zotero/storage/FFCD752Q/Jerez et al. - 2010 - FPGA implementation of an interior point solver for linear model predictive control.pdf}
+}
+
+@inproceedings{jerezFPGAImplementationSparse2011,
+  title = {An {{FPGA}} Implementation of a Sparse Quadratic Programming Solver for Constrained Predictive Control},
+  booktitle = {Proceedings of the 19th {{ACM}}/{{SIGDA}} International Symposium on {{Field}} Programmable Gate Arrays},
+  author = {Jerez, Juan Luis and Constantinides, George Anthony and Kerrigan, Eric C.},
+  year = 2011,
+  month = feb,
+  series = {{{FPGA}} '11},
+  pages = {209--218},
+  publisher = {Association for Computing Machinery},
+  address = {New York, NY, USA},
+  doi = {10.1145/1950413.1950454},
+  urldate = {2026-02-09},
+  abstract = {Model predictive control (MPC) is an advanced industrial control technique that relies on the solution of a quadratic programming (QP) problem at every sampling instant to determine the input action required to control the current and future behaviour of a physical system. Its ability in handling large multiple input multiple output (MIMO) systems with physical constraints has led to very successful applications in slow processes, where there is sufficient time for solving the optimization problem between sampling instants. The application of MPC to faster systems, which adds the requirement of greater sampling frequencies, relies on new ways of finding faster solutions to QP problems. Field-programmable gate arrays (FPGAs) are specially well suited for this application due to the large amount of computation for a small amount of I/O. In addition, unlike a software implementation, an FPGA can provide the precise timing guarantees required for interfacing the controller to the physical system. We present a high-throughput floating-point FPGA implementation that exploits the parallelism inherent in interior-point optimization methods. It is shown that by considering that the QPs come from a control formulation, it is possible to make heavy use of the sparsity in the problem to save computations and reduce memory requirements by 75\%. The implementation yields a 6.5x improvement in latency and a 51x improvement in throughput for large problems over a software implementation running on a general purpose microprocessor.},
+  isbn = {978-1-4503-0554-9},
+  file = {/home/andrea/Zotero/storage/MXB4XQYJ/Jerez et al. - 2011 - An FPGA implementation of a sparse quadratic programming solver for constrained predictive control.pdf}
+}
+
+@inproceedings{knaggeASICFPGAImplementation2009,
+  title = {{{ASIC}} and {{FPGA}} Implementation Strategies for {{Model Predictive Control}}},
+  booktitle = {2009 {{European Control Conference}} ({{ECC}})},
+  author = {Knagge, Geoff and Wills, Adrian and Mills, Adam and Ninness, Brett},
+  year = 2009,
+  month = aug,
+  pages = {144--149},
+  doi = {10.23919/ECC.2009.7074394},
+  urldate = {2026-02-09},
+  abstract = {This paper considers the system architecture and design issues for implementation of on-line Model Predictive Control (MPC) in Field Programmable Gate Arrays (FPGAs) and Application Specific Integrated Circuits (ASICs). In particular, the computationally itensive tasks of fast matrix QR factorisation, and subsequent sequential quadratic programming, are addressed for control law computation. An important aspect of this work is the study of appropriate data word-lengths for various essential stages of the overall solution strategy.},
+  keywords = {Application specific integrated circuits,Decision support systems,Economic indicators,Europe,Field programmable gate arrays,Predictive control},
+  file = {/home/andrea/Zotero/storage/W7QNIQW3/Knagge et al. - 2009 - ASIC and FPGA implementation strategies for Model Predictive Control.pdf}
+}
+
+@inproceedings{liuFPGAImplementationInterior2014,
+  title = {{{FPGA}} Implementation of an Interior Point Method for High-Speed Model Predictive Control},
+  booktitle = {2014 24th {{International Conference}} on {{Field Programmable Logic}} and {{Applications}} ({{FPL}})},
+  author = {Liu, Junyi and Peyrl, Helfried and Burg, Andreas and Constantinides, George A.},
+  year = 2014,
+  month = sep,
+  pages = {1--8},
+  issn = {1946-1488},
+  doi = {10.1109/FPL.2014.6927473},
+  urldate = {2026-02-09},
+  abstract = {In this paper, we present a hardware architecture for implementing an interior point method for model predictive control (MPC) on field programmable gate arrays (FPGA). The FPGA implementation allows the solution of quadratic programs occurring in MPC at very high speed. Experiments show that our hardware implementation is able to outperform an software implementation running on a high-end CPU while consuming significantly less power making it well-suited for embedded industrial control applications. In contrast to existing FPGA implementations, the proposed solution exploits the MPC-specific problem structure with the direct linear equation solver and uses an efficient predictor-corrector algorithm. Moreover, the modular design of the architecture simplifies customization or extension to special control problem classes. The proposed FPGA solution can broaden the applicability of solving complex or large MPC problems in embedded computing platforms that were so far considered out of reach.},
+  keywords = {Computer architecture,Equations,Field programmable gate arrays,Hardware,Optimization,Pipelines,Vectors},
+  file = {/home/andrea/Zotero/storage/IEY2X4GT/Liu et al. - 2014 - FPGA implementation of an interior point method for high-speed model predictive control.pdf}
 }
 
 @inproceedings{nguyenTinyMPCModelPredictiveControl2024,
