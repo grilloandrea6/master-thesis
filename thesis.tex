@@ -14,12 +14,13 @@
 \usepackage{xspace}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
+\usepackage{mathdots}
 \usepackage{float}
 \title{Solving linear MPC on alternative computing platforms: experiments on Neuromorphic Hardware and FPGAs}
 \author{Andrea Grillo}
 % \supervisor{The Doctoral Student}
-\adviser{Prof. Brian Plancher - A2R Lab, Dartmouth College}
-\coadviser{Prof. Colin Neil Jones - Automatic Control Lab, EPFL}
+\adviser{Prof. Brian Plancher -- A2R Lab, Dartmouth College}
+\coadviser{Prof. Colin Neil Jones -- Automatic Control Lab, EPFL}
 % \expert{The External Reviewer}
 
 
@@ -83,15 +84,15 @@ Controlling a system entails the systematic adjustment of its inputs based on th
 \subsection{Fundamental Concepts}
 
 \begin{itemize}
-\item{\textbf{System}} - a system is defined as a set of components that interact to transform one or more inputs into corresponding outputs. Systems can be physical, such as mechanical, electrical, or thermal processes, or abstract, such as economic or biological models. The behavior of a system is governed by its internal structure and dynamic properties.
+\item \textbf{System} -- a system is defined as a set of components that interact to transform one or more inputs into corresponding outputs. Systems can be physical, such as mechanical, electrical, or thermal processes, or abstract, such as economic or biological models. The behavior of a system is governed by its internal structure and dynamic properties.
 
-\item {\textbf{Input}} - The input represents the external action, excitation, or control signal applied to the system to influence its behavior. Inputs are typically chosen to drive the system toward a desired operational point or trajectory.
+\item \textbf{Input} -- The input represents the external action, excitation, or control signal applied to the system to influence its behavior. Inputs are typically chosen to drive the system toward a desired operational point or trajectory.
 
-\item{\textbf{State}} - The state of a system is a set of variables that captures its instantaneous condition and completely characterizes its future evolution, given the system dynamics and inputs. States are often represented in vector form in state-space analysis.
+\item \textbf{State} -- The state of a system is a set of variables that captures its instantaneous condition and completely characterizes its future evolution, given the system dynamics and inputs. States are often represented in vector form in state-space analysis.
 
-\item{\textbf{Output}} - The output is the measurable response of the system to its inputs and initial conditions. Outputs represent the quantities of interest in a control problem and are used to assess performance relative to design objectives.
+\item \textbf{Output} -- The output is the measurable response of the system to its inputs and initial conditions. Outputs represent the quantities of interest in a control problem and are used to assess performance relative to design objectives.
 
-\item {\textbf{Controllers and Feedback}} - A controller is an algorithmic or physical entity that manipulates the system input based on available information to drive the system toward the desired output. Feedback refers to the mechanism by which information about the system output is measured and fed back into the controller to reduce the deviation from the desired performance. \\
+\item {\textbf{Controllers and Feedback}} -- A controller is an algorithmic or physical entity that manipulates the system input based on available information to drive the system toward the desired output. Feedback refers to the mechanism by which information about the system output is measured and fed back into the controller to reduce the deviation from the desired performance. \\
 The integration of feedback results in a closed-loop system, wherein the controller continuously adjusts the input based on real-time output measurements. Closed-loop control enhances system stability, accuracy, and robustness to uncertainties. In contrast, an open-loop system operates without feedback and cannot compensate for disturbances or modeling errors.
 \end{itemize}
 \subsection{Mathematical Representation of Dynamical Systems}
@@ -186,7 +187,7 @@ Q \succeq 0, \quad R \succ 0, \quad P \succeq 0
 Nonlinear MPC is, in principle, more accurate than linear MPC since it exploits the full nonlinear model of the system. However, the resulting optimization problem is non-convex, and convergence to the global optimum is not guaranteed; in practice, the solution quality strongly depends on initialization and solver behavior.
 
 Linear MPC, instead, allows the optimization problem to be solved to optimality with strong theoretical guarantees, and it performs well in practice even for highly nonlinear systems such as quadrupeds and humanoids. Thanks to frequent replanning and feedback, linear MPC can compensate for modeling errors and capture the dominant dynamics sufficiently well.
-Recent results have demonstrated that linear MPC is even capable of controlling reliable and efficient locomotion behaviors \cite{effectivenessLinearModel}, a notable outcome given the highly nonlinear nature of quadrupedal systems.
+Recent results have demonstrated that linear MPC is even capable of controlling reliable and efficient locomotion behaviors \cite{bishopSurprisingEffectivenessLinear2025a}, a notable outcome given the highly nonlinear nature of quadrupedal systems.
 
 
 \section{From MPC to Optimization Problems}
@@ -260,12 +261,12 @@ Central Processing Units (CPUs) are versatile processors capable of performing f
 
 In the context of embedded systems and robotics, microcontrollers (MCUs) are a special class of CPUs that are particularly attractive because of their small size, low power consumption, and ease of integration. However, many MCUs lack dedicated floating-point units (FPUs), which means that floating-point operations must often be emulated in software, significantly increasing computation time. Additionally, CPUs execute operations sequentially, limiting the potential for parallelization and reducing scalability for larger or more complex optimization problems.
 
-Despite these limitations, recent advances in algorithm design and computational techniques have enabled the deployment of MPC and optimization algorithms even on very small MCUs. Approaches such as \textbf{Explicit MPC} \cite{explicitMPC}, in which the optimal control policy is precomputed offline as a piecewise affine function and then retrieved at runtime via a lookup table, allow the control law to be evaluated extremely quickly without solving an optimization problem online. Other approaches, such as \textbf{TinyMPC} \cite{tinympc}, precompute and cache matrix factorizations to enable very fast online computation that is division- and inversion-free, significantly reducing computational load on resource-constrained microcontrollers.
+Despite these limitations, recent advances in algorithm design and computational techniques have enabled the deployment of MPC and optimization algorithms even on very small MCUs. Approaches such as \textbf{Explicit MPC} \cite{baoticEfficientOnLineComputation2008}, in which the optimal control policy is precomputed offline as a piecewise affine function and then retrieved at runtime via a lookup table, allow the control law to be evaluated extremely quickly without solving an optimization problem online. Other approaches, such as \textbf{TinyMPC} \cite{nguyenTinyMPCModelPredictiveControl2024}, precompute and cache matrix factorizations to enable very fast online computation that is division- and inversion-free, significantly reducing computational load on resource-constrained microcontrollers.
 
 \subsection{GPU}
 Graphics Processing Units (GPUs) are highly parallel computing platforms designed to perform many operations simultaneously. They implement the \textbf{Single Instruction, Multiple Data (SIMD)} paradigm, in which a single instruction is applied concurrently to multiple data elements. This architecture allows GPUs to achieve very high throughput for linear algebra and other operations that can be vectorized, making them particularly attractive for solving large-scale optimization problems and MPCs with long prediction horizons or high-dimensional systems.
 
-Recent works have demonstrated that MPC solvers can indeed be efficiently implemented on GPUs \cite{gato, mpcgpu, osqp-gpu}, taking advantage of their massive parallelism to accelerate online computation. 
+Recent works have demonstrated that MPC solvers can indeed be efficiently implemented on GPUs \cite{duGATOGPUAcceleratedBatched2025, adabagMPCGPURealTimeNonlinear2024a, schubigerGPUAccelerationADMM2020}, taking advantage of their massive parallelism to accelerate online computation. 
 
 However, GPUs have two main limitations:
 \begin{itemize}
@@ -279,7 +280,7 @@ Field-Programmable Gate Arrays (FPGAs) provide highly parallel computation with 
 A wide range of FPGA platforms is available, spanning from small, low-power devices suitable for embedded applications to large, high-end devices designed for computationally intensive tasks. This flexibility allows FPGAs to be tailored to both energy-constrained systems and large-scale optimization problems requiring significant computational resources.
 
 \subsection{Alternative Computing Platforms}
-Emerging computing platforms, such as hardware accelerators, neuromorphic processors \cite{neuromorphicComputing, Theilman2025NeuromorphicFEM}, and optical or photonic computing systems, offer opportunities to implement alternative solver architectures with the goal of reducing latency and energy consumption for MPC .
+Emerging computing platforms, such as hardware accelerators, neuromorphic processors \cite{aimoneNeuromorphicComputingTheoretical2025, theilmanSolvingSparseFinite2025}, and optical or photonic computing systems, offer opportunities to implement alternative solver architectures with the goal of reducing latency and energy consumption for MPC .
 
 These platforms are particularly attractive for specialized applications requiring extremely low-latency or highly energy-efficient computation.
 
@@ -394,7 +395,7 @@ The Augmented lagrangian takes this form:
     L_\rho(x,z,y) = \tfrac{1}{2} x^\top  H x + q^\top  x  + I_{[\ell,u]}(z) + y^\top (Ax-z) + \tfrac{\rho}{2}\norm{Ax-z}^2_2
 \end{equation}
 
-\subsection{$x$-update}
+\subsection{\texorpdfstring{$x$}{x}-update}
 The $x$-update step is then an unconstrained minimization problem:
 \begin{equation}
 \begin{aligned}
@@ -411,8 +412,8 @@ Thus, the $x$-update is the solution of the following linear system, obtained by
 \begin{equation}
     (H + \rho A^\top A)x^{k+1} = -q-A^\top y+\rho A^\top z
 \end{equation}
-The coefficient matrix $(H + \rho A^\top A)$ does not change over ADMM iterations, and if the system model does not change (as in linear MPC), it will not change even for successive problems. This means that a factorization of this matrix can be computed once and then the solve of the system can be extremely fast. This is already exploited in existing solvers, such as OSQP \cite{osqp}.
-\subsection{$z$-update}
+The coefficient matrix $(H + \rho A^\top A)$ does not change over ADMM iterations, and if the system model does not change (as in linear MPC), it will not change even for successive problems. This means that a factorization of this matrix can be computed once and then the solve of the system can be extremely fast. This is already exploited in existing solvers, such as OSQP \cite{stellatoOSQPOperatorSplitting2020}.
+\subsection{\texorpdfstring{$z$}{z}-update}
 
 The $z$-update minimizes the augmented Lagrangian with respect to $z$, while keeping $x$ and $y$ fixed:
 \begin{equation}
@@ -425,7 +426,8 @@ Since $I_{[\ell,u]}(z)$ is an indicator function, going through some algebraic s
 \end{equation}
 where $\Pi_{[\ell,u]}(\cdot)$ denotes elementwise projection onto the interval $[\ell,u]$.
 
-\subsection{$y$-update}
+\subsection{\texorpdfstring{$y$}{y}-update}
+
 
 Finally, the dual variable $y$ is updated by a gradient ascent step on the dual:
 \begin{equation}
@@ -762,7 +764,7 @@ This representation reduces both memory usage and computational overhead:
     \item Runtime divisions are eliminated by precomputing the reciprocals of the diagonal elements.
 \end{itemize}
 
-\subsection{Constraint Matrix \(A\)}
+\subsection{Constraint Matrix \texorpdfstring{$A$}{A}}
 
 The equality and inequality constraint matrix \(A \in \mathbb{R}^{p \times q}\) is stored in a \textit{sparse row-wise format}.  
 For each row, only the nonzero elements are retained, together with their corresponding column indices.  
@@ -797,7 +799,7 @@ In this section an overview of the HLS implementation will be given, highlightin
 
 \section{FPGA Onboard: PCB Design}
 
-To enable fully onboard execution of the MPC controller, a custom printed circuit board (PCB) was designed to host the Artix-7 FPGA and interface directly with the Crazyflie quadrotor. The design was inspired by previous work on FPGA-based control for UAVs, in particular the neural thrust controller developed by Azem et al.~\cite{azem2024fpga}, which demonstrated the feasibility of mounting an FPGA directly on the Crazyflie platform.
+To enable fully onboard execution of the MPC controller, a custom printed circuit board (PCB) was designed to host the Artix-7 FPGA and interface directly with the Crazyflie quadrotor. The design was inspired by previous work on FPGA-based control for UAVs, in particular the neural thrust controller developed by Azem et al.~\cite{azemFPGABasedNeuralThrust2024}, which demonstrated the feasibility of mounting an FPGA directly on the Crazyflie platform.
 
 The PCB design also draws from two commercially available development boards: the Digilent Arty A7-100T and the Digilent Cmod A7. The Arty A7-100T served as a reference for power delivery and peripheral interfacing, while the Cmod A7 provided inspiration for achieving a compact form factor suitable for integration on a small aerial platform.
 
@@ -962,7 +964,7 @@ In practice, microcode transforms each neuron into a tiny, event-driven processo
 
 \section{Representing Data on Loihi 2 for Iterative Algorithms}
 
-Quantization of neural networks has become a common practice in AI to reduce memory and computational requirements while maintaining accuracy~\cite{gupta2015deep, han2015deep}. In many AI applications, such as image recognition or language models, networks tolerate reduced precision well, and errors introduced by quantization do not accumulate significantly. As a result, mapping these networks to fixed-point hardware like Loihi 2 is relatively straightforward. 
+Quantization of neural networks has become a common practice in AI to reduce memory and computational requirements while maintaining accuracy~\cite{guptaDeepLearningLimited2015, hanDeepCompressionCompressing2016}. In many AI applications, such as image recognition or language models, networks tolerate reduced precision well, and errors introduced by quantization do not accumulate significantly. As a result, mapping these networks to fixed-point hardware like Loihi 2 is relatively straightforward. 
 
 However, when implementing iterative algorithms, such as the alternating direction method of multipliers (ADMM), care must be taken to prevent errors from growing across iterations. In these algorithms, small numerical inaccuracies can accumulate and potentially cause divergence or poor convergence. Therefore, representing data efficiently while controlling quantization error becomes critical.
 
