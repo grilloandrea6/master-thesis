@@ -15,6 +15,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{mathdots}
+\usepackage{subcaption}
 \usepackage{float}
 \title{Solving linear MPC on alternative computing platforms: experiments on Neuromorphic Hardware and FPGAs}
 \author{Andrea Grillo}
@@ -439,6 +440,28 @@ This completes the standard ADMM iteration for the QP.
 \chapter{FPGA implementation}
 In this chapter, we describe the complete hardware–software co-design process leading to the implementation of the ADMM algorithm on an FPGA and its deployment on a custom-designed PCB mounted on a Crazyflie platform, enabling efficient real-time flight control.
 
+\section{Motivation and Related Work}
+
+Linear quadratic programming (QP)-based model predictive control (MPC) is a well-established control approach, and numerous solvers exist for different platforms, ranging from small-footprint embedded devices to large-scale GPU systems~\cite{nguyenTinyMPCModelPredictiveControl2024, schubigerGPUAccelerationADMM2020}. Despite the maturity of these solvers, deploying MPC on very small edge devices remains challenging due to constraints on both computational resources and memory.
+
+For instance, \textit{TinyMPC}~\cite{nguyenTinyMPCModelPredictiveControl2024} demonstrates MPC deployment on microcontrollers. While functional, the approach fully saturates the CPU and memory, leaving little to no capacity for other tasks such as sensor processing, communication, or higher-level decision-making. This highlights a key limitation: as the problem size or update rate increases, the microcontroller alone may not be sufficient to guarantee real-time performance.
+
+FPGA-based MPC implementations have also been explored in the literature. However, most of these solutions either:
+\begin{itemize}
+    \item rely on \textit{explicit MPC}, which pre-computes control laws offline and stores them in memory. While efficient for certain applications, explicit MPC is inflexible and scales poorly with dynamic constraints. 
+    \item target high throughput for large problem scales, by deploying on very large FPGA boards, that are not suitable for embedded and edge deployment.
+    \item are often designed for power electronics or general-purpose development boards, rather than robotics platforms with strict weight, power, and interface constraints.
+
+\end{itemize}
+In this work, we address these limitations by introducing an \textbf{FPGA accelerator for MPC} that operates in parallel with the Crazyflie’s microcontroller. Our approach \textit{offloads the computationally intensive tasks} from the CPU, enabling real-time control without saturating the microcontroller’s resources. The contribution of this work is end-to-end: we develop a novel \textit{compressed caching-based ADMM algorithm}, implement it on FPGA, design the associated PCB for onboard integration, and deploy the full system on the Crazyflie platform.
+
+The main contributions of this work are therefore:  
+\begin{itemize}
+    \item Co-design of the MPC algorithm and FPGA accelerator to achieve efficient parallel computation.  
+    \item Integration of the FPGA-based controller with the Crazyflie, including PCB design and deployment.  
+    \item Demonstration of a complete end-to-end system that offloads computation from a resource-constrained microcontroller while maintaining flexibility and real-time performance.
+\end{itemize}
+
 \section{Sizing and Choice of the FPGA}
 
 The first step in the hardware--software co-design process is the selection of the target hardware for deployment. This choice is driven by a set of constraints and trade-offs, including available computational resources, communication latency, power consumption, and physical integration with the aerial platform.
@@ -726,8 +749,12 @@ As previously discussed, the implementation has been performed using HLS.
 The matrices required by the algorithm are generated offline using Python scripts, whose purpose is to produce header files containing all the hardcoded data.  
 These headers are then compiled together with the algorithm into the FPGA design.
 
+This allows for a division-free implementation of the algorithm, by leveraging the storage of reciprocal values, in order to only have multiplication operations.
+
 A significant effort has been dedicated to optimizing the storage of these matrices, both in terms of memory footprint and access efficiency during the algorithm execution.  
 Efficient storage is critical on the FPGA, where on-chip memory is limited and access patterns can significantly impact performance.
+
+
 
 \subsection{Cholesky Factor}
 
@@ -801,19 +828,38 @@ In this section an overview of the HLS implementation will be given, highlightin
 
 To enable fully onboard execution of the MPC controller, a custom printed circuit board (PCB) was designed to host the Artix-7 FPGA and interface directly with the Crazyflie quadrotor. The design was inspired by previous work on FPGA-based control for UAVs, in particular the neural thrust controller developed by Azem et al.~\cite{azemFPGABasedNeuralThrust2024}, which demonstrated the feasibility of mounting an FPGA directly on the Crazyflie platform.
 
-The PCB design also draws from two commercially available development boards: the Digilent Arty A7-100T and the Digilent Cmod A7. The Arty A7-100T served as a reference for power delivery and peripheral interfacing, while the Cmod A7 provided inspiration for achieving a compact form factor suitable for integration on a small aerial platform.
+The PCB design also draws from a commercially available development board, the Digilent Arty A7, which features the same FPGA model.
 
-A key design goal was to ensure that all components could be easily sourced and assembled through JLCPCB's PCB assembly service. This constrained the component selection to parts available in JLCPCB's component library, favoring commonly stocked ICs and passives. This choice significantly reduced manufacturing complexity and cost, enabling rapid prototyping and iteration.
+A key design goal was to ensure that all components could be easily sourced and assembled through JLCPCB's PCB assembly service. This constrained the component selection to parts available in JLCPCB's component library, favoring commonly stocked ICs and passives. This choice significantly reduced manufacturing complexity and cost, enabling rapid prototyping.
 
 The following subsections describe the key functional blocks of the schematic design, which is shown in Fig.~\ref{fig:schematic}.
 
 \begin{figure}[H]
     \centering
-    % TODO: Replace with actual schematic image
-    \includegraphics[width=\textwidth]{images/schematic.png}
+    \includegraphics[width=\textwidth]{images/Deck_FPGA.pdf}
     \caption{Schematic overview of the custom FPGA PCB.}
     \label{fig:schematic}
 \end{figure}
+
+The main sections of the schematic are as follows:
+
+\begin{itemize}
+    \item \textbf{Power Regulation:} A \textit{TPS65023} IC was selected to provide the three voltages required by the FPGA (1.0 V, 1.8 V, and 3.3 V). It can be powered directly from the Crazyflie's single-cell LiPo battery (3.3–4.2 V). A power sequencer, the LM3880, ensures proper FPGA power-up sequencing. The supporting circuitry, including inductors and capacitors, was inspired by the design from Azem et al.
+    
+    \item \textbf{SPI Flash:} A \textit{S25FL128} SPI flash memory stores the FPGA bitstream and potentially additional user data.
+    
+    \item \textbf{Clock:} A 100 MHz oscillator, following the Arty A7 design, provides a fast clock to support the MPC algorithms.
+    
+    \item \textbf{JTAG Connection:} An external JTAG interface allows FPGA programming, SPI flash programming, and debugging.
+    
+    \item \textbf{Crazyflie Communication:} Multiple interfaces were included for flexibility: I\textsuperscript{2}C, two UARTs, SPI, and two GPIOs. While SPI is the planned primary communication method, the additional interfaces allow testing and future expansion.
+    
+    \item \textbf{User Push Button:} Directly connected to the FPGA, the button can trigger user-defined functions, such as resetting the algorithm.
+    
+    \item \textbf{LED Indicators:} Three LEDs provide status feedback: one connected to the FPGA \texttt{DONE} pin, and two general-purpose LEDs to signal algorithm stages.
+    
+    \item \textbf{FPGA I/O Bank Configuration:} Only the necessary I/O banks are powered, while all others are grounded, in accordance with Artix-7 documentation.
+\end{itemize}
 
 \subsubsection{PCB Layer Stackup}
 
@@ -824,38 +870,45 @@ The layer assignment is as follows:
     \item \textbf{Layer 1 (Top):} Signal routing and component placement.
     \item \textbf{Layer 2 (Inner 1):} Solid ground plane, providing a low-impedance return path and shielding.
     \item \textbf{Layer 3 (Inner 2):} Split power plane, carrying the multiple voltage rails required by the FPGA.
-    \item \textbf{Layer 4 (Bottom):} Signal routing and additional component placement.
+    \item \textbf{Layer 4 (Bottom):} Signal routing and additional component placement, mainly decoupling capacitors and resistors.
 \end{itemize}
 
 The use of dedicated internal planes for ground and power significantly improves power delivery integrity and reduces electromagnetic interference (EMI). The split power plane on Layer~3 is carefully partitioned to separate the core, auxiliary, and I/O voltage domains, with appropriate decoupling capacitors placed close to the FPGA power pins. The complete PCB layout for all four layers is shown in Fig.~\ref{fig:pcb_layers}.
 
 \begin{figure}[H]
     \centering
-    % TODO: Replace with actual images
-    \begin{minipage}{0.48\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{images/pcb_layer1.png}
-        \caption*{(a) Layer 1 -- Top}
-    \end{minipage}\hfill
-    \begin{minipage}{0.48\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{images/pcb_layer2.png}
-        \caption*{(b) Layer 2 -- Ground}
-    \end{minipage}
     
-    \vspace{0.5cm}
+    % First row
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/pcb_layer1.pdf}
+        \caption{Top Layer -- Components and Signals}
+        \label{fig:pcb_layers:a}
+    \end{subfigure}\hfill
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/pcb_layer2.pdf}
+        \caption{Inner Layer 1 -- Ground Plane}
+        \label{fig:pcb_layers:b}
+    \end{subfigure}
     
-    \begin{minipage}{0.48\textwidth}
+    \vspace{0.3cm} % small vertical gap between rows
+    
+    % Second row
+    \begin{subfigure}{0.48\textwidth}
         \centering
-        \includegraphics[width=\linewidth]{images/pcb_layer3.png}
-        \caption*{(c) Layer 3 -- Power}
-    \end{minipage}\hfill
-    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\linewidth]{images/pcb_layer3.pdf}
+        \caption{Inner Layer 2 -- Split Power Plane}
+        \label{fig:pcb_layers:c}
+    \end{subfigure}\hfill
+    \begin{subfigure}{0.48\textwidth}
         \centering
-        \includegraphics[width=\linewidth]{images/pcb_layer4.png}
-        \caption*{(d) Layer 4 -- Bottom}
-    \end{minipage}
-    \caption{PCB layout of the custom FPGA board showing all four layers.}
+        \includegraphics[width=\linewidth]{images/pcb_layer4.pdf}
+        \caption{Bottom Layer -- Signals}
+        \label{fig:pcb_layers:d}
+    \end{subfigure}
+    
+    \caption{PCB layout of the custom FPGA board.}
     \label{fig:pcb_layers}
 \end{figure}
 
@@ -875,19 +928,19 @@ Additional GPIO lines are exposed for synchronization signals and debugging purp
 
 \subsubsection{Clock}
 
-The FPGA requires an external clock source to drive its internal logic. A low-jitter crystal oscillator is included on the PCB, providing a stable reference clock. The oscillator frequency was chosen to be compatible with the FPGA's clock management tiles (MMCMs), allowing the internal PLLs to synthesize the various clock domains required by the design, including the main compute clock and the SPI interface clock.
+The FPGA requires an external clock source to drive its internal logic. A low-jitter crystal oscillator is included on the PCB, providing a stable reference clock. The oscillator frequency was chosen to be compatible with the FPGA's clock management tiles, inspired by the commercial board Arty A7.
 
 \subsubsection{Programming Interface}
 
-The FPGA is programmed via a JTAG interface, which is exposed through a standard connector on the PCB. This allows the use of a Xilinx-compatible programmer (such as the Digilent JTAG-HS3 or a Platform Cable USB) for bitstream loading and debugging. The JTAG interface also supports the Vivado Hardware Manager for real-time debugging using integrated logic analyzers (ILA).
+The FPGA is programmed via a JTAG interface, which is exposed through a standard connector on the PCB. This allows the use of a Xilinx-compatible programmer (such as the Digilent JTAG-HS3) for bitstream loading and debugging. The JTAG interface also supports the flashing the SPI flash..
 
 \subsubsection{SPI Flash}
 
-To enable standalone operation without a connected programmer, the PCB includes an SPI flash memory. The FPGA can be configured to load its bitstream from the flash at power-on, allowing the board to operate autonomously once programmed. The flash size was selected to accommodate the compressed bitstream with margin for potential future designs.
+To enable standalone operation without a connected programmer, the PCB includes an SPI flash memory. The FPGA is configured to load its bitstream from the flash at power-on, allowing the board to operate autonomously once programmed. The flash size was selected to accommodate the bitstream with margin for potential user data.
 
 \subsubsection{LEDs}
 
-Several LEDs are included on the PCB to provide visual feedback during operation. These are directly connected to FPGA I/O pins and can be used to indicate status information such as power-on, configuration complete, controller active, or error conditions. During development, the LEDs proved invaluable for debugging timing and communication issues without requiring a logic analyzer.
+Three LEDs are included on the PCB to provide visual feedback during operation. Two of them are directly connected to FPGA I/O pins and can be used to indicate status information such as power-on, configuration complete, controller active, or error conditions. During development, the LEDs are useful for debugging timing and communication issues without requiring a logic analyzer. The third LED is connected to the DONE pin of the FPGA, showing when the chip has completed the bitstream loading.
 
 \section{Integrating the HLS IP in an FPGA Project}
 \section{SPI Communication}
