@@ -63,6 +63,9 @@
       booktitle={IEEE International Conference on Robotics and Automation (ICRA)},
 }
 
+
+
+
 @inproceedings{explicitMPC,
   author={Borrelli, L. and Baotic, T. and Bemporad, A. and Morari, T.},
   booktitle={Proceedings of the 40th IEEE Conference on Decision and Control (Cat. No.01CH37228)}, 
@@ -93,17 +96,45 @@
   year = {2024}
 }
 
-@misc{gato,
-    title={GATO: GPU-Accelerated and Batched Trajectory Optimization for Scalable Edge Model Predictive Control}, 
-    author={Alexander Du and Emre Adabag and Gabriel Bravo and Brian Plancher},
-    year={2025},
-    eprint={2510.07625},
-    archivePrefix={arXiv},
-    primaryClass={cs.RO},
-    url={https://arxiv.org/abs/2510.07625}
+@article{gato,
+  author       = {Alexander Du and
+                  Emre Adabag and
+                  Gabriel Bravo and
+                  Brian Plancher},
+  title        = {{GATO:} GPU-Accelerated and Batched Trajectory Optimization for Scalable
+                  Edge Model Predictive Control},
+  journal      = {CoRR},
+  volume       = {abs/2510.07625},
+  year         = {2025},
+  url          = {https://doi.org/10.48550/arXiv.2510.07625},
+  doi          = {10.48550/ARXIV.2510.07625},
+  eprinttype    = {arXiv},
+  eprint       = {2510.07625},
+  timestamp    = {Tue, 11 Nov 2025 13:12:15 +0100},
+  biburl       = {https://dblp.org/rec/journals/corr/abs-2510-07625.bib},
+  bibsource    = {dblp computer science bibliography, https://dblp.org}
 }
 
 @article{osqp-gpu,
+        title = {{GPU} acceleration of {ADMM} for large-scale quadratic programming},
+        volume = {144},
+        issn = {0743-7315},
+        url = {https://www.sciencedirect.com/science/article/pii/S0743731520303063},
+        doi = {10.1016/j.jpdc.2020.05.021},
+        abstract = {The alternating direction method of multipliers (ADMM) is a powerful operator splitting technique for solving structured convex optimization problems. Due to its relatively low per-iteration computational cost and ability to exploit sparsity in the problem data, it is particularly suitable for large-scale optimization. However, the method may still take prohibitively long to compute solutions to very large problem instances. Although ADMM is known to be parallelizable, this feature is rarely exploited in real implementations. In this paper we exploit the parallel computing architecture of a graphics processing unit (GPU) to accelerate ADMM. We build our solver on top of OSQP, a state-of-the-art implementation of ADMM for quadratic programming. Our open-source CUDA C implementation has been tested on many large-scale problems and was shown to be up to two orders of magnitude faster than the CPU implementation.},
+        urldate = {2026-02-08},
+        journal = {Journal of Parallel and Distributed Computing},
+        author = {Schubiger, Michel and Banjac, Goran and Lygeros, John},
+        month = oct,
+        year = {2020},
+        keywords = {Alternating direction method of multipliers, GPU computing, Graphics processing unit, Quadratic programming},
+        pages = {55--67},
+        file = {ScienceDirect Full Text PDF:/home/andrea/Zotero/storage/4IRGWKMC/Schubiger et al. - 2020 - GPU acceleration of ADMM for large-scale quadratic programming.pdf:application/pdf;ScienceDirect Snapshot:/home/andrea/Zotero/storage/SKK7RELZ/S0743731520303063.html:text/html},
+}
+
+
+
+@article{ooosqp-gpu,
   author  = {Schubiger, M. and Banjac, G. and Lygeros, J.},
   title   = {{GPU} acceleration of {ADMM} for large-scale quadratic programming},
   journal = {Journal of Parallel and Distributed Computing},
