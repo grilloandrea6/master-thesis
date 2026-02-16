@@ -6,7 +6,7 @@ In this chapter, we describe the complete hardware–software co-design process 
 
 Linear quadratic programming (QP)-based model predictive control (MPC) is a well-established control approach, and numerous solvers exist for different platforms, ranging from small-footprint embedded devices to large-scale GPU systems~\cite{nguyenTinyMPCModelPredictiveControl2024, schubigerGPUAccelerationADMM2020}. Despite the maturity of these solvers, deploying MPC on very small edge devices remains challenging due to constraints on both computational resources and memory.
 
-For instance, \textit{TinyMPC}~\cite{nguyenTinyMPCModelPredictiveControl2024} demonstrates MPC deployment on very light weight quadrotors. While functional, the approach fully saturates the CPU and memory, leaving little to no capacity for other tasks such as sensor processing, communication, or higher-level decision-making. This highlights a key limitation: as the problem size or update rate increases, the microcontroller alone may not be sufficient to guarantee real-time performance.
+For instance, \textit{TinyMPC}~\cite{nguyenTinyMPCModelPredictiveControl2024} demonstrates MPC deployment on very light weight quadrotors. While functional, this approach fully saturates the CPU and memory, leaving little to no capacity for other tasks such as sensor processing, communication, or higher-level decision-making. This limitation becomes critical when the problem size or update rate increases, the microcontroller alone may not be sufficient to guarantee real-time performance.
 
 FPGA-based MPC implementations have also been explored in the literature \cite{gerkšičFinitewordlengthFPGAImplementation2021, hartleyPredictiveControlUsing2014, jerezEmbeddedOnlineOptimization2014, jerezFPGAImplementationInterior2010, jerezFPGAImplementationSparse2011, jeongWhenFPGAsMeet2023, liuFPGAImplementationInterior2014, shuklaSoftwareHardwareCode2017, adhauImplementationAnalysisOffsetFree2019, ingoleFPGAbasedExplicitModel2015, jeongWhenFPGAsMeet2020, tondelComputationApproximationPiecewise2002}. However, most of these solutions either:
 \begin{itemize}
@@ -24,7 +24,7 @@ The main contributions of this work are therefore:
     \item Demonstration of a complete end-to-end system that offloads computation from a resource-constrained microcontroller while maintaining flexibility and real-time performance.
 \end{itemize}
 
-\section{Sizing and Choice of the FPGA}
+\section{FPGA Selection and Sizing Considerations}
 
 The first step in the hardware--software co-design process is the selection of the target hardware for deployment. This choice is driven by a set of constraints and trade-offs, including available computational resources, communication latency, power consumption, and physical integration with the aerial platform.
 
@@ -89,7 +89,7 @@ The following implementation details are noteworthy:
     \item The symbol $\cdot$ represents matrix multiplication.
     \item The penalty parameter $\rho$ is chosen as a power of 2 to enable efficient bit-shift operations.
     \item $\Pi_{[\ell,u]}$ denotes clipping between the bounds $\ell$ and $u$, which can be optimized for efficient hardware implementation.
-    \item All matrices are constant and hardcoded at bitstream compile time.
+    \item All matrices are constant and hard-coded at bitstream compile time.
 \end{itemize}
 
 \begin{figure}[H]
@@ -98,78 +98,6 @@ The following implementation details are noteworthy:
     \caption{Dataflow diagram of the FPGA implementation.}
     \label{fig:fpga_dataflow}
 \end{figure}
-
-\section{Drone Model and Linearization} \label{sec:drone_model}
-The first step in the design is the definition of the drone model and its linearization.  
-The structure of the model has a significant impact on the algorithm design, as the sparsity, bandedness, and other structural properties of the resulting matrices can be exploited in the solver to achieve efficient FPGA implementation. 
-
-The dynamics of the Crazyflie quadrotor are modeled as a 13-dimensional system with four control inputs corresponding to the individual rotor thrusts:
-\[
-x = \begin{bmatrix} 
-p \\ q \\ v \\ \omega 
-\end{bmatrix} \in \mathbb{R}^{13}, \quad
-u = \begin{bmatrix} u_1 \\ u_2 \\ u_3 \\ u_4 \end{bmatrix} \in \mathbb{R}^{4},
-\]
-where \(p \in \mathbb{R}^3\) is the position, \(q \in \mathbb{R}^4\) is the quaternion representing orientation, \(v \in \mathbb{R}^3\) is the linear velocity, and \(\omega \in \mathbb{R}^3\) is the angular velocity.
-
-\subsubsection{Nonlinear Dynamics}
-
-The translational and rotational dynamics are governed by:
-\begin{align}
-\dot{p} &= v, \\
-\dot{q} &= \frac{1}{2} L(q) \, H \, \omega, \\
-\dot{v} &= \frac{1}{m} Q(q) \, F_\text{motors} + g_\text{vec}, \\
-\dot{\omega} &= J^{-1} \Big( -\hat{\omega} J \omega + \tau_\text{motors} \Big),
-\end{align}
-where:
-\begin{itemize}
-    \item \(m\) is the mass of the quadrotor, \(J \in \mathbb{R}^{3\times 3}\) is the inertia matrix.
-    \item \(L(q)\) is the quaternion kinematic matrix:
-    \[
-    L(q) = \begin{bmatrix} s & -v^\top \\ v & s I_3 + \hat{v} \end{bmatrix}, \quad q = [s, v^\top]^\top
-    \]
-        with \(\hat{v}\) the skew-symmetric matrix of \(v\).
-    \item \(H = \begin{bmatrix} 0_{1\times 3} \\ I_3 \end{bmatrix}\) maps angular velocity to quaternion derivative.
-    \item \(Q(q) = H^\top T L(q)^\top T L(q) H\) maps motor thrusts to body-frame accelerations (\(T = \mathrm{diag}(1,-1,-1,-1)\)).
-    \item \(F_\text{motors} = \begin{bmatrix} k_t & k_t & k_t & k_t \end{bmatrix}^\top \odot u\) is the thrust generated by the four motors, with thrust coefficient \(k_t\).
-    \item \(g_\text{vec} = [0,0,-g]^\top\) represents gravity.
-    \item \(\hat{\omega}\) is the skew-symmetric matrix of \(\omega\).
-    \item \(\tau_\text{motors} \in \mathbb{R}^3\) is the torque generated by the rotors, computed as:
-    \[
-    \tau_\text{motors} = 
-    \begin{bmatrix}
-        -\ell k_t (u_1 + u_2 - u_3 - u_4) \\
-        -\ell k_t (u_1 - u_2 - u_3 + u_4) \\
-        -k_m u_1 + k_m u_2 - k_m u_3 + k_m u_4
-    \end{bmatrix},
-    \]
-    where \(\ell\) is the motor arm length and \(k_m\) the torque coefficient.
-\end{itemize}
-
-\subsubsection{Linearization}
-
-To implement linear MPC, the nonlinear dynamics are linearized around a reference state \(x_\text{ref}\) and input \(u_\text{ref}\).  
-The Jacobians of the RK4-integrated dynamics are computed using automatic differentiation:
-\[
-A = \frac{\partial f_\text{RK4}}{\partial x} \Big|_{x_\text{ref},u_\text{ref}}, \qquad
-B = \frac{\partial f_\text{RK4}}{\partial u} \Big|_{x_\text{ref},u_\text{ref}}.
-\]
-
-Because the state includes quaternions, a coordinate transformation is applied to reduce the quaternion representation to a minimal 3D rotation variation:
-\[
-x_\text{lin} = E(q_\text{ref})^\top (x - x_\text{ref}), \qquad
-u_\text{lin} = E(q_\text{ref})^\top (u - u_\text{ref}),
-\]
-yielding the linearized system, with a state size of 12 instead of 13:
-\[
-x_\text{lin}^+ = A_\text{lin} x_\text{lin} + B_\text{lin} u_\text{lin}, \quad
-A_\text{lin} = E(q_\text{ref})^\top A E(q_\text{ref}), \quad
-B_\text{lin} = E(q_\text{ref})^\top B.
-\]
-
-
-
-The sparsity and structure of \(A_\text{lin}\) and \(B_\text{lin}\) are exploited in the ADMM implementation, allowing efficient FPGA computation even for long prediction horizons.
 
 
 \section{Construction of the QP Matrices}
@@ -184,7 +112,7 @@ The QP decision vector is defined in an \emph{interleaved} ordering:
 \[
 z = \begin{bmatrix} x_0 \\ u_0 \\ x_1 \\ u_1 \\ \dots \\ x_N \end{bmatrix} \in \mathbb{R}^{(N+1)n + N m}.
 \]
-
+This interleaving pattern helps in defining the sparsity pattern of the QP matrices.
 \subsubsection{Cost Function}
 
 The cost function penalizes deviations from the desired state \(x_\mathrm{ref}\) and input \(u_\mathrm{ref}\) using quadratic weights:
@@ -223,7 +151,6 @@ These constraints are assembled into a single matrix \(A_\mathrm{eq}\) and vecto
 \[
 A_\mathrm{eq} \, z = b_\mathrm{eq}.
 \]
-
 \subsection*{Inequality Constraints: Input Limits}
 
 Actuator saturation is enforced through simple box constraints on the inputs:
@@ -258,17 +185,6 @@ K_\mathrm{KT} = L L^\top,
 \]
 where \(L\) is a lower-triangular matrix preserving sparsity.  
 This factorization enables the online ADMM iteration to solve the linear system efficiently using forward and backward substitution on the FPGA.
-
-\subsection*{Summary}
-
-The resulting QP matrices (\(P, A, l, u\)) fully encode the linear MPC problem for the Crazyflie, incorporating:
-\begin{itemize}
-    \item The linearized quadrotor dynamics.
-    \item A horizon-dependent quadratic cost.
-    \item Input saturation constraints.
-\end{itemize}
-
-Their block-diagonal and sparse structure is critical to achieving high-performance, real-time execution on resource-constrained hardware.
 
 \section{Linear System Solving}
 
@@ -308,7 +224,7 @@ Exploiting this structure allows for a highly efficient FPGA implementation that
 \section{Efficient Storage of Matrices}
 
 As previously discussed, the implementation has been performed using HLS.  
-The matrices required by the algorithm are generated offline using Python scripts, whose purpose is to produce header files containing all the hardcoded data.  
+The matrices required by the algorithm are generated offline using Python scripts, whose purpose is to produce header files containing all the hard-coded data.  
 These headers are then compiled together with the algorithm into the FPGA design.
 
 This allows for a division-free implementation of the algorithm, by leveraging the storage of reciprocal values, in order to only have multiplication operations.
@@ -381,10 +297,88 @@ This sparse representation, together with the banded storage of the Cholesky fac
 It provides a good balance between memory efficiency and computational speed, allowing all linear algebra operations to be mapped naturally onto the FPGA.
 
 
-\section{HLS Module Implementation}
-In this section an overview of the HLS implementation will be given, highlighting the optimizations.
+\section{Hardware-Oriented Implementation of the ADMM Solver}
 
-\textbf{ToDo}
+\begin{algorithm}
+\caption{Forward Substitution with Sliding Window}
+\begin{algorithmic}[1]
+\State Initialize $\text{window}[0:h-2] \gets 0$ \Comment{Sliding window buffer}
+\For{$i = 0$ \textbf{to} $n-1$}
+    \State $\text{sum} \gets 0$
+    \For{$j = 0$ \textbf{to} $h-2$} \Comment{Dot product with window}
+        \State $\text{sum} \gets \text{sum} + L[i,j] \cdot \text{window}[j]$
+    \EndFor
+    \State $x[i] \gets (b[i] - \text{sum}) \cdot L[i,h-1]$ \Comment{$L[i,h-1]$ stores $L_{ii}^{-1}$}
+    \For{$k = 0$ \textbf{to} $h-3$} \Comment{Shift window left}
+        \State $\text{window}[k] \gets \text{window}[k+1]$
+    \EndFor
+    \State $\text{window}[h-2] \gets x[i]$ \Comment{Insert new value}
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Sparse Matrix-Vector Multiplication ($A^T x$)}
+\begin{algorithmic}[1]
+\For{$i = 0$ \textbf{to} $n-1$}
+    \State $\text{sum} \gets 0$
+    \For{$j = 0$ \textbf{to} $\text{nnz}[i]-1$} \Comment{Only nonzero elements}
+        \State $\text{col\_idx} \gets \text{indices}[i,j]$
+        \State $\text{sum} \gets \text{sum} + A^T_{\text{data}}[i,j] \cdot x[\text{col\_idx}]$
+    \EndFor
+    \State $y[i] \gets \text{sum}$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+% the important thing to show is forward and sparse matvec, then admm is just writing these together, nothing interesting\begin{algorithm}
+% \caption{ADMM Iteration}
+% \begin{algorithmic}[1]
+%  \Comment{\textbf{Step 1: Solve linear system} $Kx = A^T(\rho z - y)$}
+% \State $\text{tmp} \gets \textsc{ForwardSubstitution}(L, b)$
+% \State $x \gets \textsc{BackwardSubstitution}(L^T, \text{tmp})$
+% \State
+% \State \Comment{\textbf{Step 2: Update $z$ and $y$}}
+% \For{$i = 0$ \textbf{to} $m-1$}
+%     \State $\text{Ax}[i] \gets \sum_{j} A_{\text{data}}[i,j] \cdot x[A_{\text{indices}}[i,j]]$ \Comment{Sparse $Ax$}
+%     \If{$i < 12$} \Comment{Equality constraints}
+%         \State $z[i] \gets x_{\text{init}}[i]$
+%     \ElsIf{$i \geq \text{START\_INEQ}$} \Comment{Inequality constraints}
+%         \State $z[i] \gets \text{Ax}[i] + y[i]/\rho$
+%         \State $z[i] \gets \max(u_{\min}, \min(z[i], u_{\max}))$ \Comment{Projection}
+%     \Else
+%         \State $z[i] \gets 0$ \Comment{Free constraints}
+%     \EndIf
+%     \State $y[i] \gets y[i] + \rho \cdot (\text{Ax}[i] - z[i])$ \Comment{Dual update}
+%     \State $b_{\text{tmp}}[i] \gets \rho \cdot z[i] - y[i]$
+% \EndFor
+% \State
+% \State \Comment{\textbf{Step 3: Prepare RHS for next iteration}}
+% \State $b \gets A^T b_{\text{tmp}}$
+% \end{algorithmic}
+% \end{algorithm}
+
+
+Once compact matrix storage formats are defined, the solver implementation is structured to efficiently map ADMM iterations onto FPGA hardware. Beyond reducing memory usage, a primary goal is to ensure predictable and pipeline-friendly execution patterns, minimizing costly memory accesses.
+
+A key optimization enabling efficient implementation is the use of a \textbf{sliding window mechanism} during forward and backward substitution. In triangular system solving, each new variable depends only on a limited number of previously computed values due to the banded structure of the Cholesky factor. Instead of repeatedly reading these values from memory, the solver keeps only the most recent elements in a small local buffer implemented as a shift register.
+
+As computation progresses row by row, newly computed values are inserted into this window while older ones are shifted out. This sliding window always contains exactly the elements required for the next computation step. As a result, accesses to large on-chip memories are avoided, and all dependencies are satisfied using fast local registers.
+
+This technique provides several important advantages for hardware implementation:
+\begin{itemize}
+    \item Memory traffic is drastically reduced, since previously computed elements do not need to be reloaded.
+    \item Access patterns become perfectly regular, which allows the HLS tool to pipeline loops efficiently.
+    \item The required storage size depends only on the matrix bandwidth, not on the full problem dimension, allowing scalability to larger horizons without increasing local buffering costs.
+\end{itemize}
+
+The same principle applies to both forward and backward substitution, with the window shifting in opposite directions. Because each iteration reuses locally cached values, the linear system solve becomes a streaming computation with minimal latency between successive outputs.
+
+The remaining parts of the ADMM iteration are similarly structured to maintain sequential and predictable memory access. Sparse matrix-vector multiplications process rows sequentially, multiplying only stored nonzero elements, enabling efficient scheduling of multiply–accumulate operations.
+
+Solver state variables persist across ADMM iterations and are stored in on-chip memory, allowing iterations to proceed without repeated initialization overhead. Combined with fixed-point arithmetic and shift-based scaling for penalty parameters, this ensures low hardware resource usage while maintaining sufficient numerical precision for control.
+
+Overall, the implementation emphasizes local data reuse, predictable execution flow, and minimal memory traffic. The sliding window mechanism plays a central role in achieving these goals, enabling deterministic and low-latency solver execution suitable for high-frequency control loops on embedded FPGA platforms.
 
 \section{FPGA Onboard: PCB Design}
 
@@ -522,8 +516,63 @@ Three LEDs are included on the PCB to provide visual feedback during operation. 
     \caption{Render of the custom PCB.}
     \label{fig:pcb_layers}
 \end{figure}
-
-
 \section{Integrating the HLS IP in an FPGA Project}
+
+Vitis HLS generates a hardware module packaged as an IP core, which must then be integrated into a Vivado project. The Vivado project provides the surrounding logic required for communication with external components, integration with other board peripherals, configuration of the SPI flash memory, and assignment of FPGA pins connected to the various subsystems. It also implements communication interfaces such as UART or SPI.
+
+The main components of the Vivado project are:
+\begin{itemize}
+    \item \textbf{Constraint file}: specifies pin assignments, clock sources, and electrical constraints.
+    \item \textbf{Top-level entity}: connects all modules together and implements the main finite state machine controlling system operation.
+    \item \textbf{Communication modules}: implement external communication protocols, such as SPI or UART, enabling data exchange with the microcontroller and debugging tools.
+\end{itemize}
+
+The HLS-generated IP core is instantiated within this structure and connected to the communication and control logic to form the complete hardware system.
+
+\section{Automated Build and Deployment Pipeline}
+
+To increase reproducibility and simplify adaptation of the project to future applications, the entire codebase has been integrated into an automated build system based on Makefiles. This system orchestrates all stages of development and deployment.
+
+The automated workflow includes:
+\begin{itemize}
+    \item Generation of controller matrices from the Python-based system model.
+    \item Simulation and co-simulation of the HLS code using Vitis HLS.
+    \item Synthesis of the HLS code into a Verilog IP core.
+    \item Synthesis and implementation of the complete Vivado FPGA project.
+    \item Programming of the FPGA and flashing of the SPI memory.
+\end{itemize}
+
+An additional feature of the build system is the ability to execute computationally intensive steps on a remote server, followed by synchronization of generated artifacts to a local development machine for deployment. Automating these steps significantly accelerates development cycles and enables rapid experimentation and iteration.
+
 \section{SPI Communication}
+
+Several communication interfaces are available between the STM32F405 microcontroller and the Artix-7 FPGA on the board, including two UART ports, an I\textsuperscript{2}C bus, and an SPI interface. Since the objective is to achieve the highest possible control loop frequency, SPI was selected due to its high throughput and low protocol overhead. A UART interface was also implemented for early development and debugging purposes on evaluation hardware.
+
+SPI communication relies on four main signals: MOSI and MISO for full-duplex data transfer, SCK as the clock signal, and a chip-select line used to address the slave device. Because rapid synchronization between the FPGA and microcontroller is required, an additional interrupt line is used. This line is asserted by the FPGA once control computation is completed, allowing the microcontroller to promptly retrieve the new control command.
+
+The SPI interface operates at the maximum reliable frequency supported by both devices, ensuring that communication latency does not become a bottleneck in the control loop execution.
+
 \section{Crazyflie Firmware Integration}
+
+The Crazyflie firmware developed by Bitcraze runs on FreeRTOS, enabling structured task scheduling and efficient peripheral handling. 
+
+The firmware is highly modular and provides two relevant extension mechanisms: APIs for implementing custom deck drivers and APIs for integrating out-of-tree controllers.
+
+In this work, both extension mechanisms are leveraged: a custom deck driver implements communication with the FPGA, while an out-of-tree controller integrates the FPGA-based control computation into the flight control stack.
+
+SPI communication between the microcontroller and FPGA uses DMA transfers, allowing data exchange to occur without occupying CPU time, thereby preserving processing resources for other firmware tasks.
+
+The control loop is synchronized with the FPGA execution. Since FPGA computation is faster than the firmware control loop period, the microcontroller performs a lightweight polling of the interrupt signal. In practice, the FPGA has already completed computation when the control task executes, so the interrupt is already asserted and polling introduces negligible overhead.
+
+By setting the SPI at 12MHz clock, the whole transaction (sending current state and retrieving the control commands) takes around $100\mu s$.
+
+\section{Deployment metrics, experiments, performance and results}
+\textbf{ToDo work in progress}
+
+\begin{itemize}
+    \item resource utilization on fpga
+    \item timing of each iteration
+    \item power consumption dynamic vs static power
+\end{itemize}
+
+
