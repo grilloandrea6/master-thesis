@@ -14,7 +14,7 @@ In this thesis we take the quadcopter as the primary application. We use the Cra
 
 \section{Modeling the quadcopter} \label{sec:drone_model}
 The first step in the design is the definition of the quadcopter model and its linearization.  
-The structure of the model has a significant impact on the algorithm design, as the sparsity, bandedness, and other structural properties of the resulting matrices can be exploited in the solver to achieve efficient FPGA implementation. 
+The structure of the model has a significant impact on the algorithm design, as the sparsity, bandedness, and other structural properties of the resulting matrices can be exploited in the solver to achieve efficient implementation. 
 
 The dynamics of the Crazyflie quadrotor are modeled as a 13-dimensional system with four control inputs corresponding to the individual rotor thrusts:
 \[
@@ -85,4 +85,95 @@ where
 \[
 E(q) = \text{diag}(I_3, L(q)\cdot H, I_6) \in \mathbb{R}^{13 \times 12}
 \]
-The sparsity and structure of \(A\) and \(B\) are exploited in the ADMM implementation, allowing efficient FPGA computation even for long prediction horizons.
+The sparsity and structure of \(A\) and \(B\) are exploited in the ADMM implementation, allowing efficient computation even for long prediction horizons.
+
+
+
+
+\section{Construction of the QP Matrices}
+
+With the linearized quadrotor dynamics at hand (Section~\ref{sec:drone_model}), the next step is to formulate the quadratic program (QP) underlying the linear MPC problem.  
+This requires constructing the Hessian, equality constraints, and inequality constraints that encode the dynamics, cost, and input limits over the prediction horizon.
+
+\subsubsection{Prediction Horizon and Variables}
+
+Let \(N\) be the prediction horizon, and denote by \(x_k \in \mathbb{R}^{n}\) and \(u_k \in \mathbb{R}^{m}\) the state and control input at time step \(k\).  
+The QP decision vector is defined in an \emph{interleaved} ordering:
+\[
+z = \begin{bmatrix} x_0 \\ u_0 \\ x_1 \\ u_1 \\ \dots \\ x_N \end{bmatrix} \in \mathbb{R}^{(N+1)n + N m}.
+\]
+This interleaving pattern helps in defining the sparsity pattern of the QP matrices.
+\subsubsection{Cost Function}
+
+The cost function penalizes deviations from the desired state \(x_\mathrm{ref}\) and input \(u_\mathrm{ref}\) using quadratic weights:
+\[
+J(z) = \sum_{k=0}^{N-1} (x_k - x_\mathrm{ref})^\top Q (x_k - x_\mathrm{ref}) + (u_k - u_\mathrm{ref})^\top R (u_k - u_\mathrm{ref}) + (x_N - x_\mathrm{ref})^\top Q_f (x_N - x_\mathrm{ref}),
+\]
+where \(Q, R, Q_f\) are positive semi-definite weight matrices that penalize deviations in states and inputs.  
+
+These matrices are stacked along the diagonal of the Hessian \(P\) of the QP:
+\[
+P =
+\begin{bmatrix}
+Q & & & & \\
+& R & & & \\
+& & Q & & \\
+& & & R & \\
+& & & & \ddots \\
+& & & & & Q_f
+\end{bmatrix}.
+\]
+resulting in a sparse, block-diagonal structure suitable for efficient implementation.
+
+\subsection*{Equality Constraints: Dynamics}
+
+The linearized dynamics are enforced through equality constraints:
+\[
+x_{k+1} - A x_k - B u_k = 0, \quad k = 0, \dots, N-1,
+\]
+where \(A\) and \(B\) are the linearized system matrices around the hover point.  
+An initial condition constraint is also included:
+\[
+x_0 = x_\mathrm{init}.
+\]
+
+These constraints are assembled into a single matrix \(A_\mathrm{eq}\) and vector \(b_\mathrm{eq}\), following the interleaved ordering:
+\[
+A_\mathrm{eq} \, z = b_\mathrm{eq}.
+\]
+\subsection*{Inequality Constraints: Input Limits}
+
+Actuator saturation is enforced through simple box constraints on the inputs:
+\[
+u_\mathrm{min} \le u_k \le u_\mathrm{max}, \quad k = 0, \dots, N-1.
+\]
+
+These constraints are represented in the QP as an inequality matrix \(A_\mathrm{ineq}\) and bounds vectors:
+\[
+A_\mathrm{ineq} \, z \le u_\mathrm{ineq}, \qquad A_\mathrm{ineq} \, z \ge l_\mathrm{ineq}.
+\]
+
+\subsection*{ADMM-Specific Formulation}
+
+For the ADMM implementation, all constraints are stacked together:
+\[
+A = \begin{bmatrix} A_\mathrm{eq} \\ A_\mathrm{ineq} \end{bmatrix}, \qquad
+l = \begin{bmatrix} b_\mathrm{eq} \\ u_\mathrm{min} \end{bmatrix}, \qquad
+u = \begin{bmatrix} b_\mathrm{eq} \\ u_\mathrm{max} \end{bmatrix}.
+\]
+
+A diagonal scaling matrix \(\rho_\mathrm{diag}\) is defined based on the ADMM penalty parameter \(\rho\), allowing for efficient formation of the KKT matrix:
+\[
+K_\mathrm{KT} = P + A^\top \, \rho_\mathrm{diag} \, A.
+\]
+
+\subsection*{Cholesky Factorization}
+
+Finally, the KKT matrix is factorized offline using the Cholesky decomposition:
+\[
+K_\mathrm{KT} = L L^\top,
+\]
+where \(L\) is a lower-triangular matrix preserving sparsity.  
+This factorization enables the online ADMM iteration to solve the linear system efficiently using forward and backward substitution.
+
+
