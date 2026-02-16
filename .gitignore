@@ -1,4 +1,5 @@
-/*.aux
+/*.synctex.gz
+**/*.aux
 /*.bbl
 /*.bcf
 /*.run.xml
