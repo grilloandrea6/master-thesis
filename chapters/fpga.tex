@@ -23,20 +23,22 @@ The main contributions of this work are therefore:
     \item Integration of the FPGA-based controller with the Crazyflie, including PCB design and deployment.  
     \item Demonstration of a complete end-to-end system that offloads computation from a resource-constrained microcontroller while maintaining flexibility and real-time performance.
 \end{itemize}
-
-\section{FPGA Selection and Sizing Considerations}
+\section{Preliminary work}
+\subsection{FPGA Selection and Sizing Considerations}
 
 The first step in the hardware--software co-design process is the selection of the target hardware for deployment. This choice is driven by a set of constraints and trade-offs, including available computational resources, communication latency, power consumption, and physical integration with the aerial platform.
 
-\paragraph{FPGA resources and their relevance to MPC.}
-FPGA capacity is usually described in terms of a few key resources. \textbf{Look-up tables (LUTs)} are the basic building blocks of programmable logic; they implement combinational functions and, in many FPGAs, can also act as small memories. The number of LUTs limits how much control logic, address generation, and state machines can be implemented. \textbf{DSP blocks} (digital signal processing slices) are hard macros optimized for multiply-accumulate operations (e.g., $a \cdot b + c$ in one or a few cycles). For MPC, matrix-vector products and linear algebra dominate the cost, so DSP count directly bounds achievable throughput and parallelism. \textbf{Block RAM (BRAM)} provides on-chip storage for coefficients, state, and intermediate vectors; insufficient BRAM forces data to move off-chip, increasing latency and limiting speed. For an iterative solver like ADMM, all three resources matter: LUTs for the overall datapath and control, DSPs for the linear algebra, and BRAM for storing the system matrices and iteration state.
+\subsubsection{FPGA resources and their relevance to MPC}
+FPGA capacity is usually described in terms of a few key resources. 
+\begin{itemize}
+    \item \textbf{Look-up tables (LUTs)} are the basic building blocks of programmable logic; they implement combinational functions and, in many FPGAs, can also act as small memories. The number of LUTs limits how much control logic, address generation, and state machines can be implemented. 
+    \item \textbf{DSP blocks} (digital signal processing slices) are hard macros optimized for multiply-accumulate operations (e.g., $a \cdot b + c$ in one or a few cycles). For MPC, matrix-vector products and linear algebra dominate the cost, so DSP count directly bounds achievable throughput and parallelism. \item \textbf{Block RAM (BRAM)} provides on-chip storage for coefficients, state, and intermediate vectors; insufficient BRAM forces data to move off-chip, increasing latency and limiting speed. For an iterative solver like ADMM, all three resources matter: LUTs for the overall datapath and control, DSPs for the linear algebra, and BRAM for storing the system matrices and iteration state.
+\end{itemize}
 
 Table~\ref{tab:fpga_comparison} summarizes representative FPGAs grouped by the three deployment categories considered in this work. Orders-of-magnitude differences in resources explain why very small FPGAs can only support heavily reduced problem sizes or simplified solvers, while larger devices allow longer horizons and higher precision at the cost of board size and power.
 
-\begin{table}[t]
+\begin{table}[H]
 \centering
-\caption{Comparison of representative FPGAs by deployment category. Resource counts (LUTs, DSP slices, block RAM) determine the feasible problem size and solver complexity for MPC.}
-\label{tab:fpga_comparison}
 \begin{tabular}{@{}llccc@{}}
 \hline
 \textbf{Category} & \textbf{Device} & \textbf{LUTs} & \textbf{DSPs} & \textbf{Block RAM} \\
@@ -49,6 +51,7 @@ Onboard, medium & Xilinx Artix-7 100T (selected) & $\sim$101\,k & 240 & $\sim$8.
 Onboard, small & Lattice iCE40UP5K (Crazyflie deck) & $\sim$5.3\,k & 8 & 120\,Kb \\
 \hline
 \end{tabular}
+\caption{Comparison of representative FPGAs by deployment category. Resource counts (LUTs, DSP slices, block RAM) determine the feasible problem size and solver complexity for MPC.}\label{tab:fpga_comparison}
 \end{table}
 
 Three possible FPGA configurations were considered:
@@ -69,25 +72,43 @@ When using an offboard FPGA, communication latency introduced by the wireless li
 The communication interface between the FPGA and the drone depends on the selected configuration:
 \begin{itemize}
     \item \textbf{Onboard FPGA:} the Crazyflie expansion interface exposes UART, I\textsuperscript{2}C, and SPI communication buses.
-    \item \textbf{Offboard FPGA:} communication is performed via a USB radio dongle (Crazyradio~2.0\footnote{\url{https://www.bitcraze.io/products/crazyradio-2-0/}}), connected to a host computer that interfaces with the FPGA.
+    \item \textbf{Offboard FPGA:} communication is performed via a USB radio dongle (Crazyradio~2.0, connected to a host computer that interfaces with the FPGA.
+\end{itemize}
+%\footnote{\url{https://www.bitcraze.io/products/crazyradio-2-0/}})
+
+\subsubsection{Communication interfaces and bandwidth}
+Onboard options differ in speed and protocol overhead. 
+\begin{itemize}
+    \item \textbf{UART} (Universal Asynchronous Receiver-Transmitter) is simple and widely used for debugging or low-rate telemetry; typical baud rates range from 115.2\,kbps to about 3\,Mbps on capable hardware. 
+    \item \textbf{I\textsuperscript{2}C} (Inter-Integrated Circuit) uses two wires and supports multiple devices on one bus; standard and fast modes run at 100\,kbps and 400\,kbps, with high-speed modes up to a few Mbps. 
+    \item \textbf{SPI} (Serial Peripheral Interface) is full-duplex, uses a dedicated clock, and has no fixed upper limit on clock rate---often 10--50\,MHz on embedded links---so it offers the highest throughput and lowest latency for time-critical state and control exchange. 
+    \item \textbf{Radio} links such as the Crazyradio~2.0 use proprietary or BLE-style protocols with typical useful data rates in the 250\,kbps--2\,Mbps range, and add latency and jitter compared to wired buses.
 \end{itemize}
 
-\paragraph{Communication interfaces and bandwidth.}
-Onboard options differ in speed and protocol overhead. \textbf{UART} (Universal Asynchronous Receiver-Transmitter) is simple and widely used for debugging or low-rate telemetry; typical baud rates range from 115.2\,kbps to about 3\,Mbps on capable hardware. \textbf{I\textsuperscript{2}C} (Inter-Integrated Circuit) uses two wires and supports multiple devices on one bus; standard and fast modes run at 100\,kbps and 400\,kbps, with high-speed modes up to a few Mbps. \textbf{SPI} (Serial Peripheral Interface) is full-duplex, uses a dedicated clock, and has no fixed upper limit on clock rate---often 10--50\,MHz on embedded links---so it offers the highest throughput and lowest latency for time-critical state and control exchange. \textbf{Radio} links such as the Crazyradio~2.0 use proprietary or BLE-style protocols with typical useful data rates in the 250\,kbps--2\,Mbps range, and add latency and jitter compared to wired buses. Table~\ref{tab:comm_interfaces} summarizes these trade-offs; the need for high-rate, low-latency exchange of state and control commands motivates the choice of SPI for the onboard FPGA--microcontroller link (Section~\ref{sec:spi_comm}).
-\begin{table}[t]
+Table~\ref{tab:comm_interfaces} summarizes these trade-offs; the need for high-rate, low-latency exchange of state and control commands motivates the choice of SPI for the onboard FPGA--microcontroller link (Section~\ref{sec:spi_comm}).
+\begin{table}[H]
 \centering
-\caption{Typical bandwidth and characteristics of communication interfaces relevant to FPGA--drone connectivity. SPI offers the highest wired throughput and is used for the onboard control loop.}
-\label{tab:comm_interfaces}
-\begin{tabular}{@{}lll@{}}
+\begin{tabular}{@{}lp{0.7\linewidth}@{}}
 \hline
-\textbf{Interface} & \textbf{Typical speed} & \textbf{Notes} \\
-\hline
-UART & 115\,kbps--3\,Mbps & Asynchronous; simple; common for debug/telemetry \\
-I\textsuperscript{2}C & 100--400\,kbps (up to $\sim$3.4\,Mbps fast) & Two-wire; multi-device; moderate throughput \\
-SPI & 10--50\,Mbps (clock-dependent) & Full-duplex; low overhead; used for control loop \\
-Crazyradio~2.0 (offboard) & 250\,kbps--2\,Mbps & Wireless; latency and jitter; link-dependent \\
+\textbf{UART} & \\
+Typical speed & 115\,kbps--3\,Mbps \\
+Notes & Asynchronous; simple; common for debug/telemetry \\[4pt]
+
+\textbf{I\textsuperscript{2}C} & \\
+Typical speed & 100--400\,kbps (up to $\sim$3.4\,Mbps fast) \\
+Notes & Two-wire; multi-device; moderate throughput \\[4pt]
+
+\textbf{SPI} & \\
+Typical speed & 10--50\,Mbps (clock-dependent) \\
+Notes & Full-duplex; low overhead; used for control loop \\[4pt]
+
+\textbf{Crazyradio~2.0 (offboard)} & \\
+Typical speed & 250\,kbps--2\,Mbps \\
+Notes & Wireless; latency and jitter; link-dependent \\
 \hline
 \end{tabular}
+\caption{Typical bandwidth and characteristics of communication interfaces relevant to FPGA--drone connectivity. SPI offers the highest wired throughput and is used for the onboard control loop.}
+\label{tab:comm_interfaces}
 \end{table}
 
 After evaluating all configurations, the onboard medium FPGA solution was selected for the following reasons:
@@ -98,7 +119,7 @@ After evaluating all configurations, the onboard medium FPGA solution was select
 
 Based on these considerations, an \textbf{AMD Xilinx Artix-7 100T} FPGA was selected. This device is widely available, supported by mature development tools with HLS capabilities, and provides sufficient resources to accommodate the ADMM-based controller while enabling future extensions beyond basic tracking control.
 
-\section{High-Level Synthesis}
+\subsection{High-Level Synthesis}
 
 High-Level Synthesis (HLS) is a design methodology that enables the generation of hardware descriptions from high-level programming languages such as C, C++, or SystemC. Instead of manually describing cycle-accurate behavior using Register-Transfer Level (RTL) languages (e.g., Verilog or VHDL), the designer specifies the algorithm at a higher level of abstraction, while the HLS tool automatically derives the corresponding hardware implementation, including datapaths, control logic, and memory interfaces.
 
@@ -111,16 +132,16 @@ In this work, HLS was chosen for several key reasons:
     \item Finally, the use of HLS aligns with one of the broader objectives of this work: to demonstrate that efficient and high-performance hardware--software co-design does not necessarily require a large engineering team or industrial-scale resources. By relying on HLS, it is possible for a single researcher to develop, optimize, and deploy a complex FPGA-based control algorithm that achieves real-time performance on resource-constrained edge hardware. In contrast, an equivalent RTL-based approach would be significantly more difficult to realize within the scope of an individual master’s thesis, especially for an algorithm of comparable sophistication.
 \end{itemize}
 
-\section{The Algorithm}
+\section{Algorithm codesign}
 
 The algorithm implemented in this work is ADMM, as described in Section~\ref{ADMMforQPs}.  
 For clarity, the iteration steps can be summarized as follows:
 
-\begin{align}
+\begin{equation} \begin{aligned}
     &\text{Solve linear system: }   K \cdot x^+ = A^\top(\rho z - y) \\ \label{linSysSolve}
     &z^+ = \Pi_{[\ell,u]} \big( A \cdot x^+ + \frac{y}{\rho} \big) \\
     &y^+ = y + \rho \, (A \cdot x^+ - z^+)
-\end{align}
+\end{aligned} \end{equation}
 
 The following implementation details are noteworthy:
 
@@ -140,7 +161,7 @@ The following implementation details are noteworthy:
     \label{fig:fpga_dataflow}
 \end{figure}
 
-\section{Linear System Solving}
+\subsection{Linear System Solving}
 
 The first step of the ADMM iteration (Eq.~\ref{linSysSolve}), which consists of solving a linear system, is the most computationally demanding part of the algorithm.  
 
@@ -175,7 +196,7 @@ For the current problem, the Cholesky factor \(L\) contains, on average, only 16
 Exploiting this structure allows for a highly efficient FPGA implementation that achieves real-time performance without excessive resource usage.
 
 
-\section{Efficient Storage of Matrices}
+\subsection{Efficient Storage of Matrices}
 
 As previously discussed, the implementation has been performed using HLS.  
 The matrices required by the algorithm are generated offline using Python scripts, whose purpose is to produce header files containing all the hard-coded data.  
@@ -188,7 +209,7 @@ Efficient storage is critical on the FPGA, where on-chip memory is limited and a
 
 
 
-\subsection{Cholesky Factor}
+\subsubsection{Cholesky Factor}
 
 The Cholesky factor \(L \in \mathbb{R}^{n \times n}\) of the KKT matrix is stored using a banded-row format to exploit its sparsity.  
 If the matrix has a bandwidth of \(h\), it is compressed into an \(n \times h\) form, denoted as \(L_\mathrm{band}\).  
@@ -223,22 +244,28 @@ This representation reduces both memory usage and computational overhead:
     \item Runtime divisions are eliminated by precomputing the reciprocals of the diagonal elements.
 \end{itemize}
 
-\subsection{Constraint Matrix \texorpdfstring{$A$}{A}}
+\subsubsection{Constraint Matrix \texorpdfstring{$A$}{A}}
 
 The equality and inequality constraint matrix \(A \in \mathbb{R}^{p \times q}\) is stored in a \textit{sparse row-wise format}.  
 For each row, only the nonzero elements are retained, together with their corresponding column indices.  
 This allows for compact representation of large, mostly-zero matrices and enables efficient memory access during matrix-vector multiplications in the ADMM iterations.
 
-A single row of \(A\) can be visualized as follows:
-\[
-\text{full row:} \quad
-A_i = [0, 0, a_{i,3}, 0, a_{i,5}, 0, 0, a_{i,8}, 0] 
-\quad \longrightarrow \quad
-\text{compressed: } 
-\begin{bmatrix} a_{i,3} & a_{i,5} & a_{i,8} \end{bmatrix}, \quad
-\text{indices: } 
-\begin{bmatrix} 3 & 5 & 8 \end{bmatrix}.
-\]
+The compression of a single row of \(A\) can be visualized as follows:
+
+\begin{equation}
+\begin{aligned}
+\text{full row:}& \quad
+A_i = [0, 0, a_{i,3}, 0, a_{i,5}, 0, 0, a_{i,8}, 0] \\
+\text{compressed:}& \quad
+\begin{bmatrix}
+a_{i,3} & a_{i,5} & a_{i,8}
+\end{bmatrix}, \\
+\text{indices:}& \quad
+\begin{bmatrix}
+3 & 5 & 8
+\end{bmatrix}.
+\end{aligned}
+\end{equation}
 
 By storing both the nonzero values and their column indices, we can:
 \begin{itemize}
@@ -251,7 +278,7 @@ This sparse representation, together with the banded storage of the Cholesky fac
 It provides a good balance between memory efficiency and computational speed, allowing all linear algebra operations to be mapped naturally onto the FPGA.
 
 
-\section{Hardware-Oriented Implementation of the ADMM Solver}
+\subsection{Hardware-Oriented Implementation of the ADMM Solver}
 
 \begin{algorithm}
 \caption{Forward Substitution with Sliding Window}
@@ -371,7 +398,7 @@ The main sections of the schematic are as follows:
     \item \textbf{FPGA I/O Bank Configuration:} Only the necessary I/O banks are powered, while all others are grounded, in accordance with Artix-7 documentation.
 \end{itemize}
 
-\subsubsection{PCB Layer Stackup}
+\subsection{PCB Layer Stackup}
 
 The Artix-7 100T FPGA is packaged in a CSG324 ball grid array (BGA) with a 0.8\,mm pitch, which presents significant routing challenges due to the high pin density. To accommodate the escape routing from the BGA and ensure signal integrity, a 4-layer PCB stackup was chosen.
 
@@ -422,7 +449,7 @@ The use of dedicated internal planes for ground and power significantly improves
     \label{fig:pcb_layers}
 \end{figure}
 
-\subsubsection{Power Supply and Sequencing}
+\subsection{Power Supply and Sequencing}
 
 The Artix-7 FPGA requires multiple voltage rails with specific sequencing requirements. According to the Xilinx power guidelines, the core voltage (\(V_\text{CCINT}\) = 1.0\,V) must be applied before or simultaneously with the auxiliary voltage (\(V_\text{CCAUX}\) = 1.8\,V), which in turn must precede the I/O bank voltages (\(V_\text{CCIO}\)).
 
@@ -430,25 +457,25 @@ The power subsystem uses a combination of switching regulators and low-dropout (
 
 The power budget was estimated using Xilinx Vivado's power analysis tools, taking into account the expected switching activity of the ADMM solver and the clock frequency. This analysis informed the selection of regulators with adequate current capacity and thermal performance.
 
-\subsubsection{Connection to Crazyflie}
+\subsection{Connection to Crazyflie}
 
 The PCB interfaces with the Crazyflie through its expansion deck connector, which provides access to power, ground, and several communication buses. The primary communication interface between the FPGA and the Crazyflie's STM32 microcontroller is SPI, which offers sufficient bandwidth for exchanging state estimates and control commands at the required control rate.
 
 Additional GPIO lines are exposed for synchronization signals and debugging purposes. The mechanical design ensures that the PCB aligns with the Crazyflie's deck mounting system, maintaining the center of gravity close to the original position to minimize impact on flight dynamics.
 
-\subsubsection{Clock}
+\subsection{Clock}
 
 The FPGA requires an external clock source to drive its internal logic. A low-jitter crystal oscillator is included on the PCB, providing a stable reference clock. The oscillator frequency was chosen to be compatible with the FPGA's clock management tiles, inspired by the commercial board Arty A7.
 
-\subsubsection{Programming Interface}
+\subsection{Programming Interface}
 
 The FPGA is programmed via a JTAG interface, which is exposed through a standard connector on the PCB. This allows the use of a Xilinx-compatible programmer (such as the Digilent JTAG-HS3) for bitstream loading and debugging. The JTAG interface also supports the flashing the SPI flash..
 
-\subsubsection{SPI Flash}
+\subsection{SPI Flash}
 
 To enable standalone operation without a connected programmer, the PCB includes an SPI flash memory. The FPGA is configured to load its bitstream from the flash at power-on, allowing the board to operate autonomously once programmed. The flash size was selected to accommodate the bitstream with margin for potential user data.
 
-\subsubsection{LEDs}
+\subsection{LEDs}
 
 Three LEDs are included on the PCB to provide visual feedback during operation. Two of them are directly connected to FPGA I/O pins and can be used to indicate status information such as power-on, configuration complete, controller active, or error conditions. During development, the LEDs are useful for debugging timing and communication issues without requiring a logic analyzer. The third LED is connected to the DONE pin of the FPGA, showing when the chip has completed the bitstream loading.
 
@@ -470,7 +497,8 @@ Three LEDs are included on the PCB to provide visual feedback during operation. 
     \caption{Render of the custom PCB.}
     \label{fig:pcb_layers}
 \end{figure}
-\section{Integrating the HLS IP in an FPGA Project}
+\section{System Integration}
+\subsection{Integrating the HLS IP in an FPGA Project}
 
 Vitis HLS generates a hardware module packaged as an IP core, which must then be integrated into a Vivado project. The Vivado project provides the surrounding logic required for communication with external components, integration with other board peripherals, configuration of the SPI flash memory, and assignment of FPGA pins connected to the various subsystems. It also implements communication interfaces such as UART or SPI.
 
@@ -483,7 +511,7 @@ The main components of the Vivado project are:
 
 The HLS-generated IP core is instantiated within this structure and connected to the communication and control logic to form the complete hardware system.
 
-\section{Automated Build and Deployment Pipeline}
+\subsection{Automated Build and Deployment Pipeline}
 
 To increase reproducibility and simplify adaptation of the project to future applications, the entire codebase has been integrated into an automated build system based on Makefiles. This system orchestrates all stages of development and deployment.
 
@@ -498,7 +526,7 @@ The automated workflow includes:
 
 An additional feature of the build system is the ability to execute computationally intensive steps on a remote server, followed by synchronization of generated artifacts to a local development machine for deployment. Automating these steps significantly accelerates development cycles and enables rapid experimentation and iteration.
 
-\section{SPI Communication}\label{sec:spi_comm}
+\subsection{SPI Communication}\label{sec:spi_comm}
 
 Several communication interfaces are available between the STM32F405 microcontroller and the Artix-7 FPGA on the board, including two UART ports, an I\textsuperscript{2}C bus, and an SPI interface. Since the objective is to achieve the highest possible control loop frequency, SPI was selected due to its high throughput and low protocol overhead. A UART interface was also implemented for early development and debugging purposes on evaluation hardware.
 
@@ -506,7 +534,7 @@ SPI communication relies on four main signals: MOSI and MISO for full-duplex dat
 
 The SPI interface operates at the maximum reliable frequency supported by both devices, ensuring that communication latency does not become a bottleneck in the control loop execution.
 
-\section{Crazyflie Firmware Integration}
+\subsection{Crazyflie Firmware Integration}
 
 The Crazyflie firmware developed by Bitcraze runs on FreeRTOS, enabling structured task scheduling and efficient peripheral handling. 
 
@@ -520,7 +548,7 @@ The control loop is synchronized with the FPGA execution. Since FPGA computation
 
 By setting the SPI at 12MHz clock, the whole transaction (sending current state and retrieving the control commands) takes around $100\mu s$.
 
-\section{Deployment metrics, experiments, performance and results}
+\section{ToDo - Deployment metrics, experiments, evaluations, performance and results}
 \textbf{ToDo work in progress}
 
 \begin{itemize}
