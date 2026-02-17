@@ -28,6 +28,29 @@ The main contributions of this work are therefore:
 
 The first step in the hardware--software co-design process is the selection of the target hardware for deployment. This choice is driven by a set of constraints and trade-offs, including available computational resources, communication latency, power consumption, and physical integration with the aerial platform.
 
+\paragraph{FPGA resources and their relevance to MPC.}
+FPGA capacity is usually described in terms of a few key resources. \textbf{Look-up tables (LUTs)} are the basic building blocks of programmable logic; they implement combinational functions and, in many FPGAs, can also act as small memories. The number of LUTs limits how much control logic, address generation, and state machines can be implemented. \textbf{DSP blocks} (digital signal processing slices) are hard macros optimized for multiply-accumulate operations (e.g., $a \cdot b + c$ in one or a few cycles). For MPC, matrix-vector products and linear algebra dominate the cost, so DSP count directly bounds achievable throughput and parallelism. \textbf{Block RAM (BRAM)} provides on-chip storage for coefficients, state, and intermediate vectors; insufficient BRAM forces data to move off-chip, increasing latency and limiting speed. For an iterative solver like ADMM, all three resources matter: LUTs for the overall datapath and control, DSPs for the linear algebra, and BRAM for storing the system matrices and iteration state.
+
+Table~\ref{tab:fpga_comparison} summarizes representative FPGAs grouped by the three deployment categories considered in this work. Orders-of-magnitude differences in resources explain why very small FPGAs can only support heavily reduced problem sizes or simplified solvers, while larger devices allow longer horizons and higher precision at the cost of board size and power.
+
+\begin{table}[t]
+\centering
+\caption{Comparison of representative FPGAs by deployment category. Resource counts (LUTs, DSP slices, block RAM) determine the feasible problem size and solver complexity for MPC.}
+\label{tab:fpga_comparison}
+\begin{tabular}{@{}llccc@{}}
+\hline
+\textbf{Category} & \textbf{Device} & \textbf{LUTs} & \textbf{DSPs} & \textbf{Block RAM} \\
+\hline
+Offboard, bulky & Xilinx Kintex-7 325T & $\sim$326\,k & 900 & $\sim$16\,Mb \\
+ & Xilinx Zynq UltraScale+ & $\sim$274\,k & 1,968 & $\sim$27\,Mb \\
+\hline
+Onboard, medium & Xilinx Artix-7 100T (selected) & $\sim$101\,k & 240 & $\sim$8.6\,Mb \\
+\hline
+Onboard, small & Lattice iCE40UP5K (Crazyflie deck) & $\sim$5.3\,k & 8 & 120\,Kb \\
+\hline
+\end{tabular}
+\end{table}
+
 Three possible FPGA configurations were considered:
 
 \begin{enumerate}
@@ -48,6 +71,24 @@ The communication interface between the FPGA and the drone depends on the select
     \item \textbf{Onboard FPGA:} the Crazyflie expansion interface exposes UART, I\textsuperscript{2}C, and SPI communication buses.
     \item \textbf{Offboard FPGA:} communication is performed via a USB radio dongle (Crazyradio~2.0\footnote{\url{https://www.bitcraze.io/products/crazyradio-2-0/}}), connected to a host computer that interfaces with the FPGA.
 \end{itemize}
+
+\paragraph{Communication interfaces and bandwidth.}
+Onboard options differ in speed and protocol overhead. \textbf{UART} (Universal Asynchronous Receiver-Transmitter) is simple and widely used for debugging or low-rate telemetry; typical baud rates range from 115.2\,kbps to about 3\,Mbps on capable hardware. \textbf{I\textsuperscript{2}C} (Inter-Integrated Circuit) uses two wires and supports multiple devices on one bus; standard and fast modes run at 100\,kbps and 400\,kbps, with high-speed modes up to a few Mbps. \textbf{SPI} (Serial Peripheral Interface) is full-duplex, uses a dedicated clock, and has no fixed upper limit on clock rate---often 10--50\,MHz on embedded links---so it offers the highest throughput and lowest latency for time-critical state and control exchange. \textbf{Radio} links such as the Crazyradio~2.0 use proprietary or BLE-style protocols with typical useful data rates in the 250\,kbps--2\,Mbps range, and add latency and jitter compared to wired buses. Table~\ref{tab:comm_interfaces} summarizes these trade-offs; the need for high-rate, low-latency exchange of state and control commands motivates the choice of SPI for the onboard FPGA--microcontroller link (Section~\ref{sec:spi_comm}).
+\begin{table}[t]
+\centering
+\caption{Typical bandwidth and characteristics of communication interfaces relevant to FPGA--drone connectivity. SPI offers the highest wired throughput and is used for the onboard control loop.}
+\label{tab:comm_interfaces}
+\begin{tabular}{@{}lll@{}}
+\hline
+\textbf{Interface} & \textbf{Typical speed} & \textbf{Notes} \\
+\hline
+UART & 115\,kbps--3\,Mbps & Asynchronous; simple; common for debug/telemetry \\
+I\textsuperscript{2}C & 100--400\,kbps (up to $\sim$3.4\,Mbps fast) & Two-wire; multi-device; moderate throughput \\
+SPI & 10--50\,Mbps (clock-dependent) & Full-duplex; low overhead; used for control loop \\
+Crazyradio~2.0 (offboard) & 250\,kbps--2\,Mbps & Wireless; latency and jitter; link-dependent \\
+\hline
+\end{tabular}
+\end{table}
 
 After evaluating all configurations, the onboard medium FPGA solution was selected for the following reasons:
 \begin{itemize}
@@ -457,7 +498,7 @@ The automated workflow includes:
 
 An additional feature of the build system is the ability to execute computationally intensive steps on a remote server, followed by synchronization of generated artifacts to a local development machine for deployment. Automating these steps significantly accelerates development cycles and enables rapid experimentation and iteration.
 
-\section{SPI Communication}
+\section{SPI Communication}\label{sec:spi_comm}
 
 Several communication interfaces are available between the STM32F405 microcontroller and the Artix-7 FPGA on the board, including two UART ports, an I\textsuperscript{2}C bus, and an SPI interface. Since the objective is to achieve the highest possible control loop frequency, SPI was selected due to its high throughput and low protocol overhead. A UART interface was also implemented for early development and debugging purposes on evaluation hardware.
 
