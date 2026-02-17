@@ -21,50 +21,50 @@ The integration of feedback results in a closed-loop system, wherein the control
 \end{itemize}
 \subsection{Mathematical Representation of Dynamical Systems}
 In control theory, a \textbf{dynamical system} is typically modeled through a set of equations that describe the evolution of its internal variables over time. For continuous-time nonlinear systems, the dynamics are commonly expressed in state-space form as
-\begin{align}
+\begin{equation} \begin{aligned}
 \dot{x}(t) &= f(x(t), u(t)) \\
 y(t) &= g(x(t), u(t))
-\end{align}
+\end{aligned} \end{equation}
 where $ x(t) \in \mathbb{R}^n$ denotes the \textbf{state vector}, $u(t) \in \mathbb{R}^m$ the \textbf{input vector}, and $y(t) \in \mathbb{R}^p$ the \textbf{output vector}. The functions $f(\cdot)$ and $g(\cdot)$ capture the system's dynamics and output mapping, respectively, and may be nonlinear in general.
 
 \subsubsection{Linear Systems and Linear State-Space models}
 If the underlying relationships are linear, or can be approximated as such, the system dynamics can be written using a \textbf{linear time-invariant (LTI) state-space representation}:
-\begin{align}
+\begin{equation} \begin{aligned}
 \dot{x}(t) &= Ax(t) + Bu(t) \\
 y(t) &= Cx(t) +D u(t)
-\end{align}
+\end{aligned} \end{equation}
 where $A \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times m}$, $C \in \mathbb{R}^{p \times n}$, $D \in \mathbb{R}^{p \times m}$ define the linear structure of the system. 
 % LTI models are fundamental in modern control theory because they allow he use of powerful tools from linear algebra, stability theory, and optimal control.
 
 \subsection{Linearization of Nonlinear Systems}
 Many real-world systems are inherently nonlinear; however, when operating around a specific equilibrium or nominal trajectory, it is often useful to approximate them by a linear model. This process, known as linearization, involves computing the Jacobian matrices of $f$ and $g$ at an equilibrium point $(x_e,u_e)$. \\
 The matrices of the resulting linearized system are, therefore, computed as:
-\begin{align}
+\begin{equation} \begin{aligned}
 \tilde{A} &= \left. \frac{\partial f}{\partial x} \right|_{(x,u)=(x_e,u_e)}
 \qquad 
 \tilde{B} = \left. \frac{\partial f}{\partial u} \right|_{(x,u)=(x_e,u_e)} \\[6pt]
 \tilde{C} &= \left. \frac{\partial g}{\partial x} \right|_{(x,u)=(x_e,u_e)}
 \qquad 
 \tilde{D} = \left. \frac{\partial g}{\partial u} \right|_{(x,u)=(x_e,u_e)}
-\end{align}
+\end{aligned} \end{equation}
 The resulting linear system is defined on the deviation from the equilibrium point:
-\begin{align}
+\begin{equation} \begin{aligned}
 \delta\dot{x}(t) &= \tilde{A}\delta x(t) + \tilde{B}\delta u(t) \\
 \delta y(t) &= \tilde{C}\delta x(t) + \tilde{D} \delta u(t)
-\end{align}
+\end{aligned} \end{equation}
 
 \subsection{Discrete-Time Modeling for Digital Control}
 In modern control applications, controllers are often implemented digitally. As a consequence, continuous-time system models must be converted into discrete-time form using a chosen sampling period $T_s$. The resulting discrete-time dynamical system is written as
-\begin{align}
+\begin{equation} \begin{aligned}
 x_{k+1} &= f_d(x_k,u_k) \\
 y_k &= g_d(x_k, u_k)
-\end{align}
+\end{aligned} \end{equation}
 where $x_k$, $u_k$ and $y_k$ denote the state, input, and output sampled at time $t=kT_s$, and $f_d$, $g_d$ represent the discrete-time dynamics.
 For linear systems, or linearized models, discretization produces the discrete-time LTI representation
-\begin{align}
+\begin{equation} \begin{aligned}
 x_{k+1} &= A_d x_k + B_d u_k \\
 y_k &= C_d x_k + D_d u_k
-\end{align}
+\end{aligned} \end{equation}
 Numerous methods exist for discretizing a system representation; however, a detailed discussion is beyond the scope of this thesis.
 \section{Overview of control techniques}
 Traditional control strategies can broadly be categorized into model-based and model-free approaches, depending on the extent to which the controller explicitly relies on a mathematical model of the plant dynamics.
@@ -74,38 +74,43 @@ Model-free control techniques do not depend on an explicit mathematical model of
 Model-based control methods require an explicit representation of the system, typically in state-space form, to design controllers that achieve stability, robustness, and performance objectives.
 % \subsubsection{Linear Quadratic Regulator (LQR)}
 For example, the \textbf{Linear Quadratic Regulator (LQR)} is a widely used optimal control technique for linear systems. It seeks a state-feedback control law of the form
-\begin{align}
+\begin{equation} \begin{aligned}
 u(t) &= -Kx(t)
-\end{align}
+\end{aligned} \end{equation}
 that minimizes a quadratic performance cost, involving state deviations and control effort along an infinite horizon. LQR takes advantage of the knowledge of the system matrices $A$ and $B$ and provides optimal solutions for the assumed model. In this case there exist a closed-form solution to the optimal control problem.
 \subsection{Model Predictive Control (MPC)}
 Model Predictive Control relies on an optimization-driven approach. It uses the model of the system dynamics to predict future states over a finite horizon and selects control actions by solving an optimization problem that minimizes a cost function while respecting constraints. \\
 At each sampling instant, it solves a constrained optimization problem of the following form:
-\begin{align}
+\begin{equation}
+\begin{aligned}
 \min_{u_0, \dots, u_{N-1}} \quad & \sum_{k=0}^{N-1} \ell(x_k, u_k) + \ell_f(x_N) \\
 \text{s.t.} \quad & x_{k+1} = f_d(x_k,u_k), \quad x_0 = x(t), \\
 & x_k \in \mathcal{X}, \quad u_k \in \mathcal{U}.
-\end{align}
+\end{aligned}
+\end{equation}
 Here, $x_k$ denotes the system state, $u_k$ the control input, and $\ell(\cdot), \ell_f(\cdot)$ are stage and terminal cost functions. \\
 In general, the cost function is chosen to be quadratic, in order to simplify the resolution of the optimal control problem. Quadratic costs lead to smooth and convex objective functions, which are easier to handle both algebraically and numerically. If the dynamics and/or the constraints are nonlinear, the resulting problem becomes a \textbf{nonlinear program (NLP)}, which is in general difficult to solve. A common approach in nonlinear MPC is to use \textbf{Sequential Quadratic Programming (SQP)}. SQP methods consist in taking successive linear (and affine) approximations of the dynamics and constraints around the current solution estimate, and solving the corresponding quadratic subproblems. The solution of each subproblem is then used to update the trajectory, gradually approximating the true solution. \\
 However, SQP methods are only \textbf{locally} convergent: they might converge to a local minimum or fail to converge if the initialization is poor or the problem is strongly non-convex. \\
 When the cost is quadratic, the dynamics are linear, and the constraints are convex, the resulting optimization problem is a quadratic program (QP). QPs benefit from strong theoretical guarantees, and many efficient solvers exist for them. In this case, the optimal control problem can be formulated as:
-
-\begin{align}
+\begin{equation}
+\begin{aligned}
 \min_{u_0, \dots, u_{N-1}} \quad & \sum_{k=0}^{N-1} (x^\top _kQx_k + u^\top _kRu_k) + x_N^\top Px_N \\
 \text{s.t.} \quad & x_{k+1} = A_d x_k + B_d u_k, \quad k=0,...,N-1 \\
 \quad & x_0 = \hat{x}(t), \\
 & x_k \in \mathcal{X}, \quad u_k \in \mathcal{U}.
-\end{align}
+\end{aligned}
+\end{equation}
 where $\mathcal{X}$ and $\mathcal{U}$ are polyhedra, defined as:
-\begin{align}
+\begin{equation}
+\begin{aligned}
 \mathcal{X} &:= \{ x \mid Fx \le f \}\\
 \mathcal{U} &:= \{ u \mid Mu \le m \}
-\end{align}
+\end{aligned}
+\end{equation}
 To keep the problem convex and well-posed, the following conditions have to be satisfied by the cost matrices:
-\begin{align}
+\begin{equation} \begin{aligned}
 Q \succeq 0, \quad R \succ 0, \quad P \succeq 0
-\end{align}
+\end{aligned} \end{equation}
 
 \section{Linear MPC vs Nonlinear MPC} 
 Nonlinear MPC is, in principle, more accurate than linear MPC since it exploits the full nonlinear model of the system. However, the resulting optimization problem is non-convex, and convergence to the global optimum is not guaranteed; in practice, the solution quality strongly depends on initialization and solver behavior.
@@ -127,12 +132,12 @@ A general quadratic program has the form:
 \end{equation}
 where $H$ is positive semidefinite, otherwise the problem is non convex and hard to solve.\\
 For this problem we can define the Lagrangian function:
-\begin{align}
+\begin{equation} \begin{aligned}
 \mathcal{L}(x, \lambda, \mu) = \frac{1}{2} x^\top H x + q^\top x + \lambda^\top (A x - b) + \mu^\top (G x - h),
-\end{align}
+\end{aligned} \end{equation}
 where \(\lambda\) and \(\mu\) are the Lagrange multipliers for equality and inequality constraints, respectively.
 The optimality conditions of this problem, also called Karush--Kuhn--Tucker (KKT) conditions, yield:
-\begin{align}
+\begin{equation} \begin{aligned}
 \textbf{Stationarity:} \quad 
 & H x + q + A^\top \lambda + G^\top \mu = 0, \\
 \textbf{Primal feasibility:} \quad 
@@ -143,7 +148,7 @@ The optimality conditions of this problem, also called Karush--Kuhn--Tucker (KKT
 \textbf{Complementarity:} \quad 
 & \mu_i \,\big( G_i x - h_i \big) = 0 
 \quad \forall i .
-\end{align}
+\end{aligned} \end{equation}
 As we can see, due to the inequality constraints, which introduce a nonlinear complementarity condition in the KKT system, this is not a trivial problem to solve and a linear system solve is not enough. Next, we will provide an overview of traditional methods for solving this kind of problems.
 \subsection{Methods for solving QPs}
 \begin{itemize}
