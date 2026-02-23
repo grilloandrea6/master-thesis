@@ -28,8 +28,16 @@
   maxbibnames=99,
 ]{biblatex}
 \addbibresource{thesis.bib}
-\setcounter{biburllcpenalty}{7000}
-\setcounter{biburlucpenalty}{8000}
+% \setcounter{biburllcpenalty}{7000}
+% \setcounter{biburlucpenalty}{8000}
+\hbadness=10000  % suppresses warnings below this badness level
+\usepackage{xurl}
+
+\setcounter{biburllcpenalty}{200}
+\setcounter{biburlucpenalty}{200}
+\setcounter{biburlnumpenalty}{200}
+
+\emergencystretch=3em
 %\sloppy
 \usepackage{csquotes}
 \usepackage[french,german,english]{babel}

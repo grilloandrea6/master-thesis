@@ -32,7 +32,8 @@ The first step in the hardware--software co-design process is the selection of t
 FPGA capacity is usually described in terms of a few key resources. 
 \begin{itemize}
     \item \textbf{Look-up tables (LUTs)} are the basic building blocks of programmable logic; they implement combinational functions and, in many FPGAs, can also act as small memories. The number of LUTs limits how much control logic, address generation, and state machines can be implemented. 
-    \item \textbf{DSP blocks} (digital signal processing slices) are hard macros optimized for multiply-accumulate operations (e.g., $a \cdot b + c$ in one or a few cycles). For MPC, matrix-vector products and linear algebra dominate the cost, so DSP count directly bounds achievable throughput and parallelism. \item \textbf{Block RAM (BRAM)} provides on-chip storage for coefficients, state, and intermediate vectors; insufficient BRAM forces data to move off-chip, increasing latency and limiting speed. For an iterative solver like ADMM, all three resources matter: LUTs for the overall datapath and control, DSPs for the linear algebra, and BRAM for storing the system matrices and iteration state.
+    \item \textbf{DSP blocks} (digital signal processing slices) are hard macros optimized for multiply accumulate operations (e.g., $a \cdot b + c$ in one or a few cycles). For MPC, matrix-vector products and linear algebra dominate the cost, so DSP count directly bounds achievable throughput and parallelism. 
+    \item \textbf{Block RAM (BRAM)} provides on-chip storage for coefficients, state, and intermediate vectors; insufficient BRAM forces data to move off-chip, increasing latency and limiting speed. For an iterative solver like ADMM, all three resources matter: LUTs for the overall datapath and control, DSPs for the linear algebra, and BRAM for storing the system matrices and iteration state.
 \end{itemize}
 
 Table~\ref{tab:fpga_comparison} summarizes representative FPGAs grouped by the three deployment categories considered in this work. Orders-of-magnitude differences in resources explain why very small FPGAs can only support heavily reduced problem sizes or simplified solvers, while larger devices allow longer horizons and higher precision at the cost of board size and power.
@@ -495,7 +496,7 @@ Three LEDs are included on the PCB to provide visual feedback during operation. 
         \label{fig:pcbJlc:b}
     \end{subfigure}
     \caption{Render of the custom PCB.}
-    \label{fig:pcb_layers}
+    \label{fig:pcb_render}
 \end{figure}
 \section{System Integration}
 \subsection{Integrating the HLS IP in an FPGA Project}
