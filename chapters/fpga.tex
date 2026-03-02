@@ -568,7 +568,7 @@ k \in \{1,2,5,10,15,20,25,30\},
 where \(H\) is the prediction horizon and \(k\) is the ADMM iteration budget.
 
 \subsubsection{TinyMPC Benchmark Inside the Real Firmware Stack}
-TinyMPC timings are measured in Crazyflie firmware, in the same FreeRTOS environment where control normally runs. This means the solver executes concurrently with the rest of the flight stack (estimation, communication, safety supervision, logging, and other periodic tasks), rather than in an isolated bare-metal loop. For each \((H,k)\) point, the benchmark logs the solve time in (\mu s\). Each TinyMPC point is aggregated over 80 samples, to account for variability in execution timing.
+TinyMPC timings are measured in Crazyflie firmware, in the same FreeRTOS environment where control normally runs. This means the solver executes concurrently with the rest of the flight stack (estimation, communication, safety supervision, logging, and other periodic tasks), rather than in an isolated bare-metal loop. For each \((H,k)\) point, the benchmark logs the solve time in \(\mu s\). Each TinyMPC point is aggregated over 80 samples, to account for variability in execution timing.
 
 \subsubsection{Timing-Guard Handling During Benchmark Acquisition}
 To acquire complete timing curves also in overload regions (large \(H\), large \(k\)), some timing guards used in normal operation were temporarily disabled during benchmarking. Otherwise, those guards would stop the firmware exection before collecting representative over-budget measurements. This is important for interpreting the data: the reported curves are intended for performance characterization, not for a deploy-as-is safety configuration.
