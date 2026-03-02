@@ -1,0 +1,338 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (lin64) Build 6299465 Fri Nov 14 12:34:56 MST 2025
+| Date         : Sun Mar  1 11:12:48 2026
+| Host         : A2R-lab2 running 64-bit Ubuntu 24.04.4 LTS
+| Command      : report_timing_summary -file /home/agrillo/ADMM_FPGA/build/reports/post_place_timing.rpt
+| Design       : top_spi
+| Device       : 7a100t-csg324
+| Speed File   : -1  PRODUCTION 1.23 2018-06-13
+| Design State : Fully Placed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Summary Report
+
+------------------------------------------------------------------------------------------------
+| Timer Settings
+| --------------
+------------------------------------------------------------------------------------------------
+
+  Enable Multi Corner Analysis               :  Yes
+  Enable Pessimism Removal                   :  Yes
+  Pessimism Removal Resolution               :  Nearest Common Node
+  Enable Input Delay Default Clock           :  No
+  Enable Preset / Clear Arcs                 :  No
+  Disable Flight Delays                      :  No
+  Ignore I/O Paths                           :  No
+  Timing Early Launch at Borrowing Latches   :  No
+  Borrow Time for Max Delay Exceptions       :  Yes
+  Merge Timing Exceptions                    :  Yes
+  Inter-SLR Compensation                     :  Conservative
+
+  Corner  Analyze    Analyze    
+  Name    Max Paths  Min Paths  
+  ------  ---------  ---------  
+  Slow    Yes        Yes        
+  Fast    Yes        Yes        
+
+
+------------------------------------------------------------------------------------------------
+| Report Methodology
+| ------------------
+------------------------------------------------------------------------------------------------
+
+No report available as report_methodology has not been run prior. Run report_methodology on the current design for the summary of methodology violations.
+
+
+
+check_timing report
+
+Table of Contents
+-----------------
+1. checking no_clock (0)
+2. checking constant_clock (0)
+3. checking pulse_width_clock (0)
+4. checking unconstrained_internal_endpoints (0)
+5. checking no_input_delay (1)
+6. checking no_output_delay (3)
+7. checking multiple_clock (0)
+8. checking generated_clocks (0)
+9. checking loops (0)
+10. checking partial_input_delay (0)
+11. checking partial_output_delay (0)
+12. checking latch_loops (0)
+
+1. checking no_clock (0)
+------------------------
+ There are 0 register/latch pins with no clock.
+
+
+2. checking constant_clock (0)
+------------------------------
+ There are 0 register/latch pins with constant_clock.
+
+
+3. checking pulse_width_clock (0)
+---------------------------------
+ There are 0 register/latch pins which need pulse_width check
+
+
+4. checking unconstrained_internal_endpoints (0)
+------------------------------------------------
+ There are 0 pins that are not constrained for maximum delay.
+
+ There are 0 pins that are not constrained for maximum delay due to constant clock.
+
+
+5. checking no_input_delay (1)
+------------------------------
+ There is 1 input port with no input delay specified. (HIGH)
+
+ There are 0 input ports with no input delay but user has a false path constraint.
+
+
+6. checking no_output_delay (3)
+-------------------------------
+ There are 3 ports with no output delay specified. (HIGH)
+
+ There are 0 ports with no output delay but user has a false path constraint
+
+ There are 0 ports with no output delay but with a timing clock defined on it or propagating through it
+
+
+7. checking multiple_clock (0)
+------------------------------
+ There are 0 register/latch pins with multiple clocks.
+
+
+8. checking generated_clocks (0)
+--------------------------------
+ There are 0 generated clocks that are not connected to a clock source.
+
+
+9. checking loops (0)
+---------------------
+ There are 0 combinational loops in the design.
+
+
+10. checking partial_input_delay (0)
+------------------------------------
+ There are 0 input ports with partial input delay specified.
+
+
+11. checking partial_output_delay (0)
+-------------------------------------
+ There are 0 ports with partial output delay specified.
+
+
+12. checking latch_loops (0)
+----------------------------
+ There are 0 combinational latch loops in the design through latch input
+
+
+
+------------------------------------------------------------------------------------------------
+| Design Timing Summary
+| ---------------------
+------------------------------------------------------------------------------------------------
+
+    WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
+    -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
+     -0.350      -20.815                     65                26249       -0.084       -1.003                     31                26249        3.750        0.000                       0                 10812  
+
+
+Timing constraints are not met.
+
+
+------------------------------------------------------------------------------------------------
+| Clock Summary
+| -------------
+------------------------------------------------------------------------------------------------
+
+Clock    Waveform(ns)         Period(ns)      Frequency(MHz)
+-----    ------------         ----------      --------------
+spi_sck  {0.000 50.000}       100.000         10.000          
+sys_clk  {0.000 5.000}        10.000          100.000         
+
+
+------------------------------------------------------------------------------------------------
+| Intra Clock Table
+| -----------------
+------------------------------------------------------------------------------------------------
+
+Clock             WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
+-----             -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
+sys_clk            -0.350      -20.815                     65                26249       -0.084       -1.003                     31                26249        3.750        0.000                       0                 10812  
+
+
+------------------------------------------------------------------------------------------------
+| Inter Clock Table
+| -----------------
+------------------------------------------------------------------------------------------------
+
+From Clock    To Clock          WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints  
+----------    --------          -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------  
+
+
+------------------------------------------------------------------------------------------------
+| Other Path Groups Table
+| -----------------------
+------------------------------------------------------------------------------------------------
+
+Path Group    From Clock    To Clock          WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints  
+----------    ----------    --------          -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------  
+
+
+------------------------------------------------------------------------------------------------
+| Timing Details
+| --------------
+------------------------------------------------------------------------------------------------
+
+
+---------------------------------------------------------------------------------------------------
+From Clock:  sys_clk
+  To Clock:  sys_clk
+
+Setup :           65  Failing Endpoints,  Worst Slack       -0.350ns,  Total Violation      -20.815ns
+Hold  :           31  Failing Endpoints,  Worst Slack       -0.084ns,  Total Violation       -1.003ns
+PW    :            0  Failing Endpoints,  Worst Slack        3.750ns,  Total Violation        0.000ns
+---------------------------------------------------------------------------------------------------
+
+
+Max Delay Paths
+--------------------------------------------------------------------------------------
+Slack (VIOLATED) :        -0.350ns  (required time - arrival time)
+  Source:                 dut/grp_forward_substitution_fu_429/grp_forward_substitution_Pipeline_FORW_SUBST_EXTERN_LOOP_fu_44/p_ZL8L_banded_14_U/q0_reg/CLKBWRCLK
+                            (rising edge-triggered cell RAMB18E1 clocked by sys_clk  {rise@0.000ns fall@5.000ns period=10.000ns})
+  Destination:            dut/mul_29s_32s_60_2_1_U183/buff0_reg/PCIN[0]
+                            (rising edge-triggered cell DSP48E1 clocked by sys_clk  {rise@0.000ns fall@5.000ns period=10.000ns})
+  Path Group:             sys_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            10.000ns  (sys_clk rise@10.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        8.833ns  (logic 5.105ns (57.795%)  route 3.728ns (42.205%))
+  Logic Levels:           4  (DSP48E1=1 LUT5=1 LUT6=2)
+  Clock Path Skew:        -0.082ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    5.006ns = ( 15.006 - 10.000 ) 
+    Source Clock Delay      (SCD):    5.343ns
+    Clock Pessimism Removal (CPR):    0.255ns
+  Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+    P17                                               0.000     0.000 r  clk (IN)
+                         net (fo=0)                   0.000     0.000    clk
+    P17                  IBUF (Prop_ibuf_I_O)         1.488     1.488 r  clk_IBUF_inst/O
+                         net (fo=1, estimated)        2.016     3.504    clk_IBUF
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     3.600 r  clk_IBUF_BUFG_inst/O
+                         net (fo=10811, estimated)    1.743     5.343    dut/grp_forward_substitution_fu_429/grp_forward_substitution_Pipeline_FORW_SUBST_EXTERN_LOOP_fu_44/p_ZL8L_banded_14_U/clk_IBUF_BUFG
+    RAMB18_X2Y28         RAMB18E1                                     r  dut/grp_forward_substitution_fu_429/grp_forward_substitution_Pipeline_FORW_SUBST_EXTERN_LOOP_fu_44/p_ZL8L_banded_14_U/q0_reg/CLKBWRCLK
+  -------------------------------------------------------------------    -------------------
+    RAMB18_X2Y28         RAMB18E1 (Prop_ramb18e1_CLKBWRCLK_DOBDO[4])
+                                                      0.882     6.225 r  dut/grp_forward_substitution_fu_429/grp_forward_substitution_Pipeline_FORW_SUBST_EXTERN_LOOP_fu_44/p_ZL8L_banded_14_U/q0_reg/DOBDO[4]
+                         net (fo=1, estimated)        1.285     7.510    dut/grp_forward_substitution_fu_429/grp_forward_substitution_Pipeline_FORW_SUBST_EXTERN_LOOP_fu_44/p_ZL8L_banded_14_U/p_ZL8L_banded_14_load_reg_5008[26]
+    SLICE_X73Y74         LUT6 (Prop_lut6_I2_O)        0.124     7.634 r  dut/grp_forward_substitution_fu_429/grp_forward_substitution_Pipeline_FORW_SUBST_EXTERN_LOOP_fu_44/p_ZL8L_banded_14_U/tmp_product_i_96/O
+                         net (fo=2, estimated)        0.660     8.294    dut/grp_forward_substitution_fu_429/grp_forward_substitution_Pipeline_FORW_SUBST_EXTERN_LOOP_fu_44/p_ZL8L_banded_14_U/tmp_product_i_96_n_3
+    SLICE_X76Y81         LUT5 (Prop_lut5_I1_O)        0.124     8.418 f  dut/grp_forward_substitution_fu_429/grp_forward_substitution_Pipeline_FORW_SUBST_EXTERN_LOOP_fu_44/p_ZL8L_banded_14_U/tmp_product_i_39__8/O
+                         net (fo=1, estimated)        0.494     8.912    dut/grp_backward_substitution_fu_474/grp_backward_substitution_Pipeline_BACK_SUBST_EXTERN_LOOP_fu_44/p_ZL9LT_banded_4_U/tmp_product_6
+    SLICE_X76Y81         LUT6 (Prop_lut6_I5_O)        0.124     9.036 r  dut/grp_backward_substitution_fu_474/grp_backward_substitution_Pipeline_BACK_SUBST_EXTERN_LOOP_fu_44/p_ZL9LT_banded_4_U/tmp_product_i_5__18/O
+                         net (fo=1, estimated)        1.289    10.325    dut/mul_29s_32s_60_2_1_U183/B[7]
+    DSP48_X1Y30          DSP48E1 (Prop_dsp48e1_B[7]_PCOUT[0])
+                                                      3.851    14.176 r  dut/mul_29s_32s_60_2_1_U183/tmp_product/PCOUT[0]
+                         net (fo=1, estimated)        0.000    14.176    dut/mul_29s_32s_60_2_1_U183/tmp_product_n_156
+    DSP48_X1Y31          DSP48E1                                      r  dut/mul_29s_32s_60_2_1_U183/buff0_reg/PCIN[0]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)   10.000    10.000 r  
+    P17                                               0.000    10.000 r  clk (IN)
+                         net (fo=0)                   0.000    10.000    clk
+    P17                  IBUF (Prop_ibuf_I_O)         1.417    11.417 r  clk_IBUF_inst/O
+                         net (fo=1, estimated)        1.915    13.332    clk_IBUF
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091    13.423 r  clk_IBUF_BUFG_inst/O
+                         net (fo=10811, estimated)    1.583    15.006    dut/mul_29s_32s_60_2_1_U183/clk_IBUF_BUFG
+    DSP48_X1Y31          DSP48E1                                      r  dut/mul_29s_32s_60_2_1_U183/buff0_reg/CLK
+                         clock pessimism              0.255    15.261    
+                         clock uncertainty           -0.035    15.226    
+    DSP48_X1Y31          DSP48E1 (Setup_dsp48e1_CLK_PCIN[0])
+                                                     -1.400    13.826    dut/mul_29s_32s_60_2_1_U183/buff0_reg
+  -------------------------------------------------------------------
+                         required time                         13.826    
+                         arrival time                         -14.176    
+  -------------------------------------------------------------------
+                         slack                                 -0.350    
+
+
+
+
+
+Min Delay Paths
+--------------------------------------------------------------------------------------
+Slack (VIOLATED) :        -0.084ns  (arrival time - required time)
+  Source:                 dut/grp_backward_substitution_fu_474/grp_backward_substitution_Pipeline_BACK_SUBST_EXTERN_LOOP_fu_44/empty_52_fu_188_reg[21]/C
+                            (rising edge-triggered cell FDRE clocked by sys_clk  {rise@0.000ns fall@5.000ns period=10.000ns})
+  Destination:            dut/grp_backward_substitution_fu_474/grp_backward_substitution_Pipeline_BACK_SUBST_EXTERN_LOOP_fu_44/empty_51_fu_184_reg[21]/D
+                            (rising edge-triggered cell FDRE clocked by sys_clk  {rise@0.000ns fall@5.000ns period=10.000ns})
+  Path Group:             sys_clk
+  Path Type:              Hold (Min at Fast Process Corner)
+  Requirement:            0.000ns  (sys_clk rise@0.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        0.310ns  (logic 0.164ns (52.930%)  route 0.146ns (47.070%))
+  Logic Levels:           0  
+  Clock Path Skew:        0.335ns (DCD - SCD - CPR)
+    Destination Clock Delay (DCD):    2.272ns
+    Source Clock Delay      (SCD):    1.696ns
+    Clock Pessimism Removal (CPR):    0.241ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+    P17                                               0.000     0.000 r  clk (IN)
+                         net (fo=0)                   0.000     0.000    clk
+    P17                  IBUF (Prop_ibuf_I_O)         0.256     0.256 r  clk_IBUF_inst/O
+                         net (fo=1, estimated)        0.850     1.105    clk_IBUF
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.026     1.131 r  clk_IBUF_BUFG_inst/O
+                         net (fo=10811, estimated)    0.565     1.696    dut/grp_backward_substitution_fu_474/grp_backward_substitution_Pipeline_BACK_SUBST_EXTERN_LOOP_fu_44/clk_IBUF_BUFG
+    SLICE_X56Y50         FDRE                                         r  dut/grp_backward_substitution_fu_474/grp_backward_substitution_Pipeline_BACK_SUBST_EXTERN_LOOP_fu_44/empty_52_fu_188_reg[21]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X56Y50         FDRE (Prop_fdre_C_Q)         0.164     1.860 r  dut/grp_backward_substitution_fu_474/grp_backward_substitution_Pipeline_BACK_SUBST_EXTERN_LOOP_fu_44/empty_52_fu_188_reg[21]/Q
+                         net (fo=2, estimated)        0.146     2.006    dut/grp_backward_substitution_fu_474/grp_backward_substitution_Pipeline_BACK_SUBST_EXTERN_LOOP_fu_44/grp_backward_substitution_fu_474_grp_fu_1086_p_din1[21]
+    SLICE_X56Y48         FDRE                                         r  dut/grp_backward_substitution_fu_474/grp_backward_substitution_Pipeline_BACK_SUBST_EXTERN_LOOP_fu_44/empty_51_fu_184_reg[21]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+    P17                                               0.000     0.000 r  clk (IN)
+                         net (fo=0)                   0.000     0.000    clk
+    P17                  IBUF (Prop_ibuf_I_O)         0.444     0.444 r  clk_IBUF_inst/O
+                         net (fo=1, estimated)        0.895     1.338    clk_IBUF
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.029     1.367 r  clk_IBUF_BUFG_inst/O
+                         net (fo=10811, estimated)    0.905     2.272    dut/grp_backward_substitution_fu_474/grp_backward_substitution_Pipeline_BACK_SUBST_EXTERN_LOOP_fu_44/clk_IBUF_BUFG
+    SLICE_X56Y48         FDRE                                         r  dut/grp_backward_substitution_fu_474/grp_backward_substitution_Pipeline_BACK_SUBST_EXTERN_LOOP_fu_44/empty_51_fu_184_reg[21]/C
+                         clock pessimism             -0.241     2.031    
+    SLICE_X56Y48         FDRE (Hold_fdre_C_D)         0.059     2.090    dut/grp_backward_substitution_fu_474/grp_backward_substitution_Pipeline_BACK_SUBST_EXTERN_LOOP_fu_44/empty_51_fu_184_reg[21]
+  -------------------------------------------------------------------
+                         required time                         -2.090    
+                         arrival time                           2.006    
+  -------------------------------------------------------------------
+                         slack                                 -0.084    
+
+
+
+
+
+Pulse Width Checks
+--------------------------------------------------------------------------------------
+Clock Name:         sys_clk
+Waveform(ns):       { 0.000 5.000 }
+Period(ns):         10.000
+Sources:            { clk }
+
+Check Type        Corner  Lib Pin      Reference Pin  Required(ns)  Actual(ns)  Slack(ns)  Location      Pin
+Min Period        n/a     DSP48E1/CLK  n/a            3.884         10.000      6.116      DSP48_X0Y21   dut/grp_ADMM_solver_Pipeline_ADMM_IT_ZY_UPDATE_LOOP_fu_519/mul_32s_23ns_54_2_1_U113/buff0_reg/CLK
+Low Pulse Width   Slow    RAMS32/CLK   n/a            1.250         5.000       3.750      SLICE_X12Y49  dut/current_state_vec_U/ram_reg_0_15_0_0/SP/CLK
+High Pulse Width  Slow    RAMS32/CLK   n/a            1.250         5.000       3.750      SLICE_X12Y49  dut/current_state_vec_U/ram_reg_0_15_0_0/SP/CLK
+
+
+

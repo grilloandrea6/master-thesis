@@ -174,6 +174,47 @@ def plot_max_iter_vs_h_by_rate_model(data: Dict[str, List[Point]], outdir: Path)
     save(fig, outdir, "03_max_iter_vs_h_by_rate_model.png")
 
 
+def plot_kmax_vs_rate_at_h(data: Dict[str, List[Point]], outdir: Path, h_sel: int = 20) -> None:
+    rates_hz = [100, 250, 500]
+    budgets = {r: 1e6 / r for r in rates_hz}
+    comm_overhead_us = 100.0
+
+    tiny_vals: List[int] = []
+    flt_vals: List[int] = []
+    fix_vals: List[int] = []
+
+    for r in rates_hz:
+        b = budgets[r]
+        tiny_m = tiny_measured_kmax_by_h(data["tinympc"], b)
+        flt_m = fpga_model_kmax_by_h(per_iter_from_k10(data["fpga_float"]), max(0.0, b - comm_overhead_us))
+        fix_m = fpga_model_kmax_by_h(per_iter_from_k10(data["fpga_fixed"]), max(0.0, b - comm_overhead_us))
+
+        tiny_vals.append(tiny_m.get(h_sel, 0))
+        flt_vals.append(flt_m.get(h_sel, 0))
+        fix_vals.append(fix_m.get(h_sel, 0))
+
+    x = np.arange(len(rates_hz), dtype=float)
+    w = 0.24
+
+    fig, ax = plt.subplots(figsize=(8.6, 4.9))
+    b1 = ax.bar(x - w, tiny_vals, width=w, color=SRC_COLOR["tinympc"], label="TinyMPC measured")
+    b2 = ax.bar(x, flt_vals, width=w, color=SRC_COLOR["fpga_float"], label="FPGA float model")
+    b3 = ax.bar(x + w, fix_vals, width=w, color=SRC_COLOR["fpga_fixed"], label="FPGA fixed model")
+
+    for bars in [b1, b2, b3]:
+        for rect in bars:
+            h = rect.get_height()
+            ax.text(rect.get_x() + rect.get_width() / 2, h + 0.8, f"{int(h)}", ha="center", va="bottom", fontsize=9)
+
+    ax.set_xticks(x, [str(r) for r in rates_hz])
+    ax.set_xlabel("Control rate [Hz]")
+    ax.set_ylabel("Max feasible ADMM iterations")
+    ax.set_title(f"Feasible iterations at fixed horizon for specific control frequency (H={h_sel})")
+    ax.grid(True, axis="y", alpha=0.3)
+    ax.legend(frameon=False)
+    save(fig, outdir, "05_kmax_vs_rate_h20.png")
+
+
 def plot_speedup_vs_h_k10(data: Dict[str, List[Point]], outdir: Path) -> None:
     t = by_hi(data["tinympc"])
     flt = by_hi(data["fpga_float"])
@@ -194,12 +235,30 @@ def plot_speedup_vs_h_k10(data: Dict[str, List[Point]], outdir: Path) -> None:
     save(fig, outdir, "04_speedup_vs_h_k10.png")
 
 
+def plot_median_normalized_costs(data: Dict[str, List[Point]], outdir: Path) -> None:
+    sources = ["tinympc", "fpga_float", "fpga_fixed"]
+    labels = ["TinyMPC", "FPGA float", "FPGA fixed"]
+    vals = [float(np.median([p.avg_us / (p.it * p.H) for p in data[s]])) for s in sources]
+
+    fig, ax = plt.subplots(figsize=(7.2, 4.8))
+    bars = ax.bar(np.arange(len(vals)), vals, color=[SRC_COLOR[s] for s in sources], width=0.62)
+    for b in bars:
+        h = b.get_height()
+        ax.text(b.get_x() + b.get_width() / 2, h + 0.6, f"{h:.3f}", ha="center", va="bottom", fontsize=9)
+
+    ax.set_xticks(np.arange(len(vals)), labels)
+    ax.set_ylabel(r"Median time per ADMM iteration per horizon step [$\mu s/(\mathrm{iter}\cdot\mathrm{step})$]")
+    ax.set_title("Median time per ADMM iteration per horizon step")
+    ax.grid(True, axis="y", alpha=0.3)
+    save(fig, outdir, "06_median_normalized_costs.png")
+
+
 def write_summary(data: Dict[str, List[Point]], outdir: Path, kmax_500: Dict[str, Dict[int, int]]) -> None:
     lines = ["Thesis Results Summary", ""]
     for src in ["tinympc", "fpga_float", "fpga_fixed"]:
         vals = [p.avg_us / (p.it * p.H) for p in data[src]]
         med = float(np.median(vals)) if vals else float("nan")
-        lines.append(f"{SRC_LABEL[src]} median normalized: {med:.6f} us/(iter*step)")
+        lines.append(f"{SRC_LABEL[src]} median time per ADMM iteration per horizon step: {med:.6f} us/(iter*step)")
 
     lines.append("")
     lines.append("500 Hz max iterations by horizon:")
@@ -237,7 +296,9 @@ def main() -> int:
     plot_runtime_vs_h_k10(data, outdir)
     kmax_500 = plot_500hz_headroom_model(data, outdir)
     plot_max_iter_vs_h_by_rate_model(data, outdir)
+    plot_kmax_vs_rate_at_h(data, outdir, h_sel=20)
     plot_speedup_vs_h_k10(data, outdir)
+    plot_median_normalized_costs(data, outdir)
     write_summary(data, outdir, kmax_500)
     write_table_data(data, outdir)
     print(f"Wrote thesis plots to: {outdir}")

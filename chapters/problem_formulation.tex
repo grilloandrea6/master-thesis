@@ -16,7 +16,7 @@ In this thesis we take the quadcopter as the primary application. We use the Cra
 The first step in the design is the definition of the quadcopter model and its linearization.  
 The structure of the model has a significant impact on the algorithm design, as the sparsity, bandedness, and other structural properties of the resulting matrices can be exploited in the solver to achieve efficient implementation. 
 
-The model used here is based on~\cite{jacksonPlanningAttitude2021}, and the same formulation is also employed in TinyMPC~\cite{nguyenTinyMPCModelPredictiveControl2024}.
+The model structure used here is based on~\cite{jacksonPlanningAttitude2021}, and the same formulation is also employed in TinyMPC~\cite{nguyenTinyMPCModelPredictiveControl2024}. Since both works target the Crazyflie 2.1 platform and this thesis uses the Crazyflie 2.1 Brushless, the model parameters are taken from~\cite{busettoNonlinearSystemIdentification2025}.
 
 The dynamics of the Crazyflie quadrotor are modeled as a 13-dimensional system with four control inputs corresponding to the individual rotor thrusts:
 \begin{equation} \begin{aligned}
@@ -184,7 +184,7 @@ This factorization enables the online ADMM iteration to solve the linear system 
 \section{The ADMM algorithm}
 This chapter presents the ADMM algorithm and explains how it is applied to the solution of linear MPC problems.
 
-The alternating direction method of multipliers (ADMM) solves problems of the form
+The alternating direction method of multipliers (ADMM) solves problems of the form~\cite{boydDistributedOptimizationStatistical2011}
 \begin{equation} \begin{aligned}
 \min_{x,z} \quad & f(x) + g(z) \\
 \text{subject to} \quad & Ax + Bz = c ,
@@ -240,7 +240,7 @@ Each iteration consists of:
 
 \subsection{Convergence}
 
-Under standard convexity assumptions, the ADMM iterates converge to a primal-dual solution:
+Under standard convexity assumptions, the ADMM iterates converge to a primal-dual solution~\cite{boydDistributedOptimizationStatistical2011}:
 \[
 x^k \to x^\star, \qquad
 z^k \to z^\star, \qquad
@@ -318,4 +318,3 @@ Finally, the dual variable $y$ is updated by a gradient ascent step on the dual:
     y^{k+1} = y^k + \rho (A x^{k+1} - z^{k+1}).
 \end{equation}
 This completes the standard ADMM iteration for the QP.
-

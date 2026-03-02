@@ -8,7 +8,7 @@ Linear quadratic programming (QP)-based model predictive control (MPC) is a well
 
 For instance, \textit{TinyMPC}~\cite{nguyenTinyMPCModelPredictiveControl2024} demonstrates MPC deployment on very light weight quadrotors. While functional, this approach fully saturates the CPU and memory, leaving little to no capacity for other tasks such as sensor processing, communication, or higher-level decision-making. This limitation becomes critical when the problem size or update rate increases, the microcontroller alone may not be sufficient to guarantee real-time performance.
 
-FPGA-based MPC implementations have also been explored in the literature \cite{gerksicFinitewordlengthFPGAImplementation2021, hartleyPredictiveControlUsing2014, jerezEmbeddedOnlineOptimization2014, jerezFPGAImplementationInterior2010, jerezFPGAImplementationSparse2011, jeongWhenFPGAsMeet2023, liuFPGAImplementationInterior2014, shuklaSoftwareHardwareCode2017, adhauImplementationAnalysisOffsetFree2019, ingoleFPGAbasedExplicitModel2015, jeongWhenFPGAsMeet2020, tondelComputationApproximationPiecewise2002, wuMPCSolverHardware2025}. However, most of these solutions either:
+FPGA-based MPC implementations have also been explored in the literature \cite{gerkšičFinitewordlengthFPGAImplementation2021, hartleyPredictiveControlUsing2014, jerezEmbeddedOnlineOptimization2014, jerezFPGAImplementationInterior2010, jerezFPGAImplementationSparse2011, jeongWhenFPGAsMeet2023, liuFPGAImplementationInterior2014, shuklaSoftwareHardwareCode2017, adhauImplementationAnalysisOffsetFree2019, ingoleFPGAbasedExplicitModel2015, jeongWhenFPGAsMeet2020, tondelComputationApproximationPiecewise2002, wuMPCSolverHardware2025}. However, most of these solutions either:
 \begin{itemize}
     \item rely on \textit{explicit MPC} \cite{adhauImplementationAnalysisOffsetFree2019, ingoleFPGAbasedExplicitModel2015, jeongWhenFPGAsMeet2020, tondelComputationApproximationPiecewise2002}, which pre-computes control laws offline and stores them in memory. While efficient for certain applications, explicit MPC is inflexible and scales poorly with dynamic constraints. 
     \item target high throughput for large problem scales \cite{jerezFPGAImplementationSparse2011, liuFPGAImplementationInterior2014}, by deploying on very large FPGA boards, that are not suitable for embedded and edge deployment.
@@ -550,10 +550,10 @@ The control loop is synchronized with the FPGA execution. Since FPGA computation
 By setting the SPI at 12MHz clock, the whole transaction (sending current state and retrieving the control commands) takes around $100\mu s$.
 
 \section{Experimental Evaluation}
-
+In this section we will evaluate the FPGA-based MPC controller. The baseline chosen for comparison is TinyMPC, which is the state-of-the-art embedded MPC solver for the Crazyflie platform. The FPGA implementation is evaluated in terms of latency, real-time feasibility and energy-delay product across a range of operating points defined by the prediction horizon \(H\) and the ADMM iteration budget \(k\).
 \subsection{Benchmark Methodology}
 
-The objective of the benchmark campaign is to compare solver latency and real-time feasibility for three implementations:
+The objective of the benchmark is to compare solver latency and real-time feasibility for three implementations:
 \begin{itemize}
     \item \textbf{TinyMPC on Crazyflie MCU} (firmware baseline),
     \item \textbf{FPGA floating-point} implementation,
@@ -568,7 +568,7 @@ k \in \{1,2,5,10,15,20,25,30\},
 where \(H\) is the prediction horizon and \(k\) is the ADMM iteration budget.
 
 \subsubsection{TinyMPC Benchmark Inside the Real Firmware Stack}
-TinyMPC timings are measured in Crazyflie firmware, in the same FreeRTOS environment where control normally runs. This means the solver executes concurrently with the rest of the flight stack (estimation, communication, safety supervision, logging, and other periodic tasks), rather than in an isolated bare-metal loop. For each \((H,k)\) point, the benchmark logs the solve time in (\mu s\). Each TinyMPC point is aggregated over 80 samples, to account for variability in execution timing.
+TinyMPC timings are measured in Crazyflie firmware, in the same FreeRTOS environment where control normally runs. This means the solver executes concurrently with the rest of the flight stack (estimation, communication, safety supervision, logging, and other periodic tasks), rather than in an isolated bare-metal loop. For each \((H,k)\) point, the benchmark logs the solve time in \(\mu s\). Each TinyMPC point is aggregated over 80 samples, to account for variability in execution timing.
 
 \subsubsection{Timing-Guard Handling During Benchmark Acquisition}
 To acquire complete timing curves also in overload regions (large \(H\), large \(k\)), some timing guards used in normal operation were temporarily disabled during benchmarking. Otherwise, those guards would stop the firmware exection before collecting representative over-budget measurements. This is important for interpreting the data: the reported curves are intended for performance characterization, not for a deploy-as-is safety configuration.
@@ -594,12 +594,19 @@ For FPGA runs, as the execution time is deterministic, only a single run is meas
 
 Figure~\ref{fig:compare_avg} provides a direct controlled comparison at \(k=10\): all implementations scale approximately linearly with horizon, but with clearly separated slopes. Figure~\ref{fig:speedup_k10} shows that this advantage is stable across horizons, i.e., FPGA acceleration is not limited to one specific operating point.
 
-Median normalized costs are:
+Median time per ADMM iteration per horizon step is:
 \begin{itemize}
     \item TinyMPC: \(52.335\,\mu s/(\text{iter}\cdot\text{step})\),
     \item FPGA floating-point: \(8.577\,\mu s/(\text{iter}\cdot\text{step})\),
     \item FPGA fixed-point: \(3.277\,\mu s/(\text{iter}\cdot\text{step})\).
 \end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\linewidth]{plots/thesis_results_plots/06_median_normalized_costs.png}
+    \caption{Median time per ADMM iteration per horizon step across solvers.}
+    \label{fig:median_norm_cost}
+\end{figure}
 
 Thus, relative to TinyMPC, the median speedup is \(6.10\times\) for FPGA floating-point and \(15.97\times\) for FPGA fixed-point. On the same FPGA platform, fixed-point is \(2.62\times\) faster than floating-point. This is the central quantitative result of the chapter: the hardware-software co-design translates directly into order-of-magnitude latency reduction with the fixed-point datapath.
 
@@ -654,12 +661,67 @@ In contrast, FPGA execution is cycle-deterministic: for a fixed configuration, c
 
 Figure~\ref{fig:maxiter_rates} makes the rate-accuracy trade-off explicit. TinyMPC can increase iterations at low rates, but its headroom collapses rapidly as the control rate increases. The FPGA implementations, especially fixed-point, retain high iteration budgets even in aggressive-rate regimes.
 
-A representative comparison at \(H=30\):
-\begin{itemize}
-    \item \(100\) Hz: TinyMPC \(k_{\max}=5\), FPGA float \(k_{\max}\approx 37\), FPGA fixed \(k_{\max}\approx 99\),
-    \item \(250\) Hz: TinyMPC \(k_{\max}=2\), FPGA float \(k_{\max}\approx 14\), FPGA fixed \(k_{\max}\approx 39\),
-    \item \(500\) Hz: TinyMPC \(k_{\max}=1\), FPGA float \(k_{\max}\approx 7\), FPGA fixed \(k_{\max}\approx 19\).
-\end{itemize}
+A complementary view, focused on feasible iterations at fixed horizon for specific control frequency, is shown in Figure~\ref{fig:kmax_rate_h20} at \(H=20\). As the loop frequency increases from 100 Hz to 500 Hz, TinyMPC drops from \(k_{\max}=5\) to \(k_{\max}=1\), while FPGA float decreases from about \(30\) to \(10\), and FPGA fixed from about \(30\) to \(25\), preserving a much larger optimization budget at all rates.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{plots/thesis_results_plots/05_kmax_vs_rate_h20.png}
+    \caption{Feasible iterations at fixed horizon for specific control frequency (\(H=20\)).}
+    \label{fig:kmax_rate_h20}
+\end{figure}
+
+\subsection{Post-Route Resource Utilization}
+
+To connect runtime results with hardware cost, we analyze post-route utilization and power on the same \((H,k)\) sweep. The main trend is clear: increasing horizon mostly stresses memory resources, while arithmetic resources remain comparatively stable. This is expected from the structure of the design, where longer horizons primarily increase the amount of stored problem data and intermediate state.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{plots/utilization_benchmarking/thesis_section_plots/01_resource_utilization_k10.png}
+    \caption{Post-route resource utilization at \(k=10\) for FPGA floating-point and FPGA fixed-point implementations.}
+    \label{fig:util_k10}
+\end{figure}
+
+At fixed \(k=10\) (Figure~\ref{fig:util_k10}), DSP utilization is almost flat across horizons (about \(32.9\%\) for float and \(30.8\%\) for fixed), and LUT usage is nearly constant until very large \(H\). In contrast, BRAM usage increases with horizon. The increase is not perfectly smooth: plateaus such as \(H=20\rightarrow30\) and \(H=40\rightarrow60\) appear because BRAM is allocated in discrete physical blocks (RAMB18/RAMB36), not continuously. In practice, this means the tool often reserves the same number of BRAM blocks for multiple adjacent horizons, with partially filled blocks; usage jumps only when the next packing threshold is crossed.
+
+Figure~\ref{fig:util_spill} reports the utilization envelope versus horizon, where each metric is the maximum over all swept \(k\) at fixed \(H\). This view makes the feasibility boundary explicit: BRAM reaches \(100\%\) in float at \(H=70,80\), and once memory pressure becomes too high, LUT/LUTRAM maxima rise sharply (up to about \(64\%\)/\(84\%\) for float and \(54\%\)/\(79\%\) for fixed). This is the key architectural transition at large \(H\): when BRAM is no longer sufficient, storage is remapped into distributed RAM (LUTRAM), which explains the LUT explosion. Note that max-over-\(k\) curves are envelope curves: maxima for BRAM, LUT, and LUTRAM may come from different \(k\) points.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{plots/utilization_benchmarking/thesis_section_plots/02_resource_spillover_h_maxk.png}
+    \caption{Resource utilization across horizon \(H\), where each curve reports the maximum over the swept \(k\) values.}
+    \label{fig:util_spill}
+\end{figure}
+
+\subsection{Energy and Energy-Delay Product}
+
+After establishing where the design hits hardware limits, we now analyze energetic efficiency. This is important because, for embedded control, lower latency alone is not sufficient: the controller must also run within a tight power budget. To keep the comparison consistent with the timing study, we evaluate energy at the same operating points and use \(k=10\) as the reference slice across horizons.
+
+For the FPGA implementations, energy is derived from post-route power analysis combined with measured solve time. For TinyMPC on the STM32F405, we use a datasheet-based estimate of active power: \(I_{DD}=87\,\mathrm{mA}\) (typical run mode at 168\,MHz, all peripherals enabled, \(V_{DD}=3.3\,\mathrm{V}\), \(T_A=25^\circ\mathrm{C}\)), which corresponds to \(P\approx 0.287\,\mathrm{W}\)~\cite{stmicroelectronicsSTM32F405407Datasheet}. This provides a consistent baseline to compare architectural options even without direct board-level current instrumentation.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{plots/utilization_benchmarking/thesis_section_plots/03_energy_vs_h_k10.png}
+    \caption{Energy per solve at \(k=10\): FPGA float, FPGA fixed, and TinyMPC estimate on STM32F405.}
+    \label{fig:energy_k10}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{plots/utilization_benchmarking/thesis_section_plots/04_edp_vs_h_k10.png}
+    \caption{Energy-delay product (EDP) at \(k=10\), shown on a log scale.}
+    \label{fig:edp_k10}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{plots/utilization_benchmarking/thesis_section_plots/05_improvement_factors_k10.png}
+    \caption{Per-horizon improvement factors (\(x\)) over TinyMPC at \(k=10\), for both energy and EDP.}
+    \label{fig:improvement_factors_k10}
+\end{figure}
+
+Figure~\ref{fig:energy_k10} shows that the fixed-point FPGA implementation consistently requires less energy per solve than the floating-point FPGA version, and both stay well below the TinyMPC estimate as horizon increases. Figure~\ref{fig:edp_k10} extends this view with EDP, emphasizing not only how much energy is consumed, but how quickly useful work is completed.
+
+The improvement-factor plot (Figure~\ref{fig:improvement_factors_k10}) summarizes this directly as speedup-like ratios in \(x\): fixed-point FPGA reaches about \(5.5\times\) to \(15.9\times\) lower energy and \(88\times\) to \(244\times\) lower EDP than TinyMPC, while floating-point FPGA still improves over TinyMPC by about \(2.7\times\) to \(5.4\times\) in energy and \(16.7\times\) to \(32.5\times\) in EDP. The overall message is that fixed-point co-design improves both dimensions at once: it reduces execution time and also reduces energy, with the EDP metric showing the largest aggregate benefit.
 
 \subsection{System-Level Discussion}
 
@@ -675,18 +737,11 @@ More importantly, the MCU baseline runs inside a multitasking FreeRTOS system wh
 
 From a controller-design perspective, this changes what is practically deployable. On MCU-only TinyMPC at 500 Hz, the optimization must remain shallow (often 1--2 iterations), which limits convergence margin. FPGA acceleration re-opens the design space by enabling significantly larger \(k\) at the same horizon and rate, while freeing MCU budget for estimator/radio/safety tasks.
 
-\subsection{Limitations and Next Measurements}
+\subsection{Limitations}
 
 Two limitations should be kept explicit:
 \begin{itemize}
     \item the current FPGA sweep across all \(k\) values is projected from measured \(k=10\) points (linear model), not fully re-measured point-by-point;
     \item TinyMPC benchmark runs required temporary relaxation of timing guards to collect overload-region data.
+    \item TinyMPC energy is estimated from datasheet current and measured runtime, not from direct board-level current instrumentation.
 \end{itemize}
-
-The next step is to complete this section with implementation reports from Vivado:
-\begin{itemize}
-    \item post-route resource utilization (LUT/FF/BRAM/DSP),
-    \item timing closure margins (WNS/TNS at target clock),
-    \item static and dynamic power split.
-\end{itemize}
-These additions will close the loop between algorithmic performance and hardware cost.

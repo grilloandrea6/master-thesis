@@ -1,8 +1,8 @@
 Thesis Results Summary
 
-TinyMPC (MCU) median normalized: 52.335000 us/(iter*step)
-FPGA float median normalized: 8.576522 us/(iter*step)
-FPGA fixed median normalized: 3.276815 us/(iter*step)
+TinyMPC (MCU) median time per ADMM iteration per horizon step: 52.335000 us/(iter*step)
+FPGA float median time per ADMM iteration per horizon step: 8.576522 us/(iter*step)
+FPGA fixed median time per ADMM iteration per horizon step: 3.276815 us/(iter*step)
 
 500 Hz max iterations by horizon:
   tinympc: {10: 2, 20: 1, 30: 1, 40: 0, 50: 0, 60: 0, 70: 0, 80: 0}
