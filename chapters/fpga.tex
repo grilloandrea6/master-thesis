@@ -550,7 +550,14 @@ The control loop is synchronized with the FPGA execution. Since FPGA computation
 By setting the SPI at 12MHz clock, the whole transaction (sending current state and retrieving the control commands) takes around $100\mu s$.
 
 \section{Experimental Evaluation}
-In this section we will evaluate the FPGA-based MPC controller. The baseline chosen for comparison is TinyMPC, which is the state-of-the-art embedded MPC solver for the Crazyflie platform. The FPGA implementation is evaluated in terms of latency, real-time feasibility and energy-delay product across a range of operating points defined by the prediction horizon \(H\) and the ADMM iteration budget \(k\).
+In this section we will evaluate the FPGA-based MPC controller.
+
+The baseline chosen for comparison is TinyMPC, which is the state-of-the-art embedded MPC solver for the Crazyflie platform. 
+
+First, we will evaluate the FPGA implementation in terms of latency, real-time feasibility and energy-delay product across a range of operating points defined by the prediction horizon \(H\) and the ADMM iteration budget \(k\).
+
+Then, we describe the experimental setup used for real-world evaluation of the FPGA-based controller during flight in a laboratory-controlled environment, and present the results of the experiments.
+
 \subsection{Benchmark Methodology}
 
 The objective of the benchmark is to compare solver latency and real-time feasibility for three implementations:
@@ -648,7 +655,7 @@ The key practical conclusion is that, at 500 Hz, TinyMPC on the MCU is constrain
 \end{itemize}
 This matches the observed operating regime: to maintain a 500 Hz loop on MCU, TinyMPC is effectively forced to run with 1--2 ADMM iterations in the low-horizon regime. Importantly, although \(H=30, k=1\) is feasible on average (measured \(1592\,\mu s\), max \(1729\,\mu s\) over 80 samples), TinyMPC runs under a preemptive FreeRTOS scheduler with concurrent estimator/radio/safety tasks, so timing is not perfectly deterministic. In practice, control deployment needs timing headroom, and \(H=30, k=1\) is too close to the limit to be considered robust at 500 Hz.
 
-In contrast, FPGA execution is cycle-deterministic: for a fixed configuration, computation latency is fixed. Even after including \(100\,\mu s\) communication overhead, FPGA acceleration enables much larger iteration budgets at the same loop rate (e.g., about \(k=19\) at \(H=30\) for fixed-point), allowing materially better optimization progress at each control update.
+In contrast, FPGA execution is cycle-deterministic: for a fixed configuration, computation latency is fixed. Even after including \(100\,\mu s\) communication overhead, FPGA acceleration enables much larger iteration budgets at the same loop rate (e.g., about \(k=19\) at \(H=30\) for fixed-point), allowing materially better optimization progress at each control update. In addition, moving the ADMM computation to FPGA recovers MCU time budget for the rest of the flight stack (state estimation, communication, safety checks, and logging), which is critical in real deployments.
 
 \subsection{Control-Rate Trade-Offs (100 / 250 / 500 Hz)}
 
@@ -661,7 +668,7 @@ In contrast, FPGA execution is cycle-deterministic: for a fixed configuration, c
 
 Figure~\ref{fig:maxiter_rates} makes the rate-accuracy trade-off explicit. TinyMPC can increase iterations at low rates, but its headroom collapses rapidly as the control rate increases. The FPGA implementations, especially fixed-point, retain high iteration budgets even in aggressive-rate regimes.
 
-A complementary view, focused on feasible iterations at fixed horizon for specific control frequency, is shown in Figure~\ref{fig:kmax_rate_h20} at \(H=20\). As the loop frequency increases from 100 Hz to 500 Hz, TinyMPC drops from \(k_{\max}=5\) to \(k_{\max}=1\), while FPGA float decreases from about \(30\) to \(10\), and FPGA fixed from about \(30\) to \(25\), preserving a much larger optimization budget at all rates.
+A complementary view, focused on feasible iterations at fixed horizon for specific control frequency, is shown in Figure~\ref{fig:kmax_rate_h20} at \(H=20\). As the loop frequency increases from 100 Hz to 500 Hz, TinyMPC drops from \(k_{\max}=5\) to \(k_{\max}=1\), while FPGA float decreases from about \(30\) to \(10\), and FPGA fixed from about \(30\) to \(25\), preserving a much larger optimization budget at all rates. From a controller-design perspective, this directly expands the practically deployable operating region at high rates.
 
 \begin{figure}[H]
     \centering
@@ -723,20 +730,6 @@ Figure~\ref{fig:energy_k10} shows that the fixed-point FPGA implementation consi
 
 The improvement-factor plot (Figure~\ref{fig:improvement_factors_k10}) summarizes this directly as speedup-like ratios in \(x\): fixed-point FPGA reaches about \(5.5\times\) to \(15.9\times\) lower energy and \(88\times\) to \(244\times\) lower EDP than TinyMPC, while floating-point FPGA still improves over TinyMPC by about \(2.7\times\) to \(5.4\times\) in energy and \(16.7\times\) to \(32.5\times\) in EDP. The overall message is that fixed-point co-design improves both dimensions at once: it reduces execution time and also reduces energy, with the EDP metric showing the largest aggregate benefit.
 
-\subsection{System-Level Discussion}
-
-The solver-level gain must be interpreted together with system integration overhead. As discussed in Section~\ref{sec:spi_comm}, the current SPI transaction (state upload + control download) is about \(100\,\mu s\) at 12 MHz, and this overhead is explicitly included in the FPGA feasibility estimates above. Even with this overhead, FPGA retains a large timing advantage.
-
-The present protocol performs a single transaction in a conservative request/response style. Since SPI is inherently full duplex, this interface can be improved so that part of the upload/download is overlapped, reducing effective communication overhead in future revisions.
-
-More importantly, the MCU baseline runs inside a multitasking FreeRTOS system where MPC is not the only real-time workload. In practice, CPU saturation by the solver reduces margin for estimator updates, radio handling, safety checks, and logging. Offloading the ADMM core to FPGA therefore provides two complementary benefits:
-\begin{itemize}
-    \item lower control-law latency for a fixed \(H,k\),
-    \item recovery of MCU compute budget for non-MPC tasks required for stable autonomous flight.
-\end{itemize}
-
-From a controller-design perspective, this changes what is practically deployable. On MCU-only TinyMPC at 500 Hz, the optimization must remain shallow (often 1--2 iterations), which limits convergence margin. FPGA acceleration re-opens the design space by enabling significantly larger \(k\) at the same horizon and rate, while freeing MCU budget for estimator/radio/safety tasks.
-
 \subsection{Limitations}
 
 Two limitations should be kept explicit:
@@ -744,4 +737,54 @@ Two limitations should be kept explicit:
     \item the current FPGA sweep across all \(k\) values is projected from measured \(k=10\) points (linear model), not fully re-measured point-by-point;
     \item TinyMPC benchmark runs required temporary relaxation of timing guards to collect overload-region data.
     \item TinyMPC energy is estimated from datasheet current and measured runtime, not from direct board-level current instrumentation.
+    \item the current SPI interface uses a conservative request/response transaction; future protocol revisions can exploit SPI full-duplex overlap to reduce communication overhead.
 \end{itemize}
+
+\subsection{Experimental Setup}
+
+All flight experiments are conducted in an indoor OptiTrack motion-capture environment with 8 cameras. The camera system sends measurements to a mocap server, which streams data to the Crazyflie at \(120\,\mathrm{Hz}\). The same stream also provides the reference setpoint used by the controller.
+
+All control computation is executed onboard the vehicle. Depending on the evaluated configuration, the optimization step is performed either by TinyMPC on the MCU or by the FPGA-based controller, while state estimation remains on the MCU in both cases.
+
+State estimation uses the existing Crazyflie firmware EKF. The EKF fuses mocap and IMU data, using mocap as absolute position reference and IMU measurements for attitude-related estimation.
+
+The mocap setup provides only position measurements, not orientation. This is because only one passive marker is mounted on the vehicle: multiple-marker configurations were tested, but markers were too small and too close to each other to be tracked reliably on this platform.
+
+This architecture keeps the optimization and control loop fully onboard: the offboard infrastructure provides reference and external position measurements, while state estimation and control-law computation remain on the vehicle. In particular, no optimization is executed on the mocap server or on an external workstation.
+
+To ensure a fair comparison between TinyMPC and the FPGA configuration, the surrounding firmware stack is kept unchanged across experiments (same estimator, same communication path, and same sensing pipeline). The only component that changes is where the MPC optimization step is executed: MCU-only (TinyMPC) versus FPGA-accelerated.
+
+Because orientation is not directly observed by mocap in this setup, attitude information is recovered through IMU fusion in the EKF. This is consistent with the practical constraints of the vehicle size and marker placement, and reflects a realistic onboard-estimation condition for nano-quadrotor experiments.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    >=Latex,
+    block/.style={draw, rounded corners, fill=gray!10, minimum width=3.0cm, minimum height=1.1cm, align=center},
+    drone/.style={draw, circle, fill=blue!8, minimum size=1.8cm, align=center, font=\small},
+    flow/.style={->, thick}
+]
+    % Processing chain
+    \node[block] (cam) at (0,3.2) {OptiTrack\\8 cameras};
+    \node[block] (srv) at (0,1.2) {Mocap server};
+    \node[block] (uplink) at (3.7,1.2) {120 Hz stream\\position + setpoint};
+
+    % Single platform
+    \node[drone] (drone) at (9.4,1.2) {Crazyflie};
+
+    % Data flow
+    \draw[flow] (cam) -- (srv);
+    \draw[flow] (srv) -- (uplink);
+    \draw[flow] (uplink) -- (drone);
+
+    % Onboard computation annotation
+    \node[block, minimum width=5.3cm, minimum height=1.2cm] (onboard) at (9.4,-1.4)
+        {Onboard computation\\EKF on MCU + MPC (TinyMPC on MCU or FPGA controller)};
+    \draw[flow] (drone.south west) .. controls +(-0.5,-0.9) and +(-0.5,0.9) .. (onboard.north west);
+
+    \draw[flow] (onboard.north east) .. controls +(0.5,0.9) and +(0.5,-0.9) .. (drone.south east);
+
+\end{tikzpicture}
+\caption{Experimental setup and data flow. OptiTrack measurements are processed by the mocap server and streamed at 120 Hz with the setpoint. Control and estimation run onboard the Crazyflie.}
+\label{fig:exp_setup_flow}
+\end{figure}
