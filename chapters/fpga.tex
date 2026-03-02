@@ -8,7 +8,7 @@ Linear quadratic programming (QP)-based model predictive control (MPC) is a well
 
 For instance, \textit{TinyMPC}~\cite{nguyenTinyMPCModelPredictiveControl2024} demonstrates MPC deployment on very light weight quadrotors. While functional, this approach fully saturates the CPU and memory, leaving little to no capacity for other tasks such as sensor processing, communication, or higher-level decision-making. This limitation becomes critical when the problem size or update rate increases, the microcontroller alone may not be sufficient to guarantee real-time performance.
 
-FPGA-based MPC implementations have also been explored in the literature \cite{gerkšičFinitewordlengthFPGAImplementation2021, hartleyPredictiveControlUsing2014, jerezEmbeddedOnlineOptimization2014, jerezFPGAImplementationInterior2010, jerezFPGAImplementationSparse2011, jeongWhenFPGAsMeet2023, liuFPGAImplementationInterior2014, shuklaSoftwareHardwareCode2017, adhauImplementationAnalysisOffsetFree2019, ingoleFPGAbasedExplicitModel2015, jeongWhenFPGAsMeet2020, tondelComputationApproximationPiecewise2002, wuMPCSolverHardware2025}. However, most of these solutions either:
+FPGA-based MPC implementations have also been explored in the literature \cite{gerksicFinitewordlengthFPGAImplementation2021, hartleyPredictiveControlUsing2014, jerezEmbeddedOnlineOptimization2014, jerezFPGAImplementationInterior2010, jerezFPGAImplementationSparse2011, jeongWhenFPGAsMeet2023, liuFPGAImplementationInterior2014, shuklaSoftwareHardwareCode2017, adhauImplementationAnalysisOffsetFree2019, ingoleFPGAbasedExplicitModel2015, jeongWhenFPGAsMeet2020, tondelComputationApproximationPiecewise2002, wuMPCSolverHardware2025}. However, most of these solutions either:
 \begin{itemize}
     \item rely on \textit{explicit MPC} \cite{adhauImplementationAnalysisOffsetFree2019, ingoleFPGAbasedExplicitModel2015, jeongWhenFPGAsMeet2020, tondelComputationApproximationPiecewise2002}, which pre-computes control laws offline and stores them in memory. While efficient for certain applications, explicit MPC is inflexible and scales poorly with dynamic constraints. 
     \item target high throughput for large problem scales \cite{jerezFPGAImplementationSparse2011, liuFPGAImplementationInterior2014}, by deploying on very large FPGA boards, that are not suitable for embedded and edge deployment.
@@ -549,13 +549,144 @@ The control loop is synchronized with the FPGA execution. Since FPGA computation
 
 By setting the SPI at 12MHz clock, the whole transaction (sending current state and retrieving the control commands) takes around $100\mu s$.
 
-\section{ToDo - Deployment metrics, experiments, evaluations, performance and results}
-\textbf{ToDo work in progress}
+\section{Experimental Evaluation}
 
+\subsection{Benchmark Methodology}
+
+The objective of the benchmark campaign is to compare solver latency and real-time feasibility for three implementations:
 \begin{itemize}
-    \item resource utilization on fpga
-    \item timing of each iteration
-    \item power consumption dynamic vs static power
+    \item \textbf{TinyMPC on Crazyflie MCU} (firmware baseline),
+    \item \textbf{FPGA floating-point} implementation,
+    \item \textbf{FPGA fixed-point} implementation.
 \end{itemize}
 
+All results use the same sweep:
+\[
+H \in \{10,20,30,40,50,60,70,80\}, \quad
+k \in \{1,2,5,10,15,20,25,30\},
+\]
+where \(H\) is the prediction horizon and \(k\) is the ADMM iteration budget.
 
+\subsubsection{TinyMPC Benchmark Inside the Real Firmware Stack}
+TinyMPC timings are measured in Crazyflie firmware, in the same FreeRTOS environment where control normally runs. This means the solver executes concurrently with the rest of the flight stack (estimation, communication, safety supervision, logging, and other periodic tasks), rather than in an isolated bare-metal loop. For each \((H,k)\) point, the benchmark logs the solve time in (\mu s\). Each TinyMPC point is aggregated over 80 samples, to account for variability in execution timing.
+
+\subsubsection{Timing-Guard Handling During Benchmark Acquisition}
+To acquire complete timing curves also in overload regions (large \(H\), large \(k\)), some timing guards used in normal operation were temporarily disabled during benchmarking. Otherwise, those guards would stop the firmware exection before collecting representative over-budget measurements. This is important for interpreting the data: the reported curves are intended for performance characterization, not for a deploy-as-is safety configuration.
+
+\subsubsection{FPGA Benchmark Data and Projection}
+For FPGA runs, as the execution time is deterministic, only a single run is measured by means of a hardware counter on the FPGA. The data has been measured for \(k=10\). Additional points in \(k\) are generated with linear projection (\(T \propto k\)) from measured cycle counts. This is because there is no overhead and the execution time is fixed per iteration. The \(k=10\) rows are measured, while the rest of the iteration sweep is extrapolated.
+
+\subsection{Latency Scaling Across Solvers}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{plots/thesis_results_plots/01_runtime_vs_h_k10.png}
+    \caption{Average solve time versus horizon at fixed ADMM iterations (\(k=10\)).}
+    \label{fig:compare_avg}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{plots/thesis_results_plots/04_speedup_vs_h_k10.png}
+    \caption{Speedup versus horizon at fixed ADMM iterations (\(k=10\)).}
+    \label{fig:speedup_k10}
+\end{figure}
+
+Figure~\ref{fig:compare_avg} provides a direct controlled comparison at \(k=10\): all implementations scale approximately linearly with horizon, but with clearly separated slopes. Figure~\ref{fig:speedup_k10} shows that this advantage is stable across horizons, i.e., FPGA acceleration is not limited to one specific operating point.
+
+Median normalized costs are:
+\begin{itemize}
+    \item TinyMPC: \(52.335\,\mu s/(\text{iter}\cdot\text{step})\),
+    \item FPGA floating-point: \(8.577\,\mu s/(\text{iter}\cdot\text{step})\),
+    \item FPGA fixed-point: \(3.277\,\mu s/(\text{iter}\cdot\text{step})\).
+\end{itemize}
+
+Thus, relative to TinyMPC, the median speedup is \(6.10\times\) for FPGA floating-point and \(15.97\times\) for FPGA fixed-point. On the same FPGA platform, fixed-point is \(2.62\times\) faster than floating-point. This is the central quantitative result of the chapter: the hardware-software co-design translates directly into order-of-magnitude latency reduction with the fixed-point datapath.
+
+\subsection{Real-Time Feasibility at 500 Hz}
+
+For a \(500\,\text{Hz}\) control loop, the period is \(2000\,\mu s\).  
+For TinyMPC, feasibility is reported from measured sweep points.  
+For FPGA, feasibility is estimated with an uncapped model \(k_{\max}=\left\lfloor T_\text{budget}/T_\text{iter}\right\rfloor\), where \(T_\text{iter}\) is extracted from measured \(k=10\) data. In all FPGA numbers below, we explicitly subtract \(100\,\mu s\) communication overhead from the \(2000\,\mu s\) control period, i.e., FPGA compute budget is \(1900\,\mu s\).
+
+Table~\ref{tab:feasible_iters_2ms} reports the resulting maximum feasible ADMM iterations.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}ccccccccc@{}}
+\hline
+\textbf{Source} & \(\mathbf{H=10}\) & \(\mathbf{H=20}\) & \(\mathbf{H=30}\) & \(\mathbf{H=40}\) & \(\mathbf{H=50}\) & \(\mathbf{H=60}\) & \(\mathbf{H=70}\) & \(\mathbf{H=80}\) \\
+\hline
+TinyMPC (MCU) & 2 & 1 & 1 & 0 & 0 & 0 & 0 & 0\\
+FPGA floating-point & 20 & 10 & 7 & 5 & 4 & 3 & 3 & 2 \\
+FPGA fixed-point & 53 & 28 & 19 & 14 & 11 & 9 & 8 & 7 \\
+\hline
+\end{tabular}
+\caption{Maximum feasible ADMM iterations within a 500 Hz loop period. FPGA entries include \(100\,\mu s\) SPI overhead (compute budget \(1900\,\mu s\)).}
+\label{tab:feasible_iters_2ms}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{plots/thesis_results_plots/02_500hz_headroom_model.png}
+    \caption{500 Hz feasibility: maximum ADMM iterations versus horizon (TinyMPC measured, FPGA model-based, \(100\,\mu s\) SPI overhead included).}
+    \label{fig:500hz_bar}
+\end{figure}
+
+The key practical conclusion is that, at 500 Hz, TinyMPC on the MCU is constrained to very few iterations:
+\begin{itemize}
+    \item at \(H=10\), at most \(k=2\),
+    \item at \(H=20\) and \(H=30\), at most \(k=1\),
+    \item for \(H\ge 40\), no tested \(k\) fits the 2 ms budget.
+\end{itemize}
+This matches the observed operating regime: to maintain a 500 Hz loop on MCU, TinyMPC is effectively forced to run with 1--2 ADMM iterations in the low-horizon regime. Importantly, although \(H=30, k=1\) is feasible on average (measured \(1592\,\mu s\), max \(1729\,\mu s\) over 80 samples), TinyMPC runs under a preemptive FreeRTOS scheduler with concurrent estimator/radio/safety tasks, so timing is not perfectly deterministic. In practice, control deployment needs timing headroom, and \(H=30, k=1\) is too close to the limit to be considered robust at 500 Hz.
+
+In contrast, FPGA execution is cycle-deterministic: for a fixed configuration, computation latency is fixed. Even after including \(100\,\mu s\) communication overhead, FPGA acceleration enables much larger iteration budgets at the same loop rate (e.g., about \(k=19\) at \(H=30\) for fixed-point), allowing materially better optimization progress at each control update.
+
+\subsection{Control-Rate Trade-Offs (100 / 250 / 500 Hz)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{plots/thesis_results_plots/03_max_iter_vs_h_by_rate_model.png}
+    \caption{Maximum feasible ADMM iterations versus horizon for 100 Hz, 250 Hz, and 500 Hz (TinyMPC measured, FPGA model-based and uncapped, with \(100\,\mu s\) SPI overhead on FPGA).}
+    \label{fig:maxiter_rates}
+\end{figure}
+
+Figure~\ref{fig:maxiter_rates} makes the rate-accuracy trade-off explicit. TinyMPC can increase iterations at low rates, but its headroom collapses rapidly as the control rate increases. The FPGA implementations, especially fixed-point, retain high iteration budgets even in aggressive-rate regimes.
+
+A representative comparison at \(H=30\):
+\begin{itemize}
+    \item \(100\) Hz: TinyMPC \(k_{\max}=5\), FPGA float \(k_{\max}\approx 37\), FPGA fixed \(k_{\max}\approx 99\),
+    \item \(250\) Hz: TinyMPC \(k_{\max}=2\), FPGA float \(k_{\max}\approx 14\), FPGA fixed \(k_{\max}\approx 39\),
+    \item \(500\) Hz: TinyMPC \(k_{\max}=1\), FPGA float \(k_{\max}\approx 7\), FPGA fixed \(k_{\max}\approx 19\).
+\end{itemize}
+
+\subsection{System-Level Discussion}
+
+The solver-level gain must be interpreted together with system integration overhead. As discussed in Section~\ref{sec:spi_comm}, the current SPI transaction (state upload + control download) is about \(100\,\mu s\) at 12 MHz, and this overhead is explicitly included in the FPGA feasibility estimates above. Even with this overhead, FPGA retains a large timing advantage.
+
+The present protocol performs a single transaction in a conservative request/response style. Since SPI is inherently full duplex, this interface can be improved so that part of the upload/download is overlapped, reducing effective communication overhead in future revisions.
+
+More importantly, the MCU baseline runs inside a multitasking FreeRTOS system where MPC is not the only real-time workload. In practice, CPU saturation by the solver reduces margin for estimator updates, radio handling, safety checks, and logging. Offloading the ADMM core to FPGA therefore provides two complementary benefits:
+\begin{itemize}
+    \item lower control-law latency for a fixed \(H,k\),
+    \item recovery of MCU compute budget for non-MPC tasks required for stable autonomous flight.
+\end{itemize}
+
+From a controller-design perspective, this changes what is practically deployable. On MCU-only TinyMPC at 500 Hz, the optimization must remain shallow (often 1--2 iterations), which limits convergence margin. FPGA acceleration re-opens the design space by enabling significantly larger \(k\) at the same horizon and rate, while freeing MCU budget for estimator/radio/safety tasks.
+
+\subsection{Limitations and Next Measurements}
+
+Two limitations should be kept explicit:
+\begin{itemize}
+    \item the current FPGA sweep across all \(k\) values is projected from measured \(k=10\) points (linear model), not fully re-measured point-by-point;
+    \item TinyMPC benchmark runs required temporary relaxation of timing guards to collect overload-region data.
+\end{itemize}
+
+The next step is to complete this section with implementation reports from Vivado:
+\begin{itemize}
+    \item post-route resource utilization (LUT/FF/BRAM/DSP),
+    \item timing closure margins (WNS/TNS at target clock),
+    \item static and dynamic power split.
+\end{itemize}
+These additions will close the loop between algorithmic performance and hardware cost.
