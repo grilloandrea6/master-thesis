@@ -730,15 +730,15 @@ Figure~\ref{fig:energy_k10} shows that the fixed-point FPGA implementation consi
 
 The improvement-factor plot (Figure~\ref{fig:improvement_factors_k10}) summarizes this directly as speedup-like ratios in \(x\): fixed-point FPGA reaches about \(5.5\times\) to \(15.9\times\) lower energy and \(88\times\) to \(244\times\) lower EDP than TinyMPC, while floating-point FPGA still improves over TinyMPC by about \(2.7\times\) to \(5.4\times\) in energy and \(16.7\times\) to \(32.5\times\) in EDP. The overall message is that fixed-point co-design improves both dimensions at once: it reduces execution time and also reduces energy, with the EDP metric showing the largest aggregate benefit.
 
-\subsection{Limitations}
+% \subsection{Limitations}
 
-Two limitations should be kept explicit:
-\begin{itemize}
-    \item the current FPGA sweep across all \(k\) values is projected from measured \(k=10\) points (linear model), not fully re-measured point-by-point;
-    \item TinyMPC benchmark runs required temporary relaxation of timing guards to collect overload-region data.
-    \item TinyMPC energy is estimated from datasheet current and measured runtime, not from direct board-level current instrumentation.
-    \item the current SPI interface uses a conservative request/response transaction; future protocol revisions can exploit SPI full-duplex overlap to reduce communication overhead.
-\end{itemize}
+% A few limitations should be kept explicit:
+% \begin{itemize}
+
+%     \item TinyMPC benchmark runs required temporary relaxation of timing guards to collect overload-region data.
+%     \item TinyMPC energy is estimated from datasheet current and measured runtime, not from direct board-level current instrumentation.
+%     \item the current SPI interface uses a conservative request/response transaction; future protocol revisions can exploit SPI full-duplex overlap to reduce communication overhead.
+% \end{itemize}
 
 \subsection{Experimental Setup}
 
@@ -788,3 +788,7 @@ Because orientation is not directly observed by mocap in this setup, attitude in
 \caption{Experimental setup and data flow. OptiTrack measurements are processed by the mocap server and streamed at 120 Hz with the setpoint. Control and estimation run onboard the Crazyflie.}
 \label{fig:exp_setup_flow}
 \end{figure}
+
+
+
+\section{ToDo experiments, trajectories and so on}
