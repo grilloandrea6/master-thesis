@@ -134,8 +134,11 @@ def plot_500hz_headroom_model(data: Dict[str, List[Point]], outdir: Path) -> Dic
     flt_m = fpga_model_kmax_by_h(per_iter_from_k10(data["fpga_float"]), max(0.0, budget_us - comm_overhead_us))
     fix_m = fpga_model_kmax_by_h(per_iter_from_k10(data["fpga_fixed"]), max(0.0, budget_us - comm_overhead_us))
 
+    tiny_vals = [tiny_m.get(H, 0) for H in horizons]
+    tiny_plot = [np.nan if v == 0 else v for v in tiny_vals]
+
     fig, ax = plt.subplots(figsize=(8.8, 5.2))
-    ax.plot(horizons, [tiny_m.get(H, 0) for H in horizons], marker="o", linewidth=2.2, color=SRC_COLOR["tinympc"], label="TinyMPC measured")
+    ax.plot(horizons, tiny_plot, marker="o", linewidth=2.2, color=SRC_COLOR["tinympc"], label="TinyMPC measured")
     ax.plot(horizons, [flt_m.get(H, 0) for H in horizons], marker="o", linewidth=2.2, color=SRC_COLOR["fpga_float"], label="FPGA float model")
     ax.plot(horizons, [fix_m.get(H, 0) for H in horizons], marker="o", linewidth=2.2, color=SRC_COLOR["fpga_fixed"], label="FPGA fixed model")
     ax.set_title("500 Hz feasibility with 100 us SPI overhead")
@@ -161,7 +164,9 @@ def plot_max_iter_vs_h_by_rate_model(data: Dict[str, List[Point]], outdir: Path)
         fix_m = fpga_model_kmax_by_h(per_iter_from_k10(data["fpga_fixed"]), max(0.0, b - comm_overhead_us))
 
         ax = axes[i]
-        ax.plot(horizons, [tiny_m.get(H, 0) for H in horizons], marker="o", linewidth=2.0, color=SRC_COLOR["tinympc"], label="TinyMPC measured")
+        tiny_vals = [tiny_m.get(H, 0) for H in horizons]
+        tiny_plot = [np.nan if v == 0 else v for v in tiny_vals]
+        ax.plot(horizons, tiny_plot, marker="o", linewidth=2.0, color=SRC_COLOR["tinympc"], label="TinyMPC measured")
         ax.plot(horizons, [flt_m.get(H, 0) for H in horizons], marker="o", linewidth=2.0, color=SRC_COLOR["fpga_float"], label="FPGA float model")
         ax.plot(horizons, [fix_m.get(H, 0) for H in horizons], marker="o", linewidth=2.0, color=SRC_COLOR["fpga_fixed"], label="FPGA fixed model")
         ax.set_title(
