@@ -153,7 +153,7 @@ def plot_max_iter_vs_h_by_rate_model(data: Dict[str, List[Point]], outdir: Path)
     budgets = {r: 1e6 / r for r in rates_hz}
     comm_overhead_us = 100.0
 
-    fig, axes = plt.subplots(1, len(rates_hz), figsize=(16.2, 4.9), sharey=True)
+    fig, axes = plt.subplots(1, len(rates_hz), figsize=(16.2, 5.3), sharey=True)
     for i, r in enumerate(rates_hz):
         b = budgets[r]
         tiny_m = tiny_measured_kmax_by_h(data["tinympc"], b)
@@ -164,14 +164,26 @@ def plot_max_iter_vs_h_by_rate_model(data: Dict[str, List[Point]], outdir: Path)
         ax.plot(horizons, [tiny_m.get(H, 0) for H in horizons], marker="o", linewidth=2.0, color=SRC_COLOR["tinympc"], label="TinyMPC measured")
         ax.plot(horizons, [flt_m.get(H, 0) for H in horizons], marker="o", linewidth=2.0, color=SRC_COLOR["fpga_float"], label="FPGA float model")
         ax.plot(horizons, [fix_m.get(H, 0) for H in horizons], marker="o", linewidth=2.0, color=SRC_COLOR["fpga_fixed"], label="FPGA fixed model")
-        ax.set_title(f"{r} Hz (budget {b:.0f} us, FPGA compute {b-comm_overhead_us:.0f} us)")
+        ax.set_title(
+            f"{r} Hz (budget {b:.0f} us)\nFPGA compute {b-comm_overhead_us:.0f} us",
+            fontsize=10,
+        )
         ax.set_xlabel("Horizon H")
         ax.grid(True, alpha=0.3)
 
     axes[0].set_ylabel("Max feasible ADMM iterations")
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=3, frameon=False)
-    save(fig, outdir, "03_max_iter_vs_h_by_rate_model.png")
+    fig.legend(
+        handles,
+        labels,
+        loc="upper center",
+        ncol=3,
+        frameon=False,
+        bbox_to_anchor=(0.5, 0.97),
+    )
+    fig.subplots_adjust(top=0.84, wspace=0.04)
+    fig.savefig(outdir / "03_max_iter_vs_h_by_rate_model.png", dpi=180)
+    plt.close(fig)
 
 
 def plot_kmax_vs_rate_at_h(data: Dict[str, List[Point]], outdir: Path, h_sel: int = 20) -> None:
