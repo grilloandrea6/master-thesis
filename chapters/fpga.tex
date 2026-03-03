@@ -6,7 +6,7 @@ In this chapter, we describe the complete hardware–software co-design process 
 
 Linear quadratic programming (QP)-based model predictive control (MPC) is a well-established control approach, and numerous solvers exist for different platforms, ranging from small-footprint embedded devices to large-scale GPU systems~\cite{nguyenTinyMPCModelPredictiveControl2024, schubigerGPUAccelerationADMM2020}. Despite the maturity of these solvers, deploying MPC on very small edge devices remains challenging due to constraints on both computational resources and memory.
 
-For instance, \textit{TinyMPC}~\cite{nguyenTinyMPCModelPredictiveControl2024} demonstrates MPC deployment on very light weight quadrotors. While functional, this approach fully saturates the CPU and memory, leaving little to no capacity for other tasks such as sensor processing, communication, or higher-level decision-making. This limitation becomes critical when the problem size or update rate increases, the microcontroller alone may not be sufficient to guarantee real-time performance.
+For instance, \textit{TinyMPC}~\cite{nguyenTinyMPCModelPredictiveControl2024} demonstrates MPC deployment on very lightweight quadrotors. While functional, this approach fully saturates the CPU and memory, leaving little to no capacity for other tasks such as sensor processing, communication, or higher-level decision-making. This limitation becomes critical when the problem size or update rate increases: the microcontroller alone may not be sufficient to guarantee real-time performance.
 
 FPGA-based MPC implementations have also been explored in the literature \cite{gerkšičFinitewordlengthFPGAImplementation2021, hartleyPredictiveControlUsing2014, jerezEmbeddedOnlineOptimization2014, jerezFPGAImplementationInterior2010, jerezFPGAImplementationSparse2011, jeongWhenFPGAsMeet2023, liuFPGAImplementationInterior2014, shuklaSoftwareHardwareCode2017, adhauImplementationAnalysisOffsetFree2019, ingoleFPGAbasedExplicitModel2015, jeongWhenFPGAsMeet2020, tondelComputationApproximationPiecewise2002, wuMPCSolverHardware2025}. However, most of these solutions either:
 \begin{itemize}
@@ -470,7 +470,7 @@ The FPGA requires an external clock source to drive its internal logic. A low-ji
 
 \subsection{Programming Interface}
 
-The FPGA is programmed via a JTAG interface, which is exposed through a standard connector on the PCB. This allows the use of a Xilinx-compatible programmer (such as the Digilent JTAG-HS3) for bitstream loading and debugging. The JTAG interface also supports the flashing the SPI flash..
+The FPGA is programmed via a JTAG interface, which is exposed through a standard connector on the PCB. This allows the use of a Xilinx-compatible programmer (such as the Digilent JTAG-HS3) for bitstream loading and debugging. The JTAG interface also supports flashing the SPI flash.
 
 \subsection{SPI Flash}
 
@@ -549,16 +549,17 @@ The control loop is synchronized with the FPGA execution. Since FPGA computation
 
 By setting the SPI at 12MHz clock, the whole transaction (sending current state and retrieving the control commands) takes around $100\mu s$.
 
-\section{Experimental Evaluation}
+\section{Pre-deployment Performance Evaluation}
 In this section we will evaluate the FPGA-based MPC controller.
 
 The baseline chosen for comparison is TinyMPC, which is the state-of-the-art embedded MPC solver for the Crazyflie platform. 
 
-First, we will evaluate the FPGA implementation in terms of latency, real-time feasibility and energy-delay product across a range of operating points defined by the prediction horizon \(H\) and the ADMM iteration budget \(k\).
+First, we evaluate the FPGA implementation in terms of latency, real-time feasibility and energy-delay product across a range of operating points defined by the prediction horizon \(H\) and the ADMM iteration budget \(k\).
 
-Then, we describe the experimental setup used for real-world evaluation of the FPGA-based controller during flight in a laboratory-controlled environment, and present the results of the experiments.
+Then, we describe the real-world experimental setup used for onboard deployment and explicitly delimit which closed-loop quantitative outcomes are included in this manuscript.
 
-\subsection{Benchmark Methodology}
+\subsection{Latency and Timing Analysis}
+\subsubsection{Benchmark Methodology}
 
 The objective of the benchmark is to compare solver latency and real-time feasibility for three implementations:
 \begin{itemize}
@@ -578,12 +579,12 @@ where \(H\) is the prediction horizon and \(k\) is the ADMM iteration budget.
 TinyMPC timings are measured in Crazyflie firmware, in the same FreeRTOS environment where control normally runs. This means the solver executes concurrently with the rest of the flight stack (estimation, communication, safety supervision, logging, and other periodic tasks), rather than in an isolated bare-metal loop. For each \((H,k)\) point, the benchmark logs the solve time in \(\mu s\). Each TinyMPC point is aggregated over 80 samples, to account for variability in execution timing.
 
 \subsubsection{Timing-Guard Handling During Benchmark Acquisition}
-To acquire complete timing curves also in overload regions (large \(H\), large \(k\)), some timing guards used in normal operation were temporarily disabled during benchmarking. Otherwise, those guards would stop the firmware exection before collecting representative over-budget measurements. This is important for interpreting the data: the reported curves are intended for performance characterization, not for a deploy-as-is safety configuration.
+To acquire complete timing curves also in overload regions (large \(H\), large \(k\)), some timing guards used in normal operation were temporarily disabled during benchmarking. Otherwise, those guards would stop the firmware execution before collecting representative over-budget measurements. This is important for interpreting the data: the reported curves are intended for performance characterization, not for a deploy-as-is safety configuration.
 
 \subsubsection{FPGA Benchmark Data and Projection}
 For FPGA runs, as the execution time is deterministic, only a single run is measured by means of a hardware counter on the FPGA. The data has been measured for \(k=10\). Additional points in \(k\) are generated with linear projection (\(T \propto k\)) from measured cycle counts. This is because there is no overhead and the execution time is fixed per iteration. The \(k=10\) rows are measured, while the rest of the iteration sweep is extrapolated.
 
-\subsection{Latency Scaling Across Solvers}
+\subsubsection{Latency Scaling Across Solvers}
 
 \begin{figure}[H]
     \centering
@@ -617,7 +618,7 @@ Median time per ADMM iteration per horizon step is:
 
 Thus, relative to TinyMPC, the median speedup is \(6.10\times\) for FPGA floating-point and \(15.97\times\) for FPGA fixed-point. On the same FPGA platform, fixed-point is \(2.62\times\) faster than floating-point. This is the central quantitative result of the chapter: the hardware-software co-design translates directly into order-of-magnitude latency reduction with the fixed-point datapath.
 
-\subsection{Real-Time Feasibility at 500 Hz}
+\subsubsection{Real-Time Feasibility at 500 Hz}
 
 For a \(500\,\text{Hz}\) control loop, the period is \(2000\,\mu s\).  
 For TinyMPC, feasibility is reported from measured sweep points.  
@@ -657,7 +658,7 @@ This matches the observed operating regime: to maintain a 500 Hz loop on MCU, Ti
 
 In contrast, FPGA execution is cycle-deterministic: for a fixed configuration, computation latency is fixed. Even after including \(100\,\mu s\) communication overhead, FPGA acceleration enables much larger iteration budgets at the same loop rate (e.g., about \(k=19\) at \(H=30\) for fixed-point), allowing materially better optimization progress at each control update. In addition, moving the ADMM computation to FPGA recovers MCU time budget for the rest of the flight stack (state estimation, communication, safety checks, and logging), which is critical in real deployments.
 
-\subsection{Control-Rate Trade-Offs (100 / 250 / 500 Hz)}
+\subsubsection{Control-Rate Trade-Offs (100 / 250 / 500 Hz)}
 
 \begin{figure}[H]
     \centering
@@ -677,7 +678,7 @@ A complementary view, focused on feasible iterations at fixed horizon for specif
     \label{fig:kmax_rate_h20}
 \end{figure}
 
-\subsection{Post-Route Resource Utilization}
+\subsection{Resource Utilization Analysis}
 
 To connect runtime results with hardware cost, we analyze post-route utilization and power on the same \((H,k)\) sweep. The main trend is clear: increasing horizon mostly stresses memory resources, while arithmetic resources remain comparatively stable. This is expected from the structure of the design, where longer horizons primarily increase the amount of stored problem data and intermediate state.
 
@@ -699,7 +700,7 @@ Figure~\ref{fig:util_spill} reports the utilization envelope versus horizon, whe
     \label{fig:util_spill}
 \end{figure}
 
-\subsection{Energy and Energy-Delay Product}
+\subsection{Energy Consumption and Energy-Delay Product}
 
 After establishing where the design hits hardware limits, we now analyze energetic efficiency. This is important because, for embedded control, lower latency alone is not sufficient: the controller must also run within a tight power budget. To keep the comparison consistent with the timing study, we evaluate energy at the same operating points and use \(k=10\) as the reference slice across horizons.
 
@@ -730,16 +731,7 @@ Figure~\ref{fig:energy_k10} shows that the fixed-point FPGA implementation consi
 
 The improvement-factor plot (Figure~\ref{fig:improvement_factors_k10}) summarizes this directly as speedup-like ratios in \(x\): fixed-point FPGA reaches about \(5.5\times\) to \(15.9\times\) lower energy and \(88\times\) to \(244\times\) lower EDP than TinyMPC, while floating-point FPGA still improves over TinyMPC by about \(2.7\times\) to \(5.4\times\) in energy and \(16.7\times\) to \(32.5\times\) in EDP. The overall message is that fixed-point co-design improves both dimensions at once: it reduces execution time and also reduces energy, with the EDP metric showing the largest aggregate benefit.
 
-\subsection{Limitations}
-
-Two limitations should be kept explicit:
-\begin{itemize}
-    \item the current FPGA sweep across all \(k\) values is projected from measured \(k=10\) points (linear model), not fully re-measured point-by-point;
-    \item TinyMPC benchmark runs required temporary relaxation of timing guards to collect overload-region data.
-    \item TinyMPC energy is estimated from datasheet current and measured runtime, not from direct board-level current instrumentation.
-    \item the current SPI interface uses a conservative request/response transaction; future protocol revisions can exploit SPI full-duplex overlap to reduce communication overhead.
-\end{itemize}
-
+\section{Embedded Deployment and Experimental Validation}
 \subsection{Experimental Setup}
 
 All flight experiments are conducted in an indoor OptiTrack motion-capture environment with 8 cameras. The camera system sends measurements to a mocap server, which streams data to the Crazyflie at \(120\,\mathrm{Hz}\). The same stream also provides the reference setpoint used by the controller.
@@ -779,7 +771,7 @@ Because orientation is not directly observed by mocap in this setup, attitude in
 
     % Onboard computation annotation
     \node[block, minimum width=5.3cm, minimum height=1.2cm] (onboard) at (9.4,-1.4)
-        {Onboard computation\\EKF on MCU + MPC (TinyMPC on MCU or FPGA controller)};
+        {Onboard computation\\EKF on MCU + MPC on MCU/FPGA};
     \draw[flow] (drone.south west) .. controls +(-0.5,-0.9) and +(-0.5,0.9) .. (onboard.north west);
 
     \draw[flow] (onboard.north east) .. controls +(0.5,0.9) and +(0.5,-0.9) .. (drone.south east);
@@ -788,3 +780,7 @@ Because orientation is not directly observed by mocap in this setup, attitude in
 \caption{Experimental setup and data flow. OptiTrack measurements are processed by the mocap server and streamed at 120 Hz with the setpoint. Control and estimation run onboard the Crazyflie.}
 \label{fig:exp_setup_flow}
 \end{figure}
+
+
+\subsection{Controller Tuning and Parameter Selection}
+\subsection{Closed-Loop Trajectory Tracking Results}

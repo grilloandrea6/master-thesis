@@ -47,6 +47,8 @@ Overall, this work bridges advanced control algorithms and emerging hardware pla
 
 Model Predictive Control (MPC) has emerged as a powerful control paradigm for robotics and other cyber-physical systems. Unlike classical controllers such as PID, which rely on simple feedback rules, MPC formulates the control problem as a constrained optimization problem that is solved at every timestep. By incorporating a prediction model of the system dynamics and optimizing over a finite horizon, MPC enables the handling of input and state constraints while anticipating future behavior. This makes it especially suitable for robotics, where actuator limits and safety-critical state constraints are pervasive.
 
+Despite its theoretical appeal and widespread academic adoption, the deployment of MPC on small robotic platforms remains challenging. Embedded systems impose strict constraints on latency, memory, power consumption, and numerical precision, often limiting the achievable prediction horizon or iteration budget. Bridging this gap between algorithmic sophistication and hardware capability is essential for enabling high-performance onboard control.
+
 However, the real-time nature of MPC comes with a significant computational burden. At each control step, typically within milliseconds, the controller must solve a quadratic programming (QP) problem or, in more complex cases, a sequence of approximated convex problems. The computational bottleneck often lies in the repeated solution of structured linear systems, which must be performed reliably within tight latency constraints. Achieving this performance on small embedded robotic platforms remains challenging, particularly when power consumption, memory footprint, and numerical precision are limited.
 
 Traditional computing platforms such as microcontrollers (MCUs), CPUs, GPUs, and Field Programmable Gate Arrays (FPGAs) offer different trade-offs between computational performance, energy efficiency, and implementation complexity. MCUs are widely used in robotics due to their low power consumption but often lack sufficient floating-point performance for optimization-based control. GPUs provide massive parallelism but are difficult to integrate onboard small mobile robots and typically incur high power consumption. FPGAs, in contrast, enable highly parallel and deterministic hardware implementations while allowing designers to tailor arithmetic precision and memory architectures to the needs of a specific algorithm. This makes them attractive candidates for implementing optimization solvers in embedded control applications.
@@ -55,13 +57,25 @@ A central aspect of deploying MPC on such platforms is the choice and reformulat
 
 Beyond conventional digital architectures, emerging computing paradigms also offer new opportunities for implementing optimization-based control. Neuromorphic hardware, inspired by biological neural systems, performs computation using event-driven and highly parallel spiking neural networks with distributed local memory. Such platforms promise high energy efficiency but impose strict constraints on numerical representation and algorithmic structure. Investigating how optimization solvers for MPC can be reformulated to operate under these constraints provides insight into the broader question of how control algorithms can exploit non–von Neumann computing architectures.
 
-This thesis investigates hardware-aware implementations of linear MPC solvers for embedded robotic systems, with a particular focus on reduced-precision computation and alternative computing platforms. First, an ADMM-based MPC solver is implemented on FPGA hardware and integrated into a custom embedded system enabling fully onboard execution on a quadrotor platform. Second, the feasibility of mapping similar solver structures to neuromorphic computing architectures is explored through simulation studies. Together, these contributions examine how optimization-based controllers can be adapted to operate under strict hardware constraints, bridging modern control methods with emerging computing technologies for robotics.
+This thesis investigates hardware-aware implementations of linear MPC solvers for embedded robotic systems, with a particular focus on reduced-precision computation and alternative computing platforms. First, an ADMM-based MPC solver is implemented on FPGA hardware and integrated into a custom embedded system enabling fully onboard execution on a quadrotor platform. Second, the feasibility of mapping similar solver structures to neuromorphic computing architectures is explored through simulation studies. Together, these contributions examine how optimization-based control can be adapted to operate under strict hardware constraints, bridging modern control methods with emerging computing technologies for robotics.
+
+\section*{Contributions and Scope}
+This thesis investigates whether hardware-aware reformulation of linear MPC, centered on ADMM and reduced-precision arithmetic, can improve real-time feasibility and performance on embedded robotic platforms.
+
+
+The main contributions are:
+\begin{itemize}
+    \item An end-to-end FPGA acceleration pipeline for linear MPC on Crazyflie, including solver co-design, HLS implementation, and custom onboard PCB integration.
+    \item A quantitative benchmark of TinyMPC (MCU), FPGA floating-point, and FPGA fixed-point implementations across horizon and iteration sweeps, analyzing latency, feasibility, resource utilization, energy consumption and performance.
+    \item A preliminary neuromorphic feasibility study that formalizes quantization constraints for iterative solvers and scopes open challenges for end-to-end MPC deployment on Loihi-class hardware.
+\end{itemize}
 
 %------------------------------------------------
 \include{chapters/background}
 \include{chapters/problem_formulation}
 \include{chapters/fpga}
 \include{chapters/loihi}
+\include{chapters/conclusion}
 
 \cleardoublepage
 \phantomsection

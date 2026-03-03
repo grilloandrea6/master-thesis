@@ -1,0 +1,24 @@
+\chapter{Conclusion and Future Work}
+
+This thesis investigated hardware-aware linear MPC implementations for embedded robotics, with FPGA acceleration as the primary validated path and neuromorphic computing as a preliminary feasibility direction.
+
+\section{Conclusion}
+
+The central objective was to improve real-time feasibility of optimization-based control on resource-constrained platforms. That objective was achieved on the FPGA path.
+
+At fixed ADMM budget \(k=10\), the median normalized solve-time cost is \(52.335\,\mu s/(\text{iter}\cdot\text{step})\) for TinyMPC on MCU, \(8.577\,\mu s/(\text{iter}\cdot\text{step})\) for FPGA floating-point, and \(3.277\,\mu s/(\text{iter}\cdot\text{step})\) for FPGA fixed-point. This corresponds to median speedups of \(6.10\times\) (FPGA float vs TinyMPC) and \(15.97\times\) (FPGA fixed vs TinyMPC), with FPGA fixed \(2.62\times\) faster than FPGA float.
+
+Under a \(500\,\mathrm{Hz}\) control period (\(2\,\mathrm{ms}\), with \(100\,\mu s\) SPI overhead reserved on FPGA), TinyMPC is constrained to very small feasible iteration budgets in the tested sweep, while FPGA acceleration preserves substantially larger headroom. At \(H=30\), the measured/modelled comparison indicates TinyMPC is effectively limited to \(k=1\), whereas FPGA fixed supports about \(k=19\), enabling materially greater optimization progress per update.
+
+Energy and EDP trends reinforce the same conclusion: fixed-point FPGA co-design improves both latency and energy-related metrics relative to MCU execution. Across the tested horizons at \(k=10\), FPGA fixed shows large improvements over TinyMPC in both energy per solve and EDP.
+
+Overall, the thesis claim is supported for the FPGA path: hardware-software co-design, fixed-point arithmetic, and structure-exploiting implementation substantially expand practical MPC operating regions on embedded hardware.
+
+
+\section{Future Work}
+
+Future work is prioritized as follows:
+\begin{enumerate}
+    \item \textbf{Neuromorphic end-to-end implementation:} implement and evaluate a full Loihi ADMM-MPC loop with explicit latency, convergence, and energy measurements under the same problem definition used in the FPGA chapter.
+    \item \textbf{Nonlinear MPC extensions:} explore hardware-aware reformulation and implementation of nonlinear MPC solvers, potentially leveraging sequential convex programming or other iterative linearization approaches, on FPGA or neuromorphic platforms.
+\end{enumerate}
