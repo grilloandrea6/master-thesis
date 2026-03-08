@@ -123,14 +123,16 @@
 \begingroup
 \thispagestyle{empty}
 \drop=0.1\txtheight
-\begin{textblock*}{4in}[0.3066,0.39](1.5in,0.85in)
-    \includegraphics[height=1.5in]{images/EPFLlogo}
-\end{textblock*}
-\begin{textblock*}{4in}[0.3066,0.39](5in,0.85in)
-    \includegraphics[height=1.5in]{images/LABlogo}
-\end{textblock*}
-\begin{textblock*}{4in}[0.3066,0.39](6.7in,0.85in)
-    \includegraphics[height=1.5in]{images/dartlogo}
+\begingroup
+\thispagestyle{empty}
+\drop=0.1\txtheight
+\begin{textblock*}{\paperwidth}[0.5,0](0.5\paperwidth, 0.5in)
+    \centering
+    \begin{tabular}{c@{\hspace{1.5cm}}c@{\hspace{1.5cm}}c}
+        $\vcenter{\hbox{\includegraphics[height=1.2in]{images/EPFLlogo}}}$ &
+        $\vcenter{\hbox{\includegraphics[height=0.9in]{images/a2rlabLogo}}}$ &
+        $\vcenter{\hbox{\includegraphics[height=1.0in]{images/dartlogo}}}$
+    \end{tabular}
 \end{textblock*}
 
 \vspace*{\drop}

@@ -15,7 +15,7 @@ FPGA-based MPC implementations have also been explored in the literature \cite{g
     \item are often designed for power electronics or general-purpose development boards \cite{jeongWhenFPGAsMeet2023, shuklaSoftwareHardwareCode2017, jerezEmbeddedOnlineOptimization2014}, or use offboard, floating-point implementations \cite{wuMPCSolverHardware2025}, rather than robotics platforms with strict weight, power, and interface constraints.
 
 \end{itemize}
-In this work, we address these limitations by introducing an \textbf{FPGA accelerator for MPC} that operates in parallel with the Crazyflie’s microcontroller. Our approach \textit{offloads the computationally intensive tasks} from the CPU, enabling real-time control without saturating the microcontroller’s resources. The contribution of this work is end-to-end: we develop a novel \textit{compressed caching-based fixed-point ADMM algorithm}, implement it on FPGA, design the associated PCB for onboard integration, and deploy the full system on the Crazyflie platform.
+In this work, we address these limitations by introducing an \textbf{FPGA accelerator for MPC} that operates in parallel with the Crazyflie’s microcontroller. Our approach \textit{offloads the computationally intensive tasks} from the CPU, enabling real-time control without saturating the microcontroller’s resources. The contribution of this work is end-to-end: we develop a novel \textit{compressed caching-based fixed-point ADMM algorithm}, implement it on FPGA, design the associated PCB for onboard integration, and deploy the full system on the Crazyflie platform.z
 
 The main contributions of this work are therefore:  
 \begin{itemize}
@@ -549,7 +549,7 @@ The control loop is synchronized with the FPGA execution. Since FPGA computation
 
 By setting the SPI at 12MHz clock, the whole transaction (sending current state and retrieving the control commands) takes around $100\mu s$.
 
-\section{Pre-deployment Performance Evaluation}
+\section{Solver Benchmarking}
 In this section we will evaluate the FPGA-based MPC controller.
 
 The baseline chosen for comparison is TinyMPC, which is the state-of-the-art embedded MPC solver for the Crazyflie platform. 
