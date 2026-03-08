@@ -1,322 +1,485 @@
-\chapter{Problem formulation}
+\chapter{System Model and MPC Formulation}
+\label{chap:model}
 
-This chapter formulates the control problem that motivates the hardware-oriented MPC implementations developed in this thesis. We first introduce the problem of controlling a quadcopter and place it in the broader context of embedded and alternative computing for model predictive control. We then derive the dynamical model of the quadrotor used throughout the work and its linearization, which is the basis for the linear MPC formulation solved on FPGA and explored on neuromorphic hardware.
+This chapter defines the dynamical model of the quadrotor and formulates the Model Predictive Control (MPC) problem used throughout the thesis. The quadcopter platform is first introduced as a representative example of a fast, constrained, and resource-limited control system. The nonlinear dynamics of the vehicle are then presented together with their linearization around a hovering operating point. Finally, the linear MPC problem is formulated as a quadratic program whose structure is later exploited in the hardware-oriented solver implementations.
 
-\section{Controlling a quadcopter}
+\section{Quadrotor Control as a Benchmark Problem}
 
-Quadrotor control has become a central topic in control theory and robotics, both for its practical impact and for the rich control-theoretic challenges it poses~\cite{nguyenModelPredictiveControl2021,nguyenTinyMPCModelPredictiveControl2024}. A quadcopter (or quadrotor) is a rotary-wing unmanned aerial vehicle (UAV) with four propellers. It is underactuated: the six degrees of freedom (position and orientation in space) are driven by only four inputs, the thrusts of the individual rotors. The dynamics are strongly coupled and nonlinear, and the vehicle is open-loop unstable, so closed-loop control is essential for stable flight. At the same time, physical limits on motor thrust and angular rates, as well as safety and task constraints, make it important to respect bounds on both inputs and states. These characteristics---underactuation, fast dynamics, and the need to handle constraints---make quadcopters a demanding and representative testbed for advanced control methods~\cite{nguyenTinyMPCModelPredictiveControl2024}.
+Quadrotor control has become a widely studied problem in control theory and robotics due to both its practical relevance and the challenging characteristics of the underlying dynamics~\cite{nguyenModelPredictiveControl2021,nguyenTinyMPCModelPredictiveControl2024}. A quadrotor is a rotary-wing unmanned aerial vehicle equipped with four propellers arranged in a cross configuration. By varying the thrust produced by each rotor, the vehicle can generate forces and torques that control its motion in space.
 
-Model predictive control is well suited to this setting. By repeatedly solving a finite-horizon optimal control problem, MPC can enforce input and state constraints while anticipating future behavior. The resulting performance and constraint satisfaction are attractive for agile or precision flight; the main challenge is that solving the underlying optimization problem in real time, typically within a few milliseconds at control rates of hundreds of Hertz, requires substantial computation. Deploying MPC on small, low-power platforms has therefore motivated a wide range of implementations, from minimal-footprint solvers on microcontrollers to GPU-accelerated and custom-hardware solutions.
+The system is underactuated: the vehicle has six degrees of freedom (three translational and three rotational), but only four independent control inputs corresponding to the individual rotor thrusts. As a result, translational motion is indirectly achieved by changing the vehicle orientation, which tilts the thrust vector and produces horizontal acceleration. The dynamics are nonlinear and strongly coupled, and the open-loop system is unstable, making feedback control essential for stable flight.
 
-At the resource-constrained end, \textit{TinyMPC}~\cite{nguyenTinyMPCModelPredictiveControl2024} demonstrates linear MPC on microcontrollers by precomputing and caching matrix factorizations and using division-free updates, enabling real-time QP solving on very limited CPU and memory. While this proves that MPC can run on board small quadrotors, the microcontroller is often fully utilized, leaving little headroom for sensing, estimation, or higher-level tasks. At the other end of the spectrum, GPU-accelerated solvers such as those based on ADMM~\cite{schubigerGPUAccelerationADMM2020} or nonlinear trajectory optimization~\cite{adabagMPCGPURealTimeNonlinear2024a} achieve high throughput and support more complex models, but are less suitable for embedded, low-power deployment. Between these extremes, FPGAs offer a middle ground: they can run fixed-point MPC solvers in parallel with a host processor, offloading the heavy computation while remaining integrable on small UAVs~\cite{azemFPGABasedNeuralThrust2024}. Learning-based controllers, including neural network policies trained with reinforcement learning and deployed on FPGAs, have also been demonstrated for agile quadrotor control, trading some of the guarantees of model-based MPC for flexibility and on-board efficiency in unknown environments.
+In addition to these dynamic properties, quadrotors are subject to physical constraints such as actuator saturation, limits on angular rates, and safety constraints on the workspace. These characteristics make quadrotors a representative testbed for constrained optimal control methods such as MPC.
 
-In this thesis we take the quadcopter as the primary application. We use the Crazyflie nano-quadrotor platform and a linearized model of its dynamics to design and implement MPC solvers tailored to alternative computing platforms: an FPGA for real-time onboard control, and a neuromorphic-oriented formulation for reduced-precision and non-von-Neumann hardware. The remainder of this chapter specifies the quadrotor model and its linearization, which underpin the MPC problem formulation used in the following chapters.
+Model Predictive Control is particularly well suited to this setting because it allows the explicit incorporation of constraints while predicting the future evolution of the system. However, achieving real-time MPC performance on small aerial robots is challenging due to the limited computational resources available on board and the high control frequencies required for stable flight.
 
-\section{Modeling the quadcopter} \label{sec:drone_model}
-The first step in the design is the definition of the quadcopter model and its linearization.  
-The structure of the model has a significant impact on the algorithm design, as the sparsity, bandedness, and other structural properties of the resulting matrices can be exploited in the solver to achieve efficient implementation. 
+In this thesis, the quadrotor serves as the primary application for evaluating hardware-oriented MPC implementations. The Crazyflie nano-quadrotor platform is used as the experimental system, and a linearized model of its dynamics is employed to formulate the MPC problem solved in later chapters.
 
-The model structure used here is based on~\cite{jacksonPlanningAttitude2021}, and the same formulation is also employed in TinyMPC~\cite{nguyenTinyMPCModelPredictiveControl2024}. Since both works target the Crazyflie 2.1 platform and this thesis uses the Crazyflie 2.1 Brushless, the model parameters are taken from~\cite{busettoNonlinearSystemIdentification2025}.
+\section{Nonlinear Quadrotor Dynamics}
+\label{sec:drone_model}
 
-The dynamics of the Crazyflie quadrotor are modeled as a 13-dimensional system with four control inputs corresponding to the individual rotor thrusts:
-\begin{equation} \begin{aligned}
-x = \begin{bmatrix} 
-p \\ q \\ v \\ \omega 
-\end{bmatrix} \in \mathbb{R}^{13}, \quad
-u = \begin{bmatrix} u_1 \\ u_2 \\ u_3 \\ u_4 \end{bmatrix} \in \mathbb{R}^{4},
-\end{aligned} \end{equation}
-where \(p \in \mathbb{R}^3\) is the position in the world frame, \(q \in \mathbb{R}^4\) is the unit quaternion representing orientation, \(v \in \mathbb{R}^3\) is the linear velocity, and \(\omega \in \mathbb{R}^3\) is the angular velocity in the body frame.
+The quadrotor dynamics are modeled using a rigid-body representation that captures both translational and rotational motion. The state vector consists of the vehicle position, orientation, linear velocity, and angular velocity. The control inputs correspond to the thrust generated by each rotor.
 
-\subsection{Nonlinear Dynamics}
+The system state is defined as
 
-The translational and rotational dynamics are governed by:
-\begin{equation} \begin{aligned}
-\dot{p} &= v, \\
-\dot{q} &= \frac{1}{2} L(q) \, H \, \omega, \\
-\dot{v} &= g_{vec} + \frac{k_t}{m} Q(q) \begin{bmatrix} 0 \\ 0 \\ u_1 + u_2 + u_3 + u_4 \end{bmatrix}, \\ 
-\dot{\omega} &= J^{-1} \left( -\hat{\omega} J \omega + \begin{bmatrix}
--\ell k_t & -\ell k_t & \ell k_t & \ell k_t \\
--\ell k_t & \ell k_t & \ell k_t & -\ell k_t \\
--k_m & k_m & -k_m & k_m
-\end{bmatrix} \begin{bmatrix} u_1 \\ u_2 \\ u_3 \\ u_4 \end{bmatrix} \right)
-\end{aligned} \end{equation}
-where:
-\begin{itemize}
-    \item \(m\) is the mass of the quadrotor,
-    \item \(J \in \mathbb{R}^{3\times 3}\) is the inertia matrix.
-    \item \(k_t\) is the scaled thrust coefficient.
-    \item \(L(q)\) is the quaternion kinematic matrix:
-    \begin{equation} \begin{aligned}
-    L(q) = \begin{bmatrix} s & -v^\top \\ v & s I_3 + \hat{v} \end{bmatrix}, \quad q = [s, v^\top]^\top
-    \end{aligned} \end{equation}
-        with \(\hat{v}\) the skew-symmetric matrix of \(v\).
-    \item \(H = \begin{bmatrix} 0_{1\times 3} \\ I_3 \end{bmatrix}\) maps angular velocity to quaternion derivative.
-    \item $Q(q)$ maps motor thrusts to body-frame accelerations
 \begin{equation}
-Q(q) = H^\top T L(q)^\top T L(q) H,
-\quad T = \mathrm{diag}(1,-1,-1,-1).
+\begin{aligned}
+x =
+\begin{bmatrix}
+p \\
+q \\
+v \\
+\omega
+\end{bmatrix}
+\in \mathbb{R}^{13}, \qquad
+u =
+\begin{bmatrix}
+u_1 \\
+u_2 \\
+u_3 \\
+u_4
+\end{bmatrix}
+\in \mathbb{R}^{4},
+\end{aligned}
 \end{equation}
-    \item \(g_\text{vec} = [0,0,-g]^\top\) represents gravity.
-    \item \(\hat{\omega}\) is the skew-symmetric matrix of \(\omega\).
-    \item \(\tau_\text{motors} \in \mathbb{R}^3\) is the torque generated by the rotors, computed as:
-    \begin{equation} \begin{aligned}
-    \tau_\text{motors} = 
-    \begin{bmatrix}
-        -\ell k_t (u_1 + u_2 - u_3 - u_4) \\
-        -\ell k_t (u_1 - u_2 - u_3 + u_4) \\
-        -k_m u_1 + k_m u_2 - k_m u_3 + k_m u_4
-    \end{bmatrix},
-    \end{aligned} \end{equation}
-    where \(\ell\) is the motor arm length and \(k_m\) the torque coefficient.
-\end{itemize}
 
-\subsection{Linearization}
+where \(p \in \mathbb{R}^3\) represents the position in the world frame, \(q \in \mathbb{R}^4\) is the unit quaternion describing orientation, \(v \in \mathbb{R}^3\) is the linear velocity, and \(\omega \in \mathbb{R}^3\) is the angular velocity expressed in the body frame.
 
-To implement linear MPC, the nonlinear dynamics are linearized around a reference state \(x_\text{ref}\) and input \(u_\text{ref}\).  The reference is fixed to be at hovering state.
+The nonlinear dynamics follow the formulation presented in~\cite{jacksonPlanningAttitude2021} and adopted in TinyMPC~\cite{nguyenTinyMPCModelPredictiveControl2024}. The model parameters correspond to those identified for the Crazyflie 2.1 Brushless platform in~\cite{busettoNonlinearSystemIdentification2025}.
 
-The Jacobians of the RK4-integrated dynamics are computed using automatic differentiation:
-\begin{equation} \begin{aligned}
-A_{full} = \frac{\partial f_\text{RK4}}{\partial x} \Big|_{x_\text{ref},u_\text{ref}}, \qquad
-B_{full} = \frac{\partial f_\text{RK4}}{\partial u} \Big|_{x_\text{ref},u_\text{ref}}.
-\end{aligned} \end{equation}
+\subsection{Translational Dynamics}
 
-Because the state includes quaternions, a coordinate transformation is applied to reduce the quaternion representation to a minimal 3D rotation variation, yielding the linearized system, with a state size of 12 instead of 13:
-\begin{equation} \begin{aligned}
-x^+ = A x + B u, \quad
-A = E(q_\text{ref})^\top A_\text{full} E(q_\text{ref}), \quad
-B = E(q_\text{ref})^\top B_\text{full}.
-\end{aligned} \end{equation}
+The translational dynamics describe the evolution of the position and linear velocity of the quadrotor:
 
-where 
-\begin{equation} \begin{aligned}
-E(q) = \text{diag}(I_3, L(q)\cdot H, I_6) \in \mathbb{R}^{13 \times 12}
-\end{aligned} \end{equation}
-The sparsity and structure of \(A\) and \(B\) are exploited in the ADMM implementation, allowing efficient computation even for long prediction horizons.
+\begin{equation}
+\begin{aligned}
+\dot{p} &= v, \\
+\dot{v} &= g_{vec} + \frac{k_t}{m} Q(q)
+\begin{bmatrix}
+0 \\
+0 \\
+u_1 + u_2 + u_3 + u_4
+\end{bmatrix},
+\end{aligned}
+\end{equation}
 
+where \(m\) denotes the vehicle mass, \(k_t\) is the thrust coefficient, and \(g_{vec} = [0,0,-g]^\top\) represents the gravitational acceleration. The matrix \(Q(q)\) maps the thrust generated by the rotors to accelerations expressed in the world frame.
 
+\subsection{Rotational Dynamics}
 
+The rotational motion of the quadrotor is described by quaternion kinematics and rigid-body rotational dynamics:
 
-\section{Construction of the QP Matrices}
+\begin{equation}
+\begin{aligned}
+\dot{q} &= \frac{1}{2} L(q) H \omega, \\
+\dot{\omega} &= J^{-1}\left(-\hat{\omega}J\omega + \tau_{\text{motors}}\right),
+\end{aligned}
+\end{equation}
 
-With the linearized quadrotor dynamics at hand (Section~\ref{sec:drone_model}), the next step is to formulate the quadratic program (QP) underlying the linear MPC problem.  
-This requires constructing the Hessian, equality constraints, and inequality constraints that encode the dynamics, cost, and input limits over the prediction horizon.
+where \(J\) is the inertia matrix and \(\hat{\omega}\) denotes the skew-symmetric matrix associated with the angular velocity vector. The matrix
 
-\subsubsection{Prediction Horizon and Variables}
+\begin{equation}
+L(q) =
+\begin{bmatrix}
+s & -v^\top \\
+v & s I_3 + \hat{v}
+\end{bmatrix}, \qquad q = [s, v^\top]^\top
+\end{equation}
 
-Let \(H\) be the prediction horizon, and denote by \(x_k \in \mathbb{R}^{n}\) and \(u_k \in \mathbb{R}^{m}\) the state and control input at time step \(k\).  
-The QP decision vector is defined in an \emph{interleaved} ordering:
-\begin{equation} \begin{aligned}
-z = \begin{bmatrix} x_0 \\ u_0 \\ x_1 \\ u_1 \\ \dots \\ x_H \end{bmatrix} \in \mathbb{R}^{(H+1)n + H m}.
-\end{aligned} \end{equation}
-This interleaving pattern helps in defining the sparsity pattern of the QP matrices.
-\subsubsection{Cost Function}
+is the quaternion kinematic matrix, while
 
-The cost function penalizes deviations from the desired state \(x_\mathrm{ref}\) and input \(u_\mathrm{ref}\) using quadratic weights:
-\begin{equation} \begin{aligned}
-J(z) = \sum_{k=0}^{H-1} (x_k - x_\mathrm{ref})^\top Q (x_k - x_\mathrm{ref}) + (u_k - u_\mathrm{ref})^\top R (u_k - u_\mathrm{ref}) + (x_H - x_\mathrm{ref})^\top Q_f (x_H - x_\mathrm{ref}),
-\end{aligned} \end{equation}
-where \(Q, R, Q_f\) are positive semi-definite weight matrices that penalize deviations in states and inputs.  
+\begin{equation}
+H =
+\begin{bmatrix}
+0_{1\times3} \\
+I_3
+\end{bmatrix}
+\end{equation}
 
-These matrices are stacked along the diagonal of the Hessian \(P\) of the QP:
-\begin{equation} \begin{aligned}
+maps angular velocity to quaternion derivatives.
+
+The torque generated by the motors is given by
+
+\begin{equation}
+\begin{aligned}
+\tau_\text{motors} =
+\begin{bmatrix}
+-\ell k_t (u_1 + u_2 - u_3 - u_4) \\
+-\ell k_t (u_1 - u_2 - u_3 + u_4) \\
+-k_m u_1 + k_m u_2 - k_m u_3 + k_m u_4
+\end{bmatrix},
+\end{aligned}
+\end{equation}
+
+where \(\ell\) denotes the arm length of the quadrotor and \(k_m\) is the rotor torque coefficient.
+
+\section{Linearization Around Hover}
+
+To enable the use of linear MPC, the nonlinear dynamics are linearized around a nominal operating point corresponding to hovering flight. The reference state \(x_{\text{ref}}\) corresponds to a stationary vehicle with zero velocity and level orientation, while the reference input \(u_{\text{ref}}\) corresponds to the rotor thrust required to balance gravity.
+
+The discrete-time dynamics used by the controller are obtained by integrating the continuous-time model using a fourth-order Runge--Kutta (RK4) scheme. The linearization is then computed by evaluating the Jacobians of the discrete-time dynamics at the reference operating point:
+
+\begin{equation}
+\begin{aligned}
+A_{full} &= \frac{\partial f_{\text{RK4}}}{\partial x}\Big|_{x_{\text{ref}},u_{\text{ref}}}, \qquad
+B_{full} = \frac{\partial f_{\text{RK4}}}{\partial u}\Big|_{x_{\text{ref}},u_{\text{ref}}}.
+\end{aligned}
+\end{equation}
+
+Because the state representation includes quaternions, a coordinate transformation is applied to express orientation errors using a minimal three-dimensional representation. This transformation reduces the state dimension from 13 to 12 and yields the linearized system
+
+\begin{equation}
+\begin{aligned}
+x^+ = A x + B u,
+\end{aligned}
+\end{equation}
+
+with
+
+\begin{equation}
+\begin{aligned}
+A = E(q_{\text{ref}})^\top A_{full} E(q_{\text{ref}}), \qquad
+B = E(q_{\text{ref}})^\top B_{full}.
+\end{aligned}
+\end{equation}
+
+The transformation matrix is defined as
+
+\begin{equation}
+E(q) = \text{diag}(I_3, L(q)H, I_6) \in \mathbb{R}^{13 \times 12}.
+\end{equation}
+
+The resulting linear system captures the local dynamics around the hover condition and forms the prediction model used in the MPC formulation.
+
+\section{Linear MPC Formulation}
+
+Given the linearized system dynamics, the control problem is formulated as a finite-horizon optimal control problem. Let \(H\) denote the prediction horizon and let \(x_k \in \mathbb{R}^{n}\) and \(u_k \in \mathbb{R}^{m}\) represent the state and control input at time step \(k\).
+
+The objective is to minimize deviations from the desired state \(x_{\text{ref}}\) and control input \(u_{\text{ref}}\) over the prediction horizon:
+
+\begin{equation}
+\begin{aligned}
+\min_{u_0,\dots,u_{H-1}} \quad &
+\sum_{k=0}^{H-1} (x_k - x_{\text{ref}})^\top Q (x_k - x_{\text{ref}})
++ (u_k - u_{\text{ref}})^\top R (u_k - u_{\text{ref}}) \\
+&+ (x_H - x_{\text{ref}})^\top Q_f (x_H - x_{\text{ref}}) \\
+\text{s.t.} \quad &
+x_{k+1} = A x_k + B u_k, \\
+& x_0 = x_{\text{init}}, \\ 
+& x_k \in \mathcal{X}, \quad k = 0,\dots,H, \\
+& u_k \in \mathcal{U}, \quad k = 0,\dots,H-1.
+\end{aligned}
+\end{equation}
+
+The matrices \(Q\), \(R\), and \(Q_f\) define the relative weighting of state deviations and control effort.
+
+\subsection{Quadratic Program Formulation}
+
+The optimization problem can be written as a quadratic program by stacking all states and inputs into a single decision vector. Using an interleaved ordering, the decision variable is defined as
+
+\begin{equation}
+\begin{aligned}
+z =
+\begin{bmatrix}
+x_0 \\
+u_0 \\
+x_1 \\
+u_1 \\
+\vdots \\
+x_H
+\end{bmatrix}.
+\end{aligned}
+\end{equation}
+
+The quadratic cost function yields a block-diagonal Hessian matrix
+
+\begin{equation}
 P =
 \begin{bmatrix}
-Q & & & & \\
-& R & & & \\
-& & Q & & \\
-& & & R & \\
-& & & & \ddots \\
-& & & & & Q_f
+Q & & & \\
+& R & & \\
+& & \ddots & \\
+& & & Q_f
 \end{bmatrix}.
-\end{aligned} \end{equation}
-resulting in a sparse, block-diagonal structure suitable for efficient implementation.
+\end{equation}
 
-\subsection{Equality Constraints: Dynamics}
+The system dynamics are enforced through equality constraints of the form
 
-The linearized dynamics are enforced through equality constraints:
-\begin{equation} \begin{aligned}
-x_{k+1} - A x_k - B u_k = 0, \quad k = 0, \dots, H-1,
-\end{aligned} \end{equation}
-where \(A\) and \(B\) are the linearized system matrices around the hover point.  
-An initial condition constraint is also included:
-\begin{equation} \begin{aligned}
-x_0 = x_\mathrm{init}.
-\end{aligned} \end{equation}
+\begin{equation}
+x_{k+1} - A x_k - B u_k = 0,
+\end{equation}
 
-These constraints are assembled into a single matrix \(A_\mathrm{eq}\) and vector \(b_\mathrm{eq}\), following the interleaved ordering:
-\begin{equation} \begin{aligned}
-A_\mathrm{eq} \, z = b_\mathrm{eq}.
-\end{aligned} \end{equation}
-\subsection{Inequality Constraints: Input Limits}
+which can be assembled into a linear constraint matrix
 
-Actuator saturation is enforced through simple box constraints on the inputs:
-\begin{equation} \begin{aligned}
-u_\mathrm{min} \le u_k \le u_\mathrm{max}, \quad k = 0, \dots, H-1.
-\end{aligned} \end{equation}
+\begin{equation}
+A_{\text{eq}} z = b_{\text{eq}}.
+\end{equation}
 
-These constraints are represented in the QP as an inequality matrix \(A_\mathrm{ineq}\) and bounds vectors:
-\begin{equation} \begin{aligned}
-A_\mathrm{ineq} \, z \le u_\mathrm{ineq}, \qquad A_\mathrm{ineq} \, z \ge l_\mathrm{ineq}.
-\end{aligned} \end{equation}
+\subsection{Inequality Constraints}
+Input and state constraints can be represented in the general linear form
 
-For the ADMM implementation, all constraints are stacked together:
-\begin{equation} \begin{aligned}
-A = \begin{bmatrix} A_\mathrm{eq} \\ A_\mathrm{ineq} \end{bmatrix}, \qquad
-l = \begin{bmatrix} b_\mathrm{eq} \\ u_\mathrm{min} \end{bmatrix}, \qquad
-u = \begin{bmatrix} b_\mathrm{eq} \\ u_\mathrm{max} \end{bmatrix}.
-\end{aligned} \end{equation}
+\begin{equation}
+\begin{aligned}
+l_u \le A_u u_k \le u_u, \qquad k = 0,\dots,H-1, \\
+l_x \le A_x x_k \le u_x, \qquad k = 0,\dots,H.
+\end{aligned}
+\end{equation}
 
-% A diagonal scaling matrix \(\rho_\mathrm{diag}\) is defined based on the ADMM penalty parameter \(\rho\), allowing for efficient formation of the KKT matrix:
-% \begin{equation} \begin{aligned}
-% K_\mathrm{KT} = P + A^\top \, \rho_\mathrm{diag} \, A.
-% \end{aligned} \end{equation}
+This formulation can represent a variety of constraints, including actuator limitations such as bounds on the rotor thrusts, as well as state constraints arising from safety or task requirements.
 
-\subsection{Cholesky Factorization}
+The resulting constraints, including both the system dynamics and the inequality constraints, can be stacked together and written compactly as
 
-Finally, the KKT matrix is factorized offline using the Cholesky decomposition:
-\begin{equation} \begin{aligned}
-K_\mathrm{KT} = L L^\top,
-\end{aligned} \end{equation}
-where \(L\) is a lower-triangular matrix preserving sparsity.  
-This factorization enables the online ADMM iteration to solve the linear system efficiently using forward and backward substitution.
+\begin{equation}
+l \le A z \le u,
+\end{equation}
+
+where the matrix \(A\) contains all equality and inequality constraint matrices. Equality constraints are represented by setting the corresponding entries of the lower and upper bounds equal, i.e., \(l_i = u_i\).
+
+\section{Structure of the Resulting Optimization Problem}
+
+The MPC formulation described above results in a sparse quadratic program whose structure depends on the system dimension and the prediction horizon. The Hessian matrix is block diagonal, while the dynamics constraints produce a banded sparsity pattern in the constraint matrix.
+
+This structure plays a crucial role in the design of efficient solvers. In particular, the repeated structure of the dynamics and the fixed sparsity pattern of the KKT system enable precomputation and hardware acceleration techniques. These properties are exploited in later chapters to design FPGA-based implementations of the ADMM algorithm for real-time MPC execution.
 
 
-\section{The ADMM algorithm}
-This section presents the ADMM algorithm and explains how it is applied to the solution of linear MPC problems.
 
-The alternating direction method of multipliers (ADMM) solves problems of the form~\cite{boydDistributedOptimizationStatistical2011}
-\begin{equation} \begin{aligned}
+
+\section{The ADMM Algorithm}
+\label{sec:admm}
+
+The quadratic program obtained from the MPC formulation must be solved repeatedly at every control step.  
+To enable real-time execution on resource-constrained hardware, an algorithm is required that exploits the structure of the problem and allows efficient implementation.
+
+In this work, the optimization problem is solved using the \emph{alternating direction method of multipliers} (ADMM)~\cite{boydDistributedOptimizationStatistical2011}.  
+ADMM is an operator-splitting method that decomposes constrained optimization problems into a sequence of simpler subproblems, making it particularly suitable for large-scale or structured problems such as those arising in MPC.  
+The algorithm is also widely used in modern optimization solvers, including OSQP~\cite{stellatoOSQPOperatorSplitting2020}.
+
+\subsection{ADMM Formulation}
+
+ADMM solves optimization problems of the form
+\begin{equation}
+\begin{aligned}
 \min_{x,z} \quad & f(x) + g(z) \\
-\text{subject to} \quad & Ax + Bz = c ,
-\end{aligned} \end{equation}
-with variables $x \in \mathbb{R}^n$ and $z \in \mathbb{R}^m$, where 
-$A \in \mathbb{R}^{p \times n}$, 
-$B \in \mathbb{R}^{p \times m}$, 
-and $c \in \mathbb{R}^p$. 
-We assume that $f$ and $g$ are closed, proper, and convex.  
-As we will show later, the standard QP form introduced in \ref{standardQP} can be rewritten in this form by introducing suitable auxiliary variables.
+\text{s.t.} \quad & Ax + Bz = c ,
+\end{aligned}
+\end{equation}
+where $x \in \mathbb{R}^n$ and $z \in \mathbb{R}^m$ are decision variables, and
+$A \in \mathbb{R}^{p \times n}$,
+$B \in \mathbb{R}^{p \times m}$,
+$c \in \mathbb{R}^p$.
+The functions $f$ and $g$ are assumed to be closed, proper, and convex.
+
+Many constrained optimization problems, including the quadratic programs arising in MPC, can be expressed in this form by introducing auxiliary variables that separate the objective function from the constraints.
 
 \subsection{Augmented Lagrangian}
 
-To apply ADMM, we first form the augmented Lagrangian,
-\begin{equation} \begin{aligned}
-L_\rho(x,z,y) 
-    = f(x) + g(z) 
-    + y^\top(Ax + Bz - c) 
-    + \tfrac{\rho}{2}\|Ax + Bz - c\|_2^2 ,
-\end{aligned} \end{equation}
-where $y \in \mathbb{R}^p$ is the Lagrange multiplier (dual variable) associated with the constraint, and $\rho > 0$ is a penalty parameter.  
-The quadratic term ensures strong convexity in the constraint residual and improves numerical stability compared to the standard Lagrangian.
+To apply ADMM, the augmented Lagrangian associated with the equality constraint is introduced:
+\begin{equation}
+\begin{aligned}
+L_\rho(x,z,y) =
+f(x) + g(z)
++ y^\top(Ax + Bz - c)
++ \frac{\rho}{2}\|Ax + Bz - c\|_2^2 ,
+\end{aligned}
+\end{equation}
+where $y \in \mathbb{R}^p$ is the dual variable associated with the constraint and $\rho > 0$ is a penalty parameter.
 
-\subsection{ADMM iterations}
+The quadratic penalty term improves numerical stability and enforces the satisfaction of the equality constraint during the iterative optimization process.
 
-ADMM proceeds by alternating between minimizing $L_\rho$ over $x$ and $z$, followed by a dual ascent step.  
-Given $(x^k, z^k, y^k)$, the updates are
-\begin{equation} \begin{aligned}
-x^{k+1} 
-    &:= \arg\min_x \; L_\rho(x, z^k, y^k), \\
-z^{k+1} 
-    &:= \arg\min_z \; L_\rho(x^{k+1}, z, y^k), \\
-y^{k+1} 
-    &:= y^k + \rho\!\left(Ax^{k+1} + Bz^{k+1} - c\right).
-\end{aligned} \end{equation}
+\subsection{ADMM Iterations}
 
-Each iteration consists of:
-\begin{itemize}
-    \item \textbf{$x$-update:} minimize the augmented Lagrangian with respect to $x$ while holding $z$ and $y$ fixed.  
-    This step often corresponds to solving a simpler subproblem related to $f$.
-    
-    \item \textbf{$z$-update:} minimize with respect to $z$.  
-    This decouples the structure in $g$ and often yields closed-form or proximal updates.
-    
-    \item \textbf{Dual update:} a gradient ascent step on the dual variable.  
-    It can be written as  
-    \[
-    y^{k+1} = y^k + \rho r^{k+1}, \qquad 
-    r^{k+1} = Ax^{k+1} + Bz^{k+1} - c.
-    \]
-    The vector $r^{k+1}$ is the primal residual.
-\end{itemize}
+Starting from initial values $(x^k, z^k, y^k)$, the ADMM iterations consist of the following updates:
+\begin{equation}
+\begin{aligned}
+x^{k+1}
+&:= \arg\min_x L_\rho(x, z^k, y^k), \\
+z^{k+1}
+&:= \arg\min_z L_\rho(x^{k+1}, z, y^k), \\
+y^{k+1}
+&:= y^k + \rho(Ax^{k+1} + Bz^{k+1} - c).
+\end{aligned}
+\end{equation}
+
+Each iteration therefore alternates between minimizing the augmented Lagrangian with respect to the primal variables and updating the dual variable.
+
+The quantity
+\[
+r^{k+1} = Ax^{k+1} + Bz^{k+1} - c
+\]
+is referred to as the \emph{primal residual} and measures the violation of the equality constraint.
 
 \subsection{Convergence}
 
-Under standard convexity assumptions, the ADMM iterates converge to a primal-dual solution~\cite{boydDistributedOptimizationStatistical2011}:
+Under standard convexity assumptions, ADMM converges to a primal–dual optimal solution~\cite{boydDistributedOptimizationStatistical2011}:
 \[
-x^k \to x^\star, \qquad
-z^k \to z^\star, \qquad
-y^k \to y^\star .
+x^k \rightarrow x^\star, \qquad
+z^k \rightarrow z^\star, \qquad
+y^k \rightarrow y^\star .
 \]
-Although ADMM is a first-order method, it is particularly effective when the subproblems are easily solvable or separable, and it scales well to large problems.
 
-\subsection{ADMM for solving QP problems}\label{ADMMforQPs}
-Now we will consider a QP in the standard form as in Equation~\ref{standardQP}.\\
-This can be rewritten, introducing the variables $z$, as:
+Although ADMM is a first-order method, it is often highly effective when the resulting subproblems admit efficient closed-form solutions or simple linear solves. These characteristics make ADMM particularly attractive for embedded implementations of optimization-based control.
+
+\subsection{Application to Quadratic Programs}
+\label{ADMMforQPs}
+
+Consider the quadratic program introduced in Section~\ref{standardQP}:
 \begin{equation}
 \begin{aligned}
-\min_{x} \quad & \tfrac{1}{2} x^\top  H x + q^\top  x \\
-\text{s.t.} \quad & A x = z \\
-\quad & \ell \leq z \leq u
+\min_x \quad & \tfrac{1}{2} x^\top H x + q^\top x \\
+\text{s.t.} \quad & \ell \le Ax \le u .
 \end{aligned}
 \end{equation}
-That is also equivalent to:
+
+This problem can be rewritten by introducing an auxiliary variable $z$:
 \begin{equation}
 \begin{aligned}
-\min_{x,z} \quad & \tfrac{1}{2} x^\top  H x + q^\top  x  + I_{[\ell,u]}(z)\\
-\text{s.t.} \quad & A x = z
+\min_{x,z} \quad & \tfrac{1}{2} x^\top H x + q^\top x + I_{[\ell,u]}(z) \\
+\text{s.t.} \quad & Ax = z ,
 \end{aligned}
 \end{equation}
-where $I_{[\ell,u]}$ is the indicator function
-
+where $I_{[\ell,u]}$ is the indicator function of the interval $[\ell,u]$,
 \begin{equation}
-I_{[\ell,u]}(z)\,{=}\begin{cases}
-0&\hspace{-2mm}\text{if }\ell\leq z \leq u, \\
-\infty&\hspace{-2mm}\text{otherwise.}
+I_{[\ell,u]}(z) =
+\begin{cases}
+0 & \text{if } \ell \le z \le u, \\
+\infty & \text{otherwise}.
 \end{cases}
 \end{equation}
 
-The Augmented lagrangian takes this form:
+The augmented Lagrangian becomes
 \begin{equation}
-    L_\rho(x,z,y) = \tfrac{1}{2} x^\top  H x + q^\top  x  + I_{[\ell,u]}(z) + y^\top (Ax-z) + \tfrac{\rho}{2}\norm{Ax-z}^2_2
+L_\rho(x,z,y)
+=
+\tfrac{1}{2} x^\top H x
++ q^\top x
++ I_{[\ell,u]}(z)
++ y^\top (Ax - z)
++ \tfrac{\rho}{2}\|Ax - z\|_2^2 .
 \end{equation}
 
 \subsubsection{\texorpdfstring{$x$}{x}-update}
-The $x$-update step is then an unconstrained minimization problem:
+
+Minimizing the augmented Lagrangian with respect to $x$ yields
 \begin{equation}
-\begin{aligned}
-    x^{k+1} &= \argmin_x L_\rho(x, z^k, y^k)
-\end{aligned}
+x^{k+1} = \arg\min_x L_\rho(x, z^k, y^k).
 \end{equation}
-That can be solved by taking the first-order derivative and setting it equal to 0:
+
+Setting the gradient to zero gives
 \begin{equation}
-    \begin{aligned}
-        \nabla_x L_\rho(x) = Hx + q + A^\top y  + \rho A^\top  (Ax - z) = 0
-    \end{aligned}
+Hx + q + A^\top y + \rho A^\top(Ax - z) = 0,
 \end{equation}
-Thus, the $x$-update is the solution of the following linear system, obtained by grouping the terms in $x$:
+which leads to the linear system
 \begin{equation}
-    (H + \rho A^\top A)x^{k+1} = -q-A^\top y+\rho A^\top z
+(H + \rho A^\top A)x^{k+1}
+=
+-q - A^\top y^k + \rho A^\top z^k .
 \end{equation}
-The coefficient matrix $(H + \rho A^\top A)$ does not change over ADMM iterations, and if the system model does not change (as in linear MPC), it will not change even for successive problems. This means that a factorization of this matrix can be computed once and then the solve of the system can be extremely fast. This is already exploited in existing solvers, such as OSQP \cite{stellatoOSQPOperatorSplitting2020}.
+
+The coefficient matrix $(H + \rho A^\top A)$ remains constant across ADMM iterations and, in the case of linear MPC, across successive control problems.  
+As a result, its factorization can be precomputed, allowing the linear system to be solved efficiently at each iteration.  
+This strategy is exploited in existing solvers such as OSQP~\cite{stellatoOSQPOperatorSplitting2020}.
+
 \subsubsection{\texorpdfstring{$z$}{z}-update}
 
-The $z$-update minimizes the augmented Lagrangian with respect to $z$, while keeping $x$ and $y$ fixed:
+The $z$-update minimizes the augmented Lagrangian with respect to $z$:
 \begin{equation}
-    z^{k+1} = \arg\min_z \; I_{[\ell,u]}(z) - y^\top z + \frac{\rho}{2} \|Ax^{k+1} - z\|_2^2.
+z^{k+1}
+=
+\arg\min_z
+\;
+I_{[\ell,u]}(z)
+-
+y^\top z
++
+\frac{\rho}{2}\|Ax^{k+1} - z\|_2^2 .
 \end{equation}
 
-Since $I_{[\ell,u]}(z)$ is an indicator function, going through some algebraic steps, this reduces to a projection onto the box $[\ell, u]$:
+This minimization reduces to a projection onto the box $[\ell,u]$:
 \begin{equation}
-    z^{k+1} = \Pi_{[\ell,u]}\big(A x^{k+1} + \frac{1}{\rho}y^k\big),
+z^{k+1}
+=
+\Pi_{[\ell,u]}
+\left(
+Ax^{k+1} + \frac{1}{\rho}y^k
+\right),
 \end{equation}
-where $\Pi_{[\ell,u]}(\cdot)$ denotes elementwise projection onto the interval $[\ell,u]$.
+where $\Pi_{[\ell,u]}(\cdot)$ denotes elementwise projection onto the interval.
 
 \subsubsection{\texorpdfstring{$y$}{y}-update}
 
-
-Finally, the dual variable $y$ is updated by a gradient ascent step on the dual:
+Finally, the dual variable is updated according to
 \begin{equation}
-    y^{k+1} = y^k + \rho (A x^{k+1} - z^{k+1}).
+y^{k+1}
+=
+y^k + \rho(Ax^{k+1} - z^{k+1}).
 \end{equation}
-This completes the standard ADMM iteration for the QP.
 
-The next chapter uses this exact formulation to derive a hardware-efficient FPGA implementation, where the fixed sparsity pattern and repeated linear-system structure are exploited for deterministic low-latency execution.
+Together, these steps define the standard ADMM iteration for solving quadratic programs with box constraints.
+
+\section{Closed-Loop MPC Execution with ADMM}
+
+The quadratic program derived in the previous sections must be solved repeatedly during operation of the controller. At each control step, the current state of the quadrotor is estimated, the current reference setpoint is provided to the controller, and a new optimal control problem is solved to determine the control input applied to the motors.
+
+In a typical MPC implementation, the optimization problem is solved at every control step using the current state estimate as the initial condition of the prediction model and the current reference setpoint as the target to be tracked over the horizon. The resulting control sequence is then applied in a receding-horizon fashion: only the first control input is executed, and the optimization is repeated at the next sampling instant.
+
+Algorithm~\ref{alg:mpc_admm_control} summarizes the overall structure of the control loop when the quadratic program is solved using ADMM.
+
+\floatstyle{ruled}
+\restylefloat{algorithm}
+
+\begin{algorithm}
+\begin{algorithmic}[1]
+\caption{Closed-loop linear MPC using ADMM}
+\label{alg:mpc_admm_control}
+
+\State Initialize MPC problem data and ADMM variables
+
+\While{controller is running}
+\State Acquire current state estimate $x_{\mathrm{est}}$ from the estimator
+\State Acquire current reference setpoint $r$
+\State Update the initial-condition constraint $x_0 = x_{\mathrm{est}}$
+\State Update the reference-dependent terms using $r$
+\State Warm-start optimization variables
+
+\While{not converged and time budget not exceeded}
+    \State $x$-update: solve for the predicted trajectory variables
+    \State $z$-update: project onto the constraint set
+    \State $y$-update: update the dual variables
+\EndWhile
+
+\State Extract first control input $u_0^\star$
+\State Apply $u_0^\star$ to the motors
+
+\EndWhile
+
+\end{algorithmic}
+\end{algorithm}
+
+The algorithm highlights the two nested loops that characterize optimization-based control. The outer loop corresponds to the real-time control cycle, which interacts with the estimator, the reference generator, and the physical system. The inner loop corresponds to the iterative optimization routine used to solve the quadratic program.
+
+The computational cost of this control scheme is dominated by the repeated ADMM iterations required to solve the optimization problem at each control step. Consequently, improving the efficiency of these iterations can significantly increase the achievable control frequency or reduce the computational resources required for onboard execution.
+
+Figure~\ref{fig:mpc_closed_loop_block_diagram} illustrates the high-level organization of the closed-loop controller. The estimator provides the current state estimate, the reference setpoint specifies the desired motion, the ADMM-based MPC controller computes the control sequence, and the first control input is sent to the motors.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+node distance=1.8cm and 1.6cm,
+block/.style={draw, rounded corners, minimum width=3.2cm, minimum height=1.1cm, align=center},
+line/.style={-Latex, thick}
+]
+\node[block] (admm) {ADMM-based\\MPC Controller};
+\node[block, left=of admm, yshift=0.9cm] (estimator) {State\\Estimator};
+\node[block, left=of admm, yshift=-0.9cm] (reference) {Reference\\Setpoint};
+\node[block, right=of admm] (motors) {Motor\\Commands};
+
+    \draw[line] (estimator.east) -- node[above] {$x_{\mathrm{est}}$} (admm.west);
+    \draw[line] (reference.east) -- node[below] {$r$} (admm.west);
+    \draw[line] (admm) -- node[above] {$u_0^\star$} (motors);
+\end{tikzpicture}
+\caption{High-level structure of the closed-loop MPC controller.}
+\label{fig:mpc_closed_loop_block_diagram}
+
+\end{figure}
+
+The following chapters investigate how the ADMM iterations described in Section~\ref{sec:admm} can be implemented efficiently on specialized hardware platforms. In particular, the focus is on accelerating the iterative optimization loop to enable real-time MPC execution on resource-constrained systems.

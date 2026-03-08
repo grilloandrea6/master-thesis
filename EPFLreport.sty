@@ -97,6 +97,11 @@
   \def\@expert{#1}
 }
 
+\def\@subtitle{}
+\newcommand{\subtitle}[1]{%
+  \def\@subtitle{#1}%
+}
+
 \def\maketitle{\par
  \begingroup
    \renewcommand\thefootnote{\fnsymbol{footnote}}%
@@ -138,12 +143,21 @@
 {\LARGE École Polytechnique Fédérale de Lausanne}\\[.2\baselineskip]
 {\LARGE Dartmouth College}\\[4.5\baselineskip]
 
-{\LARGE \@title}\\[4.5\baselineskip]
+{\LARGE \@title}%
+\ifx\@subtitle\@empty
+\\[4.5\baselineskip]
+\else
+\\[1\baselineskip]
+{\Large \@subtitle}\\[1\baselineskip]
+\fi
 
-\@author\par
-\vfill
-{\LARGE \projectterm}\par
-\vspace{\drop}
+
+\vspace{0.5\baselineskip}
+{\Large \@author}\par
+\vspace{0.5\baselineskip}
+\vspace{1.5\baselineskip}
+{\large \projectterm}\par
+\vspace{2\baselineskip}
 
 \flushleft
 % {Approved by the Examining Committee:}\par
@@ -172,31 +186,23 @@ Supervisor, EPFL -- Automatic Control Lab \\[1\baselineskip]
 \endgroup
 }
 
-\def\@dedication{ 
-\begin{raggedleft}
-    Follow the white rabbit...\\
-    --- The Matrix\\
-\end{raggedleft}
-\vspace{4cm}
-\begin{center}
-    Dedicated to my pet bunny.
-\end{center}
-The dedication is usually a short inspirational quote.
-
-Define your dedication in \texttt{\textbackslash{}dedication\{...\}}
-and show them with \texttt{\textbackslash{}makededication}.
-}
+\newif\if@hasdedication
+\@hasdedicationfalse
+\def\@dedication{}
 \newcommand{\dedication}[1]{
   \def\@dedication{#1}
+  \@hasdedicationtrue
 }
 
 \def\makededication{\par
 % Dedication and acknowledgments
 % \cleardoublepage
+\if@hasdedication
 \thispagestyle{empty}
 \vspace*{3cm}
-% \@dedication
+\@dedication
 \setcounter{page}{0}
+\fi
 }
 
 \def\@acknowledgments{%
@@ -231,14 +237,20 @@ and show them with \texttt{\textbackslash{}makeacks}.
 \def\abstract{\cleardoublepage
 \chapter*{Abstract}
 \markboth{Abstract}{Abstract}
-\addcontentsline{toc}{chapter}{Abstract}}
-\def\endabstract{}
+\addcontentsline{toc}{chapter}{Abstract}
+\begingroup
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.7\baselineskip}}
+\def\endabstract{\par\endgroup}
 
 \def\frenchabstract{\begin{otherlanguage}{french}
 \cleardoublepage
 \chapter*{Résumé}
-\markboth{Résumé}{Résumé}}
-\def\endfrenchabstract{\end{otherlanguage}}
+\markboth{Résumé}{Résumé}
+\begingroup
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.7\baselineskip}}
+\def\endfrenchabstract{\par\endgroup\end{otherlanguage}}
 
 \def\maketoc{
 \cleardoublepage

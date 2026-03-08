@@ -1,12 +1,16 @@
-
 \chapter{FPGA implementation}
-In this chapter, we describe the complete hardware–software co-design process leading to the implementation of the ADMM algorithm on an FPGA and its deployment on a custom-designed PCB mounted on a Crazyflie platform, enabling efficient real-time flight control.
+\label{chap:fpga}
+
+In this chapter, we describe the complete hardware-–algorithm co-design process leading to the implementation of the ADMM algorithm on an FPGA and its deployment on a custom-designed PCB mounted on a Crazyflie platform, enabling efficient real-time flight control.
+
+The chapter first motivates the use of FPGA acceleration for embedded MPC and positions the present work within the existing literature. It then describes the hardware platform selection process, the FPGA-oriented reformulation of the solver, and the structure-exploiting algorithmic design that enables efficient hardware execution. The design and implementation of the custom PCB are subsequently presented, followed by system integration with the Crazyflie firmware stack. Finally, the performance of the FPGA implementation is evaluated through benchmarks and real-world flight experiments.
 
 \section{Motivation and Related Work}
 
-Linear quadratic programming (QP)-based model predictive control (MPC) is a well-established control approach, and numerous solvers exist for different platforms, ranging from small-footprint embedded devices to large-scale GPU systems~\cite{nguyenTinyMPCModelPredictiveControl2024, schubigerGPUAccelerationADMM2020}. Despite the maturity of these solvers, deploying MPC on very small edge devices remains challenging due to constraints on both computational resources and memory.
+Linear quadratic programming (QP)-based model predictive control (MPC) is a well-established control approach, and numerous solvers exist for different platforms, ranging from small-footprint embedded devices to large-scale GPU systems~\cite{nguyenTinyMPCModelPredictiveControl2024, schubigerGPUAccelerationADMM2020}. While these developments demonstrate the flexibility and maturity of modern MPC solvers, deploying optimization-based control on very small edge platforms remains challenging. In particular, nano-quadrotors such as the Crazyflie impose strict constraints on computational resources, memory capacity, power consumption, and onboard weight, which significantly limit the complexity of the optimization problem that can be solved in real time.
 
-For instance, \textit{TinyMPC}~\cite{nguyenTinyMPCModelPredictiveControl2024} demonstrates MPC deployment on very lightweight quadrotors. While functional, this approach fully saturates the CPU and memory, leaving little to no capacity for other tasks such as sensor processing, communication, or higher-level decision-making. This limitation becomes critical when the problem size or update rate increases: the microcontroller alone may not be sufficient to guarantee real-time performance.
+Recent work has demonstrated that MPC can be executed directly on the Crazyflie microcontroller. In particular, \textit{TinyMPC}~\cite{nguyenTinyMPCModelPredictiveControl2024} implements an ADMM-based QP solver capable of running onboard a Crazyflie nano-quadrotor. This result represents an important step toward fully embedded optimization-based control on ultra-lightweight aerial robots. However, executing the entire optimization routine on the microcontroller consumes a substantial portion of the available computational budget, leaving limited headroom for other critical tasks such as state estimation, communication, safety monitoring, and higher-level autonomy. As the prediction horizon or update rate increases, these constraints become increasingly restrictive and can limit the practical operating envelope of the controller.
+
 
 FPGA-based MPC implementations have also been explored in the literature \cite{gerkšičFinitewordlengthFPGAImplementation2021, hartleyPredictiveControlUsing2014, jerezEmbeddedOnlineOptimization2014, jerezFPGAImplementationInterior2010, jerezFPGAImplementationSparse2011, jeongWhenFPGAsMeet2023, liuFPGAImplementationInterior2014, shuklaSoftwareHardwareCode2017, adhauImplementationAnalysisOffsetFree2019, ingoleFPGAbasedExplicitModel2015, jeongWhenFPGAsMeet2020, tondelComputationApproximationPiecewise2002, wuMPCSolverHardware2025}. However, most of these solutions either:
 \begin{itemize}
@@ -15,14 +19,43 @@ FPGA-based MPC implementations have also been explored in the literature \cite{g
     \item are often designed for power electronics or general-purpose development boards \cite{jeongWhenFPGAsMeet2023, shuklaSoftwareHardwareCode2017, jerezEmbeddedOnlineOptimization2014}, or use offboard, floating-point implementations \cite{wuMPCSolverHardware2025}, rather than robotics platforms with strict weight, power, and interface constraints.
 
 \end{itemize}
-In this work, we address these limitations by introducing an \textbf{FPGA accelerator for MPC} that operates in parallel with the Crazyflie’s microcontroller. Our approach \textit{offloads the computationally intensive tasks} from the CPU, enabling real-time control without saturating the microcontroller’s resources. The contribution of this work is end-to-end: we develop a novel \textit{compressed caching-based fixed-point ADMM algorithm}, implement it on FPGA, design the associated PCB for onboard integration, and deploy the full system on the Crazyflie platform.
 
-The main contributions of this work are therefore:  
+In this work, these limitations are addressed by introducing an \textbf{FPGA accelerator for MPC} that operates alongside the Crazyflie microcontroller. Instead of executing the entire optimization routine on the MCU, the computationally intensive ADMM solver is offloaded to the FPGA. This hardware--software co-design allows the optimization to be performed with significantly reduced latency while preserving valuable microcontroller resources for the rest of the flight-control stack.  At the same time, the additional computational capability provided by the FPGA enables the solution of larger optimization problems and the handling of constraints at update rates that would not be feasible using the MCU-only TinyMPC implementation.
+
+Table~\ref{tab:fpga_mpc_comparison} summarizes representative prior work and highlights the positioning of the present thesis. Prior FPGA-based MPC studies have mainly focused on generic benchmarks, simulation, or development-board implementations, rather than fully onboard deployment on a resource-constrained aerial robot. Conversely, prior onboard Crazyflie demonstrations have either relied on MCU-based MPC or on non-MPC controllers. To the best of the author's knowledge, this thesis is the first work to combine FPGA acceleration, online MPC, and fully onboard deployment on a Crazyflie-class nano-quadrotor.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{l l l l c c}
+\hline
+\textbf{Work} & \textbf{Solver} & \textbf{Application} & \textbf{Validation level} & \textbf{Onboard robot} \\
+\hline
+Jerez et al.~\cite{jerezFPGAImplementationSparse2011} & Sparse QP & Generic MPC & FPGA dev board evaluation & $\times$ \\
+Hartley et al.~\cite{hartleyPredictiveControlUsing2014} & PDIP & Aircraft control & FPGA-in-the-loop simulation & $\times$ \\
+Jerez et al.~\cite{jerezEmbeddedOnlineOptimization2014} & FGM / ADMM & Generic MPC & FPGA dev board experiments & $\times$ \\
+Shukla et al.~\cite{shuklaSoftwareHardwareCode2017} & Splitting-based MPC & Generic MPC & Code-generation framework & $\times$ \\
+Jeong et al.~\cite{jeongWhenFPGAsMeet2023} & ADMM & Power electronics & Hardware implementation & $\times$ \\
+Azem et al.~\cite{azemFPGABasedNeuralThrust2024} & Neural controller & Crazyflie nano-quadrotor & FPGA flight experiments & $\checkmark$ \\
+TinyMPC~\cite{nguyenTinyMPCModelPredictiveControl2024} & ADMM & Crazyflie nano-quadrotor & MCU flight experiments & $\checkmark$ \\
+\textbf{This thesis} & \textbf{ADMM} & \textbf{Crazyflie nano-quadrotor} & \textbf{Custom FPGA PCB + flight tests} & \textbf{$\checkmark$} \\
+\hline
+\end{tabular}
+\caption{Comparison of representative MPC implementations on FPGA and related embedded control systems.}
+\label{tab:fpga_mpc_comparison}
+\end{table}
+
+The main contributions of this work can therefore be summarized as follows:
+
 \begin{itemize}
-    \item Co-design of the MPC algorithm and FPGA accelerator to achieve efficient parallel computation.  
-    \item Integration of the FPGA-based controller with the Crazyflie, including PCB design and deployment.  
-    \item Demonstration of a complete end-to-end system that offloads computation from a resource-constrained microcontroller while maintaining flexibility and real-time performance.
+\item Hardware--software co-design of an MPC solver and FPGA accelerator enabling efficient parallel computation of the ADMM iterations.
+\item Implementation of the solver using compressed matrix storage and fixed-point arithmetic tailored to FPGA execution.
+\item Design and fabrication of a custom PCB hosting the FPGA and interfacing directly with the Crazyflie platform.
+\item Deployment and experimental validation of the complete onboard system through real-world flight experiments.
 \end{itemize}
+
 \section{Preliminary work}
 \subsection{FPGA Selection and Sizing Considerations}
 

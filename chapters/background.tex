@@ -1,225 +1,190 @@
 \chapter{Background}
-\section{Introduction to Control Systems}
+\label{chap:background}
 
-A control system is a framework designed to regulate the behavior of dynamic systems so that their outputs follow a desired performance specification. Control systems are fundamental in engineering and applied sciences, as they enable the manipulation of system behavior through deliberate input actions to achieve stability, accuracy, and robustness, even in the presence of disturbances and uncertainties.
+\section{Model Predictive Control}
 
-Controlling a system entails the systematic adjustment of its inputs based on the current state and desired objectives to achieve a specified output. This process requires a precise understanding of the system’s dynamics and the implementation of strategies to regulate its behavior effectively.
+Model Predictive Control (MPC) is a control strategy that computes control inputs by solving a constrained optimal control problem over a finite prediction horizon. At each sampling instant, the controller predicts the future evolution of the system using a dynamical model and selects a sequence of control inputs that minimizes a cost function while satisfying constraints on states and inputs.
 
-\subsection{Fundamental Concepts}
+Only the first control input of the optimal sequence is applied to the system. At the next sampling instant, the optimization problem is solved again using updated state measurements. This strategy, commonly referred to as \textit{receding horizon control}, allows the controller to continuously adapt to disturbances and modeling errors while explicitly accounting for system constraints.
 
-\begin{itemize}
-\item \textbf{System} -- a system is defined as a set of components that interact to transform one or more inputs into corresponding outputs. Systems can be physical, such as mechanical, electrical, or thermal processes, or abstract, such as economic or biological models. The behavior of a system is governed by its internal structure and dynamic properties.
+MPC is particularly attractive for robotic systems and safety-critical applications because constraints can be incorporated directly into the control design. These constraints may represent actuator limits, safety boundaries, or physical restrictions of the system.
 
-\item \textbf{Input} -- The input represents the external action, excitation, or control signal applied to the system to influence its behavior. Inputs are typically chosen to drive the system toward a desired operational point or trajectory.
+\subsection{System Modeling for MPC}
 
-\item \textbf{State} -- The state of a system is a set of variables that captures its instantaneous condition and completely characterizes its future evolution, given the system dynamics and inputs. States are often represented in vector form in state-space analysis.
+The prediction model used by MPC is typically expressed in discrete-time state-space form
 
-\item \textbf{Output} -- The output is the measurable response of the system to its inputs and initial conditions. Outputs represent the quantities of interest in a control problem and are used to assess performance relative to design objectives.
+\begin{equation}
+x_{k+1} = f_d(x_k, u_k)
+\end{equation}
 
-\item {\textbf{Controllers and Feedback}} -- A controller is an algorithmic or physical entity that manipulates the system input based on available information to drive the system toward the desired output. Feedback refers to the mechanism by which information about the system output is measured and fed back into the controller to reduce the deviation from the desired performance. \\
-The integration of feedback results in a closed-loop system, wherein the controller continuously adjusts the input based on real-time output measurements. Closed-loop control enhances system stability, accuracy, and robustness to uncertainties. In contrast, an open-loop system operates without feedback and cannot compensate for disturbances or modeling errors.
-\end{itemize}
-\subsection{Mathematical Representation of Dynamical Systems}
-In control theory, a \textbf{dynamical system} is typically modeled through a set of equations that describe the evolution of its internal variables over time. For continuous-time nonlinear systems, the dynamics are commonly expressed in state-space form as
-\begin{equation} \begin{aligned}
-\dot{x}(t) &= f(x(t), u(t)) \\
-y(t) &= g(x(t), u(t))
-\end{aligned} \end{equation}
-where $ x(t) \in \mathbb{R}^n$ denotes the \textbf{state vector}, $u(t) \in \mathbb{R}^m$ the \textbf{input vector}, and $y(t) \in \mathbb{R}^p$ the \textbf{output vector}. The functions $f(\cdot)$ and $g(\cdot)$ capture the system's dynamics and output mapping, respectively, and may be nonlinear in general.
+where $x_k \in \mathbb{R}^n$ denotes the system state at time step $k$ and $u_k \in \mathbb{R}^m$ denotes the control input.
 
-\subsubsection{Linear Systems and Linear State-Space models}
-If the underlying relationships are linear, or can be approximated as such, the system dynamics can be written using a \textbf{linear time-invariant (LTI) state-space representation}:
-\begin{equation} \begin{aligned}
-\dot{x}(t) &= Ax(t) + Bu(t) \\
-y(t) &= Cx(t) +D u(t)
-\end{aligned} \end{equation}
-where $A \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times m}$, $C \in \mathbb{R}^{p \times n}$, $D \in \mathbb{R}^{p \times m}$ define the linear structure of the system. 
-% LTI models are fundamental in modern control theory because they allow he use of powerful tools from linear algebra, stability theory, and optimal control.
+For many control applications, the dynamics can be approximated using a linear time-invariant model
 
-\subsection{Linearization of Nonlinear Systems}
-Many real-world systems are inherently nonlinear; however, when operating around a specific equilibrium or nominal trajectory, it is often useful to approximate them by a linear model. This process, known as linearization, involves computing the Jacobian matrices of $f$ and $g$ at an equilibrium point $(x_e,u_e)$. \\
-The matrices of the resulting linearized system are, therefore, computed as:
-\begin{equation} \begin{aligned}
-\tilde{A} &= \left. \frac{\partial f}{\partial x} \right|_{(x,u)=(x_e,u_e)}
-\qquad 
-\tilde{B} = \left. \frac{\partial f}{\partial u} \right|_{(x,u)=(x_e,u_e)} \\[6pt]
-\tilde{C} &= \left. \frac{\partial g}{\partial x} \right|_{(x,u)=(x_e,u_e)}
-\qquad 
-\tilde{D} = \left. \frac{\partial g}{\partial u} \right|_{(x,u)=(x_e,u_e)}
-\end{aligned} \end{equation}
-The resulting linear system is defined on the deviation from the equilibrium point:
-\begin{equation} \begin{aligned}
-\delta\dot{x}(t) &= \tilde{A}\delta x(t) + \tilde{B}\delta u(t) \\
-\delta y(t) &= \tilde{C}\delta x(t) + \tilde{D} \delta u(t)
-\end{aligned} \end{equation}
+\begin{equation}
+x_{k+1} = A x_k + B u_k
+\end{equation}
 
-\subsection{Discrete-Time Modeling for Digital Control}
-In modern control applications, controllers are often implemented digitally. As a consequence, continuous-time system models must be converted into discrete-time form using a chosen sampling period $T_s$. The resulting discrete-time dynamical system is written as
-\begin{equation} \begin{aligned}
-x_{k+1} &= f_d(x_k,u_k) \\
-y_k &= g_d(x_k, u_k)
-\end{aligned} \end{equation}
-where $x_k$, $u_k$ and $y_k$ denote the state, input, and output sampled at time $t=kT_s$, and $f_d$, $g_d$ represent the discrete-time dynamics.
-For linear systems, or linearized models, discretization produces the discrete-time LTI representation
-\begin{equation} \begin{aligned}
-x_{k+1} &= A_d x_k + B_d u_k \\
-y_k &= C_d x_k + D_d u_k
-\end{aligned} \end{equation}
-Numerous methods exist for discretizing a system representation; however, a detailed discussion is beyond the scope of this thesis.
-\section{Overview of control techniques}
-Traditional control strategies can broadly be categorized into model-based and model-free approaches, depending on the extent to which the controller explicitly relies on a mathematical model of the plant dynamics.
-\subsection{Model-free Control}
-Model-free control techniques do not depend on an explicit mathematical model of the system dynamics. Instead, they rely on heuristic or data-driven principles to regulate the system. Although generally less precise than model-based strategies, they are attractive in applications where modeling is difficult or expensive. In the past years, model-free control such as Reinforcement Learning techniques have gained popularity because of their outstanding performances. However, they often lack strong theoretical guarantees, especially for safety-critical applications. Their reliance on data also introduces challenges related to stability, sample efficiency, and robustness.
-\subsection{Model-based Control}
-Model-based control methods require an explicit representation of the system, typically in state-space form, to design controllers that achieve stability, robustness, and performance objectives.
-% \subsubsection{Linear Quadratic Regulator (LQR)}
-For example, the \textbf{Linear Quadratic Regulator (LQR)} is a widely used optimal control technique for linear systems. It seeks a state-feedback control law of the form
-\begin{equation} \begin{aligned}
-u(t) &= -Kx(t)
-\end{aligned} \end{equation}
-that minimizes a quadratic performance cost, involving state deviations and control effort along an infinite horizon. LQR takes advantage of the knowledge of the system matrices $A$ and $B$ and provides optimal solutions for the assumed model. In this case there exist a closed-form solution to the optimal control problem.
-\subsection{Model Predictive Control (MPC)}
-Model Predictive Control relies on an optimization-driven approach. It uses the model of the system dynamics to predict future states over a finite horizon and selects control actions by solving an optimization problem that minimizes a cost function while respecting constraints. \\
-At each sampling instant, it solves a constrained optimization problem of the following form:
+where $A \in \mathbb{R}^{n \times n}$ and $B \in \mathbb{R}^{n \times m}$ are the system matrices.
+
+Although many physical systems exhibit nonlinear dynamics, linear models are often obtained by linearizing the system around a nominal operating point. The resulting linear approximation can provide sufficient accuracy for control design within a limited operating region.
+
+\subsection{Finite-Horizon Optimal Control}
+
+In MPC, the control problem is formulated over a finite prediction horizon of length $N$. At each sampling instant, the controller computes a sequence of control inputs that minimizes a cost function while respecting system dynamics and constraints.
+
+A general nonlinear MPC problem can be written as
+
 \begin{equation}
 \begin{aligned}
-\min_{u_0, \dots, u_{N-1}} \quad & \sum_{k=0}^{N-1} \ell(x_k, u_k) + \ell_f(x_N) \\
-\text{s.t.} \quad & x_{k+1} = f_d(x_k,u_k), \quad x_0 = x(t), \\
+\min_{u_0,\dots,u_{N-1}} \quad & 
+\sum_{k=0}^{N-1} \ell(x_k,u_k) + \ell_f(x_N) \\
+\text{s.t.} \quad &
+x_{k+1} = f_d(x_k,u_k), \quad x_0 = \hat{x}_k \\
 & x_k \in \mathcal{X}, \quad u_k \in \mathcal{U}.
 \end{aligned}
 \end{equation}
-Here, $x_k$ denotes the system state, $u_k$ the control input, and $\ell(\cdot), \ell_f(\cdot)$ are stage and terminal cost functions. \\
-In general, the cost function is chosen to be quadratic, in order to simplify the resolution of the optimal control problem. Quadratic costs lead to smooth and convex objective functions, which are easier to handle both algebraically and numerically. If the dynamics and/or the constraints are nonlinear, the resulting problem becomes a \textbf{nonlinear program (NLP)}, which is in general difficult to solve. A common approach in nonlinear MPC is to use \textbf{Sequential Quadratic Programming (SQP)}. SQP methods consist in taking successive linear (and affine) approximations of the dynamics and constraints around the current solution estimate, and solving the corresponding quadratic subproblems. The solution of each subproblem is then used to update the trajectory, gradually approximating the true solution. \\
-However, SQP methods are only \textbf{locally} convergent: they might converge to a local minimum or fail to converge if the initialization is poor or the problem is strongly non-convex. \\
-When the cost is quadratic, the dynamics are linear, and the constraints are convex, the resulting optimization problem is a quadratic program (QP). QPs benefit from strong theoretical guarantees, and many efficient solvers exist for them. In this case, the optimal control problem can be formulated as:
+
+Here $\ell(\cdot)$ and $\ell_f(\cdot)$ denote the stage and terminal cost functions, $\hat{x}_k$ is the estimated system state at the current sampling instant, and $\mathcal{X}$ and $\mathcal{U}$ represent admissible sets for states and inputs.
+
+When the system dynamics are linear, the model can be written as
+
+\begin{equation}
+x_{k+1} = A x_k + B u_k .
+\end{equation}
+
+Even when the true system is nonlinear, it is common to approximate the dynamics using a linear model obtained by linearizing the system around a nominal operating point. The resulting linear time-invariant approximation can provide sufficient accuracy for control within a limited operating region.
+
+If the dynamics are linear, the cost function is quadratic, and the constraints are convex, the MPC problem becomes a convex quadratic program of the form
+
 \begin{equation}
 \begin{aligned}
-\min_{u_0, \dots, u_{N-1}} \quad & \sum_{k=0}^{N-1} (x^\top _kQx_k + u^\top _kRu_k) + x_N^\top Px_N \\
-\text{s.t.} \quad & x_{k+1} = A_d x_k + B_d u_k, \quad k=0,...,N-1 \\
-\quad & x_0 = \hat{x}(t), \\
+\min_{u_0,\dots,u_{N-1}} \quad &
+\sum_{k=0}^{N-1} (x_k^\top Q x_k + u_k^\top R u_k) + x_N^\top P x_N \\
+\text{s.t.} \quad &
+x_{k+1} = A x_k + B u_k, \\
 & x_k \in \mathcal{X}, \quad u_k \in \mathcal{U}.
 \end{aligned}
 \end{equation}
-where $\mathcal{X}$ and $\mathcal{U}$ are polyhedra, defined as:
+
+This formulation results in a convex optimization problem that can be solved efficiently using quadratic programming algorithms.
+
+\section{Quadratic Programs in MPC}
+
+Many MPC formulations ultimately require solving a quadratic program (QP) of the form
+
 \begin{equation}
 \begin{aligned}
-\mathcal{X} &:= \{ x \mid Fx \le f \}\\
-\mathcal{U} &:= \{ u \mid Mu \le m \}
-\end{aligned}
-\end{equation}
-To keep the problem convex and well-posed, the following conditions have to be satisfied by the cost matrices:
-\begin{equation} \begin{aligned}
-Q \succeq 0, \quad R \succ 0, \quad P \succeq 0
-\end{aligned} \end{equation}
-
-\section{Linear MPC vs Nonlinear MPC} 
-Nonlinear MPC is, in principle, more accurate than linear MPC since it exploits the full nonlinear model of the system. However, the resulting optimization problem is non-convex, and convergence to the global optimum is not guaranteed; in practice, the solution quality strongly depends on initialization and solver behavior.
-
-Linear MPC, instead, allows the optimization problem to be solved to optimality with strong theoretical guarantees, and it performs well in practice even for highly nonlinear systems such as quadrupeds and humanoids. Thanks to frequent replanning and feedback, linear MPC can compensate for modeling errors and capture the dominant dynamics sufficiently well.
-Recent results have demonstrated that linear MPC is even capable of controlling reliable and efficient locomotion behaviors \cite{bishopSurprisingEffectivenessLinear2025a}, a notable outcome given the highly nonlinear nature of quadrupedal systems.
-
-
-\section{From MPC to Optimization Problems}
-In the following sections, we will focus only on solving QP for linear MPC, without loss of generality, because, as explained before, nonlinear MPC can be also approximated by a sequence of convex QP problems.\\
-A general quadratic program has the form:
-\begin{equation}
-\begin{aligned}
-\min_{x} \quad & \tfrac{1}{2} x^\top  H x + q^\top  x \\
-\text{s.t.} \quad & G x \leq h \\
-& A x = b
+\min_{z} \quad & \tfrac{1}{2} z^\top H z + q^\top z \\
+\text{s.t.} \quad & Gz \le h \\
+& Az = b .
 \end{aligned}
 \label{standardQP}
 \end{equation}
-where $H$ is positive semidefinite, otherwise the problem is non convex and hard to solve.\\
-For this problem we can define the Lagrangian function:
-\begin{equation} \begin{aligned}
-\mathcal{L}(x, \lambda, \mu) = \frac{1}{2} x^\top H x + q^\top x + \lambda^\top (A x - b) + \mu^\top (G x - h),
-\end{aligned} \end{equation}
-where \(\lambda\) and \(\mu\) are the Lagrange multipliers for equality and inequality constraints, respectively.
-The optimality conditions of this problem, also called Karush--Kuhn--Tucker (KKT) conditions, yield:
-\begin{equation} \begin{aligned}
-\textbf{Stationarity:} \quad 
-& H x + q + A^\top \lambda + G^\top \mu = 0, \\
-\textbf{Primal feasibility:} \quad 
-& A x = b, \\
-& G x \le h, \\
-\textbf{Dual feasibility:} \quad 
-& \mu \ge 0, \\
-\textbf{Complementarity:} \quad 
-& \mu_i \,\big( G_i x - h_i \big) = 0 
-\quad \forall i .
-\end{aligned} \end{equation}
-As we can see, due to the inequality constraints, which introduce a nonlinear complementarity condition in the KKT system, this is not a trivial problem to solve and a linear system solve is not enough. Next, we will provide an overview of traditional methods for solving this kind of problems.
-\subsection{Methods for solving QPs}
-\begin{itemize}
-    \item \textbf{Active-set methods} were the first widely used algorithms for QPs. They work by guessing which inequality constraints are active (binding) at the solution and iteratively updating this set. Active-set methods can be warm-started, which makes them efficient when solving a sequence of similar problems. However, in the worst case, they may need to explore many possible active sets, making them slow for large problems. \\
-    \item \textbf{Interior-point methods} became popular in the 1980s and are now commonly used in commercial solvers. These methods handle constraints using barrier functions and solve a series of unconstrained problems to approach the optimum. Interior-point methods are very robust and work well across a wide range of problems, but they are harder to warm-start and may not scale efficiently for extremely large QPs. \\
-    \item \textbf{First-order methods}, including operator splitting techniques such as the Alternating Direction Method of Multipliers (ADMM), only use gradient information and have very cheap computational steps. They are well suited for embedded or large-scale problems where modest accuracy is sufficient. First-order methods are simple to implement, can be distributed across multiple processors, and are effective for real-time applications. Their drawbacks are slower convergence to high accuracy and sensitivity to algorithm parameters.
-\end{itemize}
+
+Here $z$ represents the stacked vector of decision variables. If the matrix $H$ is positive semidefinite, the problem is convex and admits a globally optimal solution.
+
+\subsection{Optimality Conditions}
+
+The Lagrangian associated with the quadratic program is
+
+\begin{equation}
+\mathcal{L}(z,\lambda,\mu)
+=
+\frac{1}{2} z^\top H z
++
+q^\top z
++
+\lambda^\top (Az-b)
++
+\mu^\top (Gz-h)
+\end{equation}
+
+where $\lambda$ and $\mu$ denote the Lagrange multipliers corresponding to equality and inequality constraints.
+
+The optimal solution satisfies the Karush--Kuhn--Tucker (KKT) conditions
+
+\begin{equation}
+\begin{aligned}
+\textbf{Stationarity:} \quad &
+Hz + q + A^\top \lambda + G^\top \mu = 0 \\
+\textbf{Primal feasibility:} \quad &
+Az = b, \qquad Gz \le h \\
+\textbf{Dual feasibility:} \quad &
+\mu \ge 0 \\
+\textbf{Complementarity:} \quad &
+\mu_i (G_i z - h_i) = 0 \;\; \forall i .
+\end{aligned}
+\end{equation}
+
+These conditions characterize optimal solutions and form the basis of many numerical algorithms used to solve quadratic programs.
+
+\section{Optimization Algorithms for Embedded MPC}
+
+Several algorithmic approaches exist for solving quadratic programs arising in MPC.
+
+\subsection{Active-Set Methods}
+
+Active-set methods iteratively estimate which inequality constraints are active at the solution and solve a sequence of equality-constrained subproblems. These methods can be efficiently warm-started, which makes them attractive for MPC applications where successive optimization problems are closely related.
+
+However, the computational complexity can vary significantly depending on the number of active constraints and problem size.
+
+\subsection{Interior-Point Methods}
+
+Interior-point methods handle inequality constraints using barrier functions and solve a sequence of Newton systems that converge to the optimal solution. These methods provide strong theoretical guarantees and are widely used in general-purpose optimization solvers.
+
+However, their application in embedded settings is often limited by the computational and memory requirements associated with solving large Karush–Kuhn–Tucker (KKT) systems at each iteration. In addition, interior-point methods are generally less amenable to efficient warm-starting and fixed-iteration execution, which makes them less suitable for real-time control applications on resource-constrained platforms.
+
+\subsection{First-Order Methods}
+
+First-order methods rely primarily on gradient information and inexpensive iterations. Among these methods, operator splitting techniques such as the Alternating Direction Method of Multipliers (ADMM) have attracted significant interest for embedded optimization.
+
+ADMM decomposes the optimization problem into simpler subproblems that can often be solved efficiently. The resulting algorithm typically involves matrix-vector multiplications, projections onto constraint sets, and vector updates. These operations are well suited for parallel execution and hardware acceleration.
+
+Because first-order methods trade solution accuracy for computational simplicity, they are particularly attractive in real-time control applications where moderate solution accuracy is sufficient.
+
+\section{Real-Time Optimization Challenges}
+
+Unlike controllers such as PID or LQR, which compute control inputs through closed-form feedback laws, MPC requires solving an optimization problem at each control step. For systems with fast dynamics, the available time to compute the control input can be extremely limited.
+
+The computational cost of MPC depends on several factors, including the prediction horizon, the dimension of the system state, and the number of constraints. As these parameters increase, the complexity of the optimization problem grows, making real-time execution more challenging.
+
+Historically, MPC was first deployed in industrial process control applications where system dynamics were relatively slow and control cycles occurred on the order of seconds or minutes. In modern robotic systems, control frequencies can reach hundreds or thousands of Hertz, placing significantly stricter timing constraints on the optimization process.
+
+At the same time, improvements in single-thread CPU performance have slowed in recent years despite continued increases in transistor density. As a result, algorithmic efficiency and hardware-aware implementations are increasingly important for achieving real-time MPC performance.
 
 
-
-\section{The Challenge of Real-time Optimization for MPC}
-
-As described in the previous section, Model Predictive Control (MPC) is a powerful but computationally demanding control strategy for dynamical systems. Unlike classical controllers such as PID or LQR, which involve simple algebraic computations, MPC requires solving an optimization problem at each control step. The need to repeatedly solve such problems in real time is what makes MPC particularly challenging for fast or high-dimensional systems.
-
-Historically, MPC was first applied in the 1980s to the control of chemical industrial processes, where system dynamics are relatively slow and control hardware could accommodate significant computational requirements. In these applications, control cycles were on the order of seconds or minutes, allowing the use of general-purpose computers to solve the underlying optimization problems.
-
-In recent years, advances in computing power have made it possible to run MPC on systems with faster dynamics and higher update rates. Nevertheless, optimizing MPC for either very large problems (e.g., long prediction horizons or systems with many degrees of freedom) or very fast dynamics remains a challenge. This is particularly critical for modern applications such as robotics, autonomous vehicles, or embedded systems, where computational resources are constrained and power consumption must be minimized.
-
-Moreover, with the slowdown of Moore's law, relying solely on increasingly powerful CPUs is no longer a viable strategy for improving MPC performance. Simply waiting for faster hardware each year is no longer a reliable path, so alternative strategies are required. These include the development of tailored optimization algorithms that exploit problem structure, as well as solvers designed for specific hardware platforms to maximize computational efficiency.
 \begin{figure}[H]
-    \centering
-    \includegraphics[width=0.75\linewidth]{images/moore law.png}
-    \caption{Although transistor counts continue to increase in accordance with Moore’s Law, single-thread performance has reached a plateau.}
-    \label{fig:moore}
+\centering
+\includegraphics[width=0.75\linewidth]{images/moore law.png}
+\caption{Growth in transistor density has continued according to Moore's law, while improvements in single-thread CPU performance have slowed.}
+\label{fig:moore}
 \end{figure}
-This approach is generally referred to as \textbf{hardware-software co-design} \cite{optimizingAtAllScales}, in which the algorithm is carefully crafted and optimized with respect to:
-\begin{itemize}
-    \item the specific hardware on which it will run, and
-    \item the structure of the optimization problem it is intended to solve.
-\end{itemize}
-By co-designing algorithms and hardware, one can achieve real-time performance even on embedded platforms with limited computational resources.
 
 
-\section{Compute Hardware Platforms}
-In this section, we review the different computing platforms commonly used to solve optimization problems, highlighting the strengths and challenges of each class.
+\section{Hardware Platforms for Real-Time Optimization}
 
-\subsection{CPU}
-Central Processing Units (CPUs) are versatile processors capable of performing fast sequential computations. They are widely used in both desktop and embedded applications, and are the platforms most commonly employed to solve optimization problems due to their general-purpose nature and broad software support. 
+Different computing architectures offer different trade-offs for implementing optimization algorithms.
+\subsection{Microcontrollers and CPUs}
 
-In the context of embedded systems and robotics, microcontrollers (MCUs) are a special class of CPUs that are particularly attractive because of their small size, low power consumption, and ease of integration. However, many MCUs lack dedicated floating-point units (FPUs), which means that floating-point operations must often be emulated in software, significantly increasing computation time. Additionally, CPUs execute operations sequentially, limiting the potential for parallelization and reducing scalability for larger or more complex optimization problems.
+Central Processing Units (CPUs) are general-purpose processors capable of executing complex control algorithms with strong software support. In embedded systems, microcontrollers (MCUs) represent a class of low-power CPUs widely used in robotics and control applications.
 
-Despite these limitations, recent advances in algorithm design and computational techniques have enabled the deployment of MPC and optimization algorithms even on very small MCUs. Approaches such as \textbf{Explicit MPC} \cite{baoticEfficientOnLineComputation2008}, in which the optimal control policy is precomputed offline as a piecewise affine function and then retrieved at runtime via a lookup table, allow the control law to be evaluated extremely quickly without solving an optimization problem online. Other approaches, such as \textbf{TinyMPC} \cite{nguyenTinyMPCModelPredictiveControl2024}, precompute and cache matrix factorizations to enable very fast online computation that is division- and inversion-free, significantly reducing computational load on resource-constrained microcontrollers.
+Nevertheless, specialized algorithmic approaches have enabled MPC deployment even on very resource-constrained platforms. At the extreme end of embedded systems, \textit{TinyMPC} demonstrates linear MPC on microcontrollers by precomputing and caching matrix factorizations and using division-free updates, enabling real-time QP solving on devices with very limited computational resources~\cite{nguyenTinyMPCModelPredictiveControl2024}. While this shows that MPC can run on board small quadrotors, the microcontroller is often heavily utilized, leaving limited computational headroom for sensing, estimation, or higher-level tasks.
 
-\subsection{GPU}
-Graphics Processing Units (GPUs) are highly parallel computing platforms designed to perform many operations simultaneously. They implement the \textbf{Single Instruction, Multiple Data (SIMD)} paradigm, in which a single instruction is applied concurrently to multiple data elements. This architecture allows GPUs to achieve very high throughput for linear algebra and other operations that can be vectorized, making them particularly attractive for solving large-scale optimization problems and MPCs with long prediction horizons or high-dimensional systems.
+\subsection{Graphics Processing Units}
 
-Recent works have demonstrated that MPC solvers can indeed be efficiently implemented on GPUs \cite{duGATOGPUAcceleratedBatched2025, adabagMPCGPURealTimeNonlinear2024a, schubigerGPUAccelerationADMM2020}, taking advantage of their massive parallelism to accelerate online computation. 
+Graphics Processing Units (GPUs) provide massive data-level parallelism by executing the same instruction across large arrays of processing units. This architecture makes GPUs particularly well suited for linear algebra operations and large-scale optimization problems.
 
-However, GPUs have two main limitations:
-\begin{itemize}
-    \item \textbf{High power consumption:} GPUs typically require significant energy to operate, which limits their suitability for embedded applications with strict energy budgets.
-    \item \textbf{Limited compute flow flexibility:} The SIMD paradigm enforces that the same instruction is applied across large arrays of data. This makes it challenging to efficiently implement algorithms that require heterogeneous operations or branching, which can reduce performance for some optimization routines.
-\end{itemize}
+Several works have demonstrated GPU-accelerated MPC implementations. For example, ADMM-based solvers have been mapped efficiently to GPU architectures~\cite{schubigerGPUAccelerationADMM2020}, and real-time nonlinear MPC implementations exploiting GPU parallelism have been reported for high-performance robotic applications~\cite{adabagMPCGPURealTimeNonlinear2024a}. While GPUs can provide substantial computational throughput, their power consumption and hardware requirements often make them less suitable for small embedded platforms.
 
-\subsection{FPGA}
-Field-Programmable Gate Arrays (FPGAs) provide highly parallel computation with deterministic timing. They allow the custom design of arithmetic pipelines and can perform multiple operations simultaneously, enabling low-latency execution of linear algebra routines. Floating-point operations on FPGAs are, however, resource-intensive and may require careful optimization to achieve acceptable performance.  
+\subsection{Field-Programmable Gate Arrays}
 
-A wide range of FPGA platforms is available, spanning from small, low-power devices suitable for embedded applications to large, high-end devices designed for computationally intensive tasks. This flexibility allows FPGAs to be tailored to both energy-constrained systems and large-scale optimization problems requiring significant computational resources.
+Field-Programmable Gate Arrays (FPGAs) allow the implementation of custom hardware pipelines tailored to specific algorithms. By exploiting fine-grained parallelism and deterministic execution, FPGAs can achieve very low latency for linear algebra and optimization routines.
 
-\subsection{Alternative Computing Platforms}
-Emerging computing platforms, such as hardware accelerators, neuromorphic processors \cite{aimoneNeuromorphicComputingTheoretical2025, theilmanSolvingSparseFinite2025}, and optical or photonic computing systems, offer opportunities to implement alternative solver architectures with the goal of reducing latency and energy consumption for MPC .
+Between the resource-constrained microcontroller implementations and high-throughput GPU solutions, FPGAs offer a middle ground for embedded MPC deployment. Fixed-point MPC solvers can be implemented directly in hardware and executed in parallel with a host processor, offloading the most computationally intensive operations while remaining compatible with small robotic platforms~\cite{azemFPGABasedNeuralThrust2024}. In addition, learning-based controllers, including neural network policies trained through reinforcement learning and deployed on FPGAs, have been explored for agile quadrotor control, trading some of the guarantees of model-based MPC for improved adaptability in uncertain environments.
 
-These platforms are particularly attractive for specialized applications requiring extremely low-latency or highly energy-efficient computation.
+\subsection{Emerging Computing Platforms}
 
-\subsubsection{Challenges of Alternative Computing Platforms}
-Despite their potential, alternative computing platforms face several challenges:
-\begin{itemize}
-    \item They are generally less general-purpose than CPUs and GPUs.
-    \item Many rely on non–von Neumann architectures, which are less mature and less widely understood.
-    \item Hardware integration is often platform-specific and requires tight hardware–software co-design.
-    \item The software stack must be highly optimized and tailored to the target hardware.
-    \item These platforms are not yet widely adopted, although interest and adoption are steadily increasing.
-    \item Numerical precision is often limited (e.g., fixed-point or reduced precision), requiring careful algorithm design to ensure convergence in the presence of quantization errors.
-\end{itemize}
+Emerging computing platforms, including neuromorphic processors and photonic computing systems, have also been investigated for accelerating optimization algorithms. These architectures offer alternative computational paradigms that may enable new approaches to solving optimization problems.
+
+Although promising, these technologies remain relatively immature and often require specialized programming models and hardware--software co-design.
