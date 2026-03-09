@@ -1,4 +1,4 @@
-\chapter{FPGA implementation}
+\chapter{Hardware–Algorithm Co-Design and FPGA Implementation}
 \label{chap:fpga}
 
 In this chapter, we describe the complete hardware-–algorithm co-design process leading to the implementation of the ADMM algorithm on an FPGA and its deployment on a custom-designed PCB mounted on a Crazyflie platform, enabling efficient real-time flight control.
@@ -181,7 +181,7 @@ The following implementation details are noteworthy:
 
 \begin{itemize}
     \item The superscript $\cdot^+$ denotes the value at the next iteration.
-    \item The vectors $x$, $y$, and $z$ are represented using fixed-point arithmetic with a predetermined number of bits (e.g., 24 bits).
+    \item The vectors $x$, $y$, and $z$ are represented either using fixed-point arithmetic or single precision floating point.
     \item The symbol $\cdot$ represents matrix multiplication.
     \item The penalty parameter $\rho$ is chosen as a power of 2 to enable efficient bit-shift operations.
     \item $\Pi_{[\ell,u]}$ denotes clipping between the bounds $\ell$ and $u$, which can be optimized for efficient hardware implementation.
@@ -346,33 +346,6 @@ It provides a good balance between memory efficiency and computational speed, al
 \end{algorithmic}
 \end{algorithm}
 
-% the important thing to show is forward and sparse matvec, then admm is just writing these together, nothing interesting\begin{algorithm}
-% \caption{ADMM Iteration}
-% \begin{algorithmic}[1]
-%  \Comment{\textbf{Step 1: Solve linear system} $Kx = A^T(\rho z - y)$}
-% \State $\text{tmp} \gets \textsc{ForwardSubstitution}(L, b)$
-% \State $x \gets \textsc{BackwardSubstitution}(L^T, \text{tmp})$
-% \State
-% \State \Comment{\textbf{Step 2: Update $z$ and $y$}}
-% \For{$i = 0$ \textbf{to} $m-1$}
-%     \State $\text{Ax}[i] \gets \sum_{j} A_{\text{data}}[i,j] \cdot x[A_{\text{indices}}[i,j]]$ \Comment{Sparse $Ax$}
-%     \If{$i < 12$} \Comment{Equality constraints}
-%         \State $z[i] \gets x_{\text{init}}[i]$
-%     \ElsIf{$i \geq \text{START\_INEQ}$} \Comment{Inequality constraints}
-%         \State $z[i] \gets \text{Ax}[i] + y[i]/\rho$
-%         \State $z[i] \gets \max(u_{\min}, \min(z[i], u_{\max}))$ \Comment{Projection}
-%     \Else
-%         \State $z[i] \gets 0$ \Comment{Free constraints}
-%     \EndIf
-%     \State $y[i] \gets y[i] + \rho \cdot (\text{Ax}[i] - z[i])$ \Comment{Dual update}
-%     \State $b_{\text{tmp}}[i] \gets \rho \cdot z[i] - y[i]$
-% \EndFor
-% \State
-% \State \Comment{\textbf{Step 3: Prepare RHS for next iteration}}
-% \State $b \gets A^T b_{\text{tmp}}$
-% \end{algorithmic}
-% \end{algorithm}
-
 
 Once compact matrix storage formats are defined, the solver implementation is structured to efficiently map ADMM iterations onto FPGA hardware. Beyond reducing memory usage, a primary goal is to ensure predictable and pipeline-friendly execution patterns, minimizing costly memory accesses.
 
@@ -391,9 +364,54 @@ The same principle applies to both forward and backward substitution, with the w
 
 The remaining parts of the ADMM iteration are similarly structured to maintain sequential and predictable memory access. Sparse matrix-vector multiplications process rows sequentially, multiplying only stored nonzero elements, enabling efficient scheduling of multiply–accumulate operations.
 
-Solver state variables persist across ADMM iterations and are stored in on-chip memory, allowing iterations to proceed without repeated initialization overhead. Combined with fixed-point arithmetic and shift-based scaling for penalty parameters, this ensures low hardware resource usage while maintaining sufficient numerical precision for control.
+\subsection{Floating-Point vs Fixed-Point Datatypes}
 
-Overall, the implementation emphasizes local data reuse, predictable execution flow, and minimal memory traffic. The sliding window mechanism plays a central role in achieving these goals, enabling deterministic and low-latency solver execution suitable for high-frequency control loops on embedded FPGA platforms.
+The solver is implemented in a datatype-agnostic manner using template-based definitions in the HLS code. As a result, the same implementation can be synthesized either with IEEE~754 single-precision floating-point arithmetic or with fixed-point arithmetic by modifying a single datatype definition.
+
+In the fixed-point configuration the following datatype is used:
+
+\begin{verbatim}
+typedef ap_fixed<32,10, AP_RND, AP_SAT> fp_t;
+\end{verbatim}
+
+This definition specifies a 32-bit fixed-point number with 10 integer bits (including the sign bit) and 22 fractional bits. The template parameters also define the rounding and overflow behavior. The \texttt{AP\_RND} mode enables rounding to the nearest representable value during arithmetic operations, which improves numerical accuracy compared to simple truncation. The \texttt{AP\_SAT} mode enables saturation on overflow, ensuring that values exceeding the representable range are clamped to the maximum or minimum representable value rather than wrapping around. This behavior improves numerical robustness and prevents instability due to arithmetic overflow.
+
+Both floating-point and fixed-point variants of the solver were synthesized and evaluated. In terms of control performance, the difference between the two representations was negligible in simulation. However, the fixed-point implementation provides advantages in hardware efficiency, including reduced execution latency and lower energy consumption. For this reason, the fixed-point implementation is used in the flight experiments presented in the following chapters.
+
+It is important to note that during HLS \emph{software simulation} the floating-point version executes significantly faster than the fixed-point version. Floating-point arithmetic is executed directly by the host processor's hardware floating-point unit, while the \texttt{ap\_fixed} datatype must emulate fixed-point arithmetic in software, including the rounding and saturation behavior specified by \texttt{AP\_RND} and \texttt{AP\_SAT}. As a result, HLS simulation of the fixed-point implementation is typically an order of magnitude slower than the floating-point version. This difference affects only the software simulation phase and does not reflect the performance of the synthesized hardware implementation.
+
+\subsection{Warm Starting of the Solver}
+
+The solver uses a simple warm-starting strategy in which all optimization variables are preserved between successive MPC solves. Specifically, the primal variables, dual variables, and Lagrange multipliers are maintained across control iterations and used as the initial point for the next ADMM solve.
+
+More advanced warm-starting techniques commonly used in MPC involve shifting the predicted trajectories forward in time in order to align the solution with the new optimization horizon. In the present implementation this strategy is not employed.
+
+The controller operates at a significantly higher rate than the MPC prediction step. Consequently, the optimization problem changes only slightly between consecutive solver executions. Under these conditions, directly reusing the previous solution provides an effective initialization without requiring explicit horizon shifting.
+
+\subsection{Handling of the \( \rho \) Parameter}
+
+To simplify the hardware implementation, the ADMM penalty parameter \( \rho \) is constrained to be a power of two. This design choice enables efficient implementation for both fixed-point and floating-point arithmetic.
+
+In the fixed-point implementation, scaling by \( \rho \) can be realized as a bit-shift operation, which avoids the need for a full multiplication unit. In the floating-point implementation, the scaling is performed using the \texttt{ldexp} function from the C++ standard library, which corresponds to exponent adjustment and synthesizes to simpler hardware than a general floating-point multiplier.
+
+Following the approach used in \texttt{OSQP}, the implementation supports two distinct \( \rho \) values: one associated with equality constraints and one associated with inequality constraints. Per-variable penalty parameters are not supported. Restricting the solver to two global values allows efficient implementation while retaining sufficient flexibility for practical tuning.
+
+
+\subsection{Accumulator Data Width}
+
+Many operations in the solver consist of multiply–accumulate sequences, such as those arising in dot products and sparse matrix–vector multiplications. In the fixed-point implementation, these operations require careful selection of the accumulator register width in order to prevent numerical overflow.
+
+To ensure safe accumulation, the accumulator is implemented with a wider bit width than the input operands. This additional precision allows intermediate sums of multiple products to be represented without overflow while maintaining the desired numerical accuracy of the solver.
+
+\subsection{Setpoint Feeding}
+
+The MPC solver is formulated using a delta-state representation. In this formulation, the optimization variables represent deviations from a reference state rather than absolute states. The reference setpoint is therefore handled by the microcontroller, which computes the difference between the current state and the desired setpoint and sends this deviation to the FPGA solver.
+
+A limitation of this approach is that the solver assumes the reference setpoint remains constant over the entire prediction horizon. This assumption is appropriate for point-to-point transitions, where the objective is to stabilize the system at a fixed target. However, when tracking dynamic trajectories, improved performance can be achieved by providing a time-varying reference sequence and allowing the solver to exploit trajectory preview.
+
+To reduce communication overhead between the FPGA and the microcontroller, the system includes the option to store precomputed reference trajectories directly in the FPGA memory. In this configuration, the FPGA can access the reference sequence locally during the MPC optimization without requiring continuous updates from the microcontroller.
+
+This approach introduces a trade-off between trajectory storage and MPC horizon length, as both consume the limited on-chip BRAM resources. In the current implementation, horizons of approximately 70--80 steps approach the available BRAM capacity. For typical horizons between 20 and 40 steps, it is possible to store trajectories containing up to approximately 3000 reference points within the FPGA memory.
 
 \section{FPGA Onboard: PCB Design}
 
@@ -582,6 +600,7 @@ The control loop is synchronized with the FPGA execution. Since FPGA computation
 
 By setting the SPI at 12MHz clock, the whole transaction (sending current state and retrieving the control commands) takes around $100\mu s$.
 
+\chapter{Experimental Evaluation}
 \section{Solver Benchmarking}
 In this section we will evaluate the FPGA-based MPC controller.
 
@@ -765,7 +784,7 @@ Figure~\ref{fig:energy_k10} shows that the fixed-point FPGA implementation consi
 
 The improvement-factor plot (Figure~\ref{fig:improvement_factors_k10}) summarizes this directly as speedup-like ratios in \(x\): fixed-point FPGA reaches about \(5.5\times\) to \(15.9\times\) lower energy and \(88\times\) to \(244\times\) lower EDP than TinyMPC, while floating-point FPGA still improves over TinyMPC by about \(2.7\times\) to \(5.4\times\) in energy and \(16.7\times\) to \(32.5\times\) in EDP. The overall message is that fixed-point co-design improves both dimensions at once: it reduces execution time and also reduces energy, with the EDP metric showing the largest aggregate benefit.
 
-\section{Embedded Deployment and Experimental Validation}
+\section{Onboard Flight Experiments}
 
 This section presents two experimental demonstrations designed to evaluate the practical impact of the FPGA-accelerated MPC solver in closed-loop control. The experiments are conducted on the Crazyflie Brushless~2.1 quadcopter in an indoor motion-capture arena. In both experiments the control loop runs at \(500\,\mathrm{Hz}\), corresponding to a control period of \(2\,\mathrm{ms}\). The objective of these demonstrations is to assess how the computational capabilities of the FPGA implementation influence closed-loop control performance in realistic flight conditions.
 
