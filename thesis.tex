@@ -83,6 +83,31 @@ Chapter~\ref{chap:model} introduces the Crazyflie quadrotor platform, derives th
 Chapter~\ref{chap:fpga} presents the ADMM-based solver architecture and describes its implementation using FPGA acceleration and hardware--software co-design. 
 Chapter~\ref{chap:neuromorphic} explores the feasibility of mapping optimization algorithms to neuromorphic hardware using Intel's Loihi architecture. 
 Finally, Chapter~\ref{chap:conclusion} summarizes the contributions of the thesis and outlines directions for future research.
+
+\subsection{Code and Hardware Availability}
+
+All software and hardware artifacts developed as part of this thesis are released as open-source
+repositories to support reproducibility and further research. The main components of the system
+are available at the following locations:
+
+\begin{itemize}
+\item \textbf{PCB design}: Custom FPGA expansion board for the Crazyflie platform.\\
+\url{https://github.com/A2R-Lab/Crazyflie_FPGA_Deck}
+
+\item \textbf{FPGA solver implementation}: Includes the Python reference model, code generation
+tools, the Vitis HLS implementation of the ADMM solver, and the Vivado integration used to
+generate the final FPGA bitstream.\\
+\url{https://github.com/A2R-Lab/ADMM_FPGA}
+
+\item \textbf{Crazyflie firmware}: Modified Crazyflie firmware enabling communication with the
+FPGA accelerator and integration of the MPC controller within the flight stack.\\
+\url{https://github.com/A2R-Lab/crazyflie_fpga_firmware}
+
+\item \textbf{ROS2 interface}: ROS2 integration for motion capture, trajectory streaming,
+and high-level control of the Crazyflie platform.\\
+\url{https://github.com/A2R-Lab/ros2-crazyflie-mocap}
+\end{itemize}
+
 %------------------------------------------------
 \include{chapters/background}
 \include{chapters/problem_formulation}
