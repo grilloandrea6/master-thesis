@@ -45,66 +45,72 @@ The results demonstrate that hardware-aware solver design can significantly impr
 
 \maketoc
 
-
 %-------------------------------------------
 \chapter{Introduction}
 
 \section{Motivation and Problem Statement}
 
-Robotic systems rely on feedback control to regulate their behavior and accomplish tasks in dynamic environments. In many applications, controllers must operate under strict physical and safety constraints, including actuator limits, workspace boundaries, and stability requirements. Model Predictive Control (MPC) provides a principled framework to address these challenges by repeatedly solving a constrained optimization problem that predicts the future evolution of the system and selects control inputs that minimize a cost function while satisfying constraints.
+Robotic systems rely on feedback control to regulate their behavior and accomplish tasks in dynamic and uncertain environments. In many applications, the controller must operate while satisfying physical and safety constraints such as actuator limits, workspace boundaries, and stability requirements. Model Predictive Control (MPC) provides a principled framework to address these challenges by repeatedly solving a constrained optimization problem that predicts the future evolution of the system and computes control inputs that minimize a cost function while enforcing constraints.
 
-Despite its advantages, the practical deployment of MPC in embedded robotic systems remains challenging. At each control step, linear MPC requires solving a quadratic program (QP) whose computational cost depends on the prediction horizon, the system dimension, and the number of constraints. Systems with fast or unstable dynamics require high control frequencies, which impose strict latency constraints on the optimization process. These requirements are difficult to meet on resource-constrained platforms, where computational power, memory, and energy consumption are limited.
+Despite its advantages, the practical deployment of MPC in embedded robotic systems remains challenging. At each control step, linear MPC requires solving a quadratic program (QP) whose computational cost depends on the prediction horizon, the system dimension, and the number of constraints. For systems with fast or unstable dynamics, the controller must operate at high frequencies, which imposes strict latency requirements on the optimization process. These requirements are difficult to satisfy on embedded platforms, where computational power, memory, and energy availability are severely limited.
 
-This challenge is particularly evident in small aerial robots such as the Crazyflie nano-quadrotor. These platforms must execute control loops at high rates to maintain stable flight while operating under tight constraints on size, weight, and power. At the same time, the onboard computational resources available for control are severely limited compared to those of larger robotic systems. As a result, many implementations of advanced control algorithms rely on simplified controllers or off-board computation, which restricts the ability to handle constraints directly within the onboard control loop.
+This challenge is particularly pronounced for small aerial robots such as the Crazyflie nano-quadrotor. These platforms must execute control loops at high rates to maintain stable flight while operating under tight constraints on size, weight, and power consumption. At the same time, the onboard microcontroller provides only limited computational resources compared to larger robotic systems. As a result, many implementations of advanced control algorithms on nano-quadrotors rely either on simplified controllers or on off-board optimization, where the control inputs are computed on an external computer and transmitted to the robot. While off-board computation enables the use of more complex algorithms, it introduces communication dependencies and prevents the controller from operating fully onboard.
 
-In the specific case of linear MPC for the Crazyflie platform, the available options for onboard deployment are limited. To the best of the author's knowledge, TinyMPC is currently the only solver specifically designed to enable linear MPC execution within the computational constraints of the platform. Most existing works that apply optimization-based control to nano-quadrotors rely on off-board computation, where the optimization problem is solved on an external computer and the resulting control commands are transmitted to the robot. While this approach enables the use of more complex algorithms, it introduces communication dependencies and prevents the controller from operating fully onboard.
+In the specific case of linear MPC for the Crazyflie platform, the available options for fully onboard execution are limited. To the best of the author's knowledge, TinyMPC is currently the only solver specifically designed to enable real-time MPC within the computational constraints of the Crazyflie microcontroller. While this approach demonstrates that MPC can be deployed on such platforms, the limited computational resources significantly restrict the size of the optimization problem that can be solved at each control step. In particular, the number of solver iterations that can be executed within a high-frequency control loop is severely constrained, which limits the achievable prediction horizon and reduces the ability to handle constraints effectively. In practice, many experimental demonstrations using TinyMPC therefore operate at reduced control rates when constraints are present.
+
+These limitations highlight a fundamental challenge in embedded optimization-based control: achieving sufficiently fast solution times to enable constrained MPC at high control frequencies on resource-constrained hardware. Addressing this challenge requires not only efficient optimization algorithms but also computational architectures capable of executing the solver with low latency and predictable timing.
 
 \section{Hardware-Aware MPC for Embedded Systems}
 
-One promising approach to address these limitations is the use of hardware-aware algorithm design. By exploiting the structure of the optimization problems that arise in MPC, it is possible to design solver architectures that are well suited for hardware acceleration. In particular, first-order optimization methods such as the Alternating Direction Method of Multipliers (ADMM) expose computational patterns that can be efficiently implemented on specialized hardware platforms.
+One promising approach to overcome these limitations is hardware--algorithm co-design, in which the structure of the optimization problem and the characteristics of the computing platform are jointly considered during solver design. In the context of MPC, the quadratic programs that arise from the control formulation exhibit a structured computational pattern that can be exploited to improve efficiency.
 
-Field-Programmable Gate Arrays (FPGAs) provide fine-grained parallelism and deterministic execution, making them attractive candidates for accelerating the iterative computations required by MPC solvers. By mapping the most computationally intensive operations of the solver to dedicated hardware units, it becomes possible to significantly reduce solver latency while maintaining the flexibility required for embedded robotic applications.
+First-order optimization methods such as the Alternating Direction Method of Multipliers (ADMM) are particularly attractive for embedded implementations. These methods rely on iterative updates composed primarily of matrix--vector operations and simple projection steps. The resulting computational structure is regular and predictable, making it well suited for implementation on specialized hardware architectures.
 
-This thesis investigates the deployment of linear MPC on resource-constrained robotic platforms through hardware-aware solver design and acceleration. The central idea is to exploit the structure of the MPC quadratic program and implement the most computationally demanding operations on an FPGA, enabling high-rate execution of the optimization loop while respecting the limitations of embedded hardware.
+Field-Programmable Gate Arrays (FPGAs) provide a flexible platform for implementing such hardware accelerators. Unlike general-purpose processors, FPGAs allow the creation of custom datapaths tailored to specific computational workloads. This enables fine-grained parallelism, deterministic execution timing, and efficient use of on-chip memory resources. By mapping the most computationally demanding components of the MPC solver to dedicated hardware units, it becomes possible to significantly reduce solver latency while maintaining the flexibility required for embedded robotic applications.
+
+This thesis investigates the deployment of linear MPC on resource-constrained robotic platforms through hardware-aware solver design and FPGA acceleration. The central idea is to offload the computationally intensive components of the MPC optimization loop to an FPGA while maintaining the rest of the control pipeline on the robot's microcontroller. By exploiting the structure of the MPC quadratic program and the predictable computational pattern of the ADMM algorithm, the proposed architecture enables significantly faster solver execution than is possible on the microcontroller alone. This allows constrained MPC problems with longer horizons and more solver iterations to be executed within the timing constraints of high-rate control loops.
 
 \section{Contributions and Thesis Organization}
 
 The main contributions of this work are as follows:
+
 \begin{itemize}
-\item The design of an ADMM-based solver architecture tailored for hardware acceleration in embedded MPC applications.
-\item A hardware--software co-design that integrates an FPGA-accelerated solver within the control pipeline of a quadrotor platform.
-\item The deployment and experimental evaluation of the proposed approach on a Crazyflie nano-quadrotor performing constrained control tasks.
-\item A comparative analysis demonstrating significant performance improvements over the embedded MPC baseline provided by TinyMPC.
-\item A preliminary investigation of neuromorphic computing as a potential alternative hardware substrate for optimization-based control algorithms.
+\item The design of an ADMM-based solver architecture tailored for hardware acceleration in embedded MPC applications, exploiting the structure of the quadratic programs that arise in linear MPC.
+
+\item A hardware--software co-design that integrates an FPGA-accelerated optimization solver within the control pipeline of a quadrotor platform while preserving compatibility with the Crazyflie firmware architecture.
+
+\item The implementation of a custom FPGA expansion board and the deployment of the proposed MPC controller on a Crazyflie nano-quadrotor performing constrained control tasks at high control frequencies.
+
+\item An experimental evaluation demonstrating that the proposed FPGA-accelerated solver enables significantly larger prediction horizons and a greater number of solver iterations per control step compared to the embedded TinyMPC baseline.
+
+\item A preliminary investigation of neuromorphic computing as an alternative hardware substrate for optimization-based control algorithms.
 \end{itemize}
-The remainder of this thesis is organized as follows. 
-Chapter~\ref{chap:background} reviews the principles of Model Predictive Control, the structure of the quadratic programs that arise in MPC, and the computational challenges associated with real-time optimization on embedded systems. 
-Chapter~\ref{chap:model} introduces the Crazyflie quadrotor platform, derives the linear system model used for control, and formulates the MPC optimization problem. 
-Chapter~\ref{chap:fpga} presents the ADMM-based solver architecture and describes its implementation using FPGA acceleration and hardware--software co-design. 
-Chapter~\ref{chap:neuromorphic} explores the feasibility of mapping optimization algorithms to neuromorphic hardware using Intel's Loihi architecture. 
-Finally, Chapter~\ref{chap:conclusion} summarizes the contributions of the thesis and outlines directions for future research.
+
+The remainder of this thesis is organized as follows.
+\begin{itemize}
+    \item Chapter~\ref{chap:background} reviews the principles of Model Predictive Control, the structure of the quadratic programs that arise in MPC, and the computational challenges associated with real-time optimization on embedded systems.
+    \item Chapter~\ref{chap:model} introduces the Crazyflie quadrotor platform, derives the linear system model used for control, and formulates the MPC optimization problem.
+    \item Chapter~\ref{chap:fpga} presents the ADMM-based solver architecture and describes its implementation using FPGA acceleration and hardware--software co-design.
+    \item Chapter~\ref{chap:expev} presents the experimental evaluation of the proposed controller, including benchmarking of solver performance and real-world experiments on the Crazyflie platform performing constrained control tasks.
+    \item Chapter~\ref{chap:neuromorphic} explores the feasibility of mapping optimization algorithms to neuromorphic hardware using Intel's Loihi architecture.
+    \item Finally, Chapter~\ref{chap:conclusion} summarizes the contributions of the thesis and outlines directions for future research.
+\end{itemize}
 
 \subsection{Code and Hardware Availability}
 
-All software and hardware artifacts developed as part of this thesis are released as open-source
-repositories to support reproducibility and further research. The main components of the system
-are available at the following locations:
+All software and hardware artifacts developed as part of this thesis are released as open-source repositories to support reproducibility and further research. The main components of the system are available at the following locations:
 
 \begin{itemize}
 \item \textbf{PCB design}: Custom FPGA expansion board for the Crazyflie platform.\\
 \url{https://github.com/A2R-Lab/Crazyflie_FPGA_Deck}
 
-\item \textbf{FPGA solver implementation}: Includes the Python reference model, code generation
-tools, the Vitis HLS implementation of the ADMM solver, and the Vivado integration used to
-generate the final FPGA bitstream.\\
+\item \textbf{FPGA solver implementation}: Includes the Python reference model, code generation tools, the Vitis HLS implementation of the ADMM solver, and the Vivado integration used to generate the final FPGA bitstream.\\
 \url{https://github.com/A2R-Lab/ADMM_FPGA}
 
-\item \textbf{Crazyflie firmware}: Modified Crazyflie firmware enabling communication with the
-FPGA accelerator and integration of the MPC controller within the flight stack.\\
+\item \textbf{Crazyflie firmware}: Modified Crazyflie firmware enabling communication with the FPGA accelerator and integration of the MPC controller within the flight stack.\\
 \url{https://github.com/A2R-Lab/crazyflie_fpga_firmware}
 
-\item \textbf{ROS2 interface}: ROS2 integration for motion capture, trajectory streaming,
-and high-level control of the Crazyflie platform.\\
+\item \textbf{ROS2 interface}: ROS2 integration for motion capture, trajectory streaming, and high-level control of the Crazyflie platform.\\
 \url{https://github.com/A2R-Lab/ros2-crazyflie-mocap}
 \end{itemize}
 
