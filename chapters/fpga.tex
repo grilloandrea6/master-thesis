@@ -634,7 +634,7 @@ For FPGA runs, as the execution time is deterministic, only a single run is meas
     \label{fig:speedup_k10}
 \end{figure}
 
-Figure~\ref{fig:compare_avg} provides a direct controlled comparison at \(k=10\): all implementations scale approximately linearly with horizon, but with clearly separated slopes. Figure~\ref{fig:speedup_k10} shows that this advantage is stable across horizons, i.e., FPGA acceleration is not limited to one specific operating point.
+Figure~\ref{fig:compare_avg} provides a direct controlled comparison at \(k=10\): all implementations scale approximately linearly with horizon, but with clearly separated slopes. Figure~\ref{fig:speedup_k10} shows that this advantage remains nearly stable across prediction horizons. The speedup is lower for very short horizons, where the fixed communication overhead represents a larger fraction of the total execution time.
 
 Median time per ADMM iteration per horizon step is:
 \begin{itemize}
@@ -650,7 +650,7 @@ Median time per ADMM iteration per horizon step is:
     \label{fig:median_norm_cost}
 \end{figure}
 
-Thus, relative to TinyMPC, the median speedup is \(6.10\times\) for FPGA floating-point and \(15.97\times\) for FPGA fixed-point. On the same FPGA platform, fixed-point is \(2.62\times\) faster than floating-point. This is the central quantitative result of the chapter: the hardware-software co-design translates directly into order-of-magnitude latency reduction with the fixed-point datapath.
+Thus, relative to TinyMPC, the median speedup is \(6.10\times\) for FPGA floating-point and \(15.97\times\) for FPGA fixed-point. On the same FPGA platform, fixed-point is \(2.62\times\) faster than floating-point. This is the central quantitative result: the hardware-algorithm co-design translates directly into order-of-magnitude latency reduction compared to software implementations.
 
 \subsubsection{Real-Time Feasibility at 500 Hz}
 
@@ -766,21 +766,24 @@ Figure~\ref{fig:energy_k10} shows that the fixed-point FPGA implementation consi
 The improvement-factor plot (Figure~\ref{fig:improvement_factors_k10}) summarizes this directly as speedup-like ratios in \(x\): fixed-point FPGA reaches about \(5.5\times\) to \(15.9\times\) lower energy and \(88\times\) to \(244\times\) lower EDP than TinyMPC, while floating-point FPGA still improves over TinyMPC by about \(2.7\times\) to \(5.4\times\) in energy and \(16.7\times\) to \(32.5\times\) in EDP. The overall message is that fixed-point co-design improves both dimensions at once: it reduces execution time and also reduces energy, with the EDP metric showing the largest aggregate benefit.
 
 \section{Embedded Deployment and Experimental Validation}
+
+This section presents two experimental demonstrations designed to evaluate the practical impact of the FPGA-accelerated MPC solver in closed-loop control. The experiments are conducted on the Crazyflie Brushless~2.1 quadcopter in an indoor motion-capture arena. In both experiments the control loop runs at \(500\,\mathrm{Hz}\), corresponding to a control period of \(2\,\mathrm{ms}\). The objective of these demonstrations is to assess how the computational capabilities of the FPGA implementation influence closed-loop control performance in realistic flight conditions.
+
 \subsection{Experimental Setup}
 
-All flight experiments are conducted in an indoor OptiTrack motion-capture environment with 8 cameras. The camera system sends measurements to a mocap server, which streams data to the Crazyflie at \(120\,\mathrm{Hz}\). The same stream also provides the reference setpoint used by the controller.
+All flight experiments are conducted in an indoor OptiTrack motion-capture environment equipped with eight cameras. The camera system measures the position of the vehicle and sends these measurements to a motion-capture server. The server streams the data to the Crazyflie at \(120\,\mathrm{Hz}\). The same stream also provides the reference setpoint used by the controller.
 
-All control computation is executed onboard the vehicle. Depending on the evaluated configuration, the optimization step is performed either by TinyMPC on the MCU or by the FPGA-based controller, while state estimation remains on the MCU in both cases.
+All control computations are executed onboard the vehicle. Depending on the evaluated configuration, the optimization step is performed either by TinyMPC running on the microcontroller (MCU) or by the FPGA-based controller. In both configurations the state estimation pipeline remains on the MCU.
 
-State estimation uses the existing Crazyflie firmware EKF. The EKF fuses mocap and IMU data, using mocap as absolute position reference and IMU measurements for attitude-related estimation.
+State estimation uses the Extended Kalman Filter (EKF) implemented in the standard Crazyflie firmware. The EKF fuses motion-capture measurements and inertial measurements from the onboard IMU. The mocap system provides absolute position measurements, while the IMU measurements are used to estimate attitude-related quantities.
 
-The mocap setup provides only position measurements, not orientation. This is because only one passive marker is mounted on the vehicle: multiple-marker configurations were tested, but markers were too small and too close to each other to be tracked reliably on this platform.
+In the current experimental setup the motion-capture system provides only position measurements and does not directly measure the orientation of the vehicle. This is due to the fact that only a single passive marker is mounted on the Crazyflie. Multi-marker configurations were tested, but the markers are very small and the spacing between them on this platform is limited, which resulted in unreliable tracking.
 
-This architecture keeps the optimization and control loop fully onboard: the offboard infrastructure provides reference and external position measurements, while state estimation and control-law computation remain on the vehicle. In particular, no optimization is executed on the mocap server or on an external workstation.
+The architecture therefore keeps the control and optimization loop fully onboard. The offboard infrastructure provides the reference trajectory and the external position measurements, while state estimation and control-law computation remain on the vehicle.
 
-To ensure a fair comparison between TinyMPC and the FPGA configuration, the surrounding firmware stack is kept unchanged across experiments (same estimator, same communication path, and same sensing pipeline). The only component that changes is where the MPC optimization step is executed: MCU-only (TinyMPC) versus FPGA-accelerated.
+Because orientation is not directly observed by the motion-capture system in this setup, attitude information is recovered through the fusion of IMU measurements within the EKF. This configuration reflects the practical sensing limitations of nano-quadrotor platforms and corresponds to a realistic onboard estimation scenario for experiments conducted on vehicles of this size.
 
-Because orientation is not directly observed by mocap in this setup, attitude information is recovered through IMU fusion in the EKF. This is consistent with the practical constraints of the vehicle size and marker placement, and reflects a realistic onboard-estimation condition for nano-quadrotor experiments.
+All experiments presented are conducted using the fixed-point implementation of the FPGA solver.
 
 \begin{figure}[H]
 \centering
@@ -811,10 +814,87 @@ Because orientation is not directly observed by mocap in this setup, attitude in
     \draw[flow] (onboard.north east) .. controls +(0.5,0.9) and +(0.5,-0.9) .. (drone.south east);
 
 \end{tikzpicture}
-\caption{Experimental setup and data flow. OptiTrack measurements are processed by the mocap server and streamed at 120 Hz with the setpoint. Control and estimation run onboard the Crazyflie.}
+\caption{Experimental setup and data flow. OptiTrack measurements are processed by the mocap server and streamed at 120 Hz together with the reference setpoint. State estimation and control are executed onboard the Crazyflie.}
 \label{fig:exp_setup_flow}
 \end{figure}
 
+\subsection{Unconstrained Trajectory Tracking}
 
-\subsection{Controller Tuning and Parameter Selection}
-\subsection{Closed-Loop Trajectory Tracking Results}
+The first experiment evaluates trajectory tracking performance in the absence of state constraints. The objective of this experiment is to compare the closed-loop behavior obtained using the FPGA-accelerated solver with that of the baseline TinyMPC implementation.
+
+Both controllers operate at a sampling rate of \(500\,\mathrm{Hz}\). In the TinyMPC configuration the controller uses a prediction horizon of \(15\) steps and executes \(2\) ADMM iterations within the available \(2\,\mathrm{ms}\) control period. In the FPGA configuration the controller uses a horizon of \(20\) steps and is able to execute \(28\) ADMM iterations within the same control period.
+
+The reference trajectory consists of a smooth path in the \(xy\) plane while maintaining a constant altitude. The trajectory requires continuous motion in the horizontal plane but does not approach actuator limits and does not impose additional constraints on the system.
+
+Since no state constraints are present, the resulting quadratic program remains relatively simple and can be solved within the control period both by the FPGA-accelerated implementation and by the MCU-based TinyMPC solver. In this regime the computational demand of the optimization problem is moderate, and both implementations are therefore expected to achieve similar closed-loop performance.
+
+Figure~\ref{fig:demo_unconstrained_traj} shows the reference trajectory together with the executed trajectories obtained during the experiment. The plot illustrates the vehicle motion in the \(xy\) plane and provides a visual comparison between the reference path and the measured trajectory for the two controller configurations.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/unconstrained_xy_plot.pdf}
+\caption{Unconstrained trajectory tracking experiment. The figure shows an overlay of the reference trajectory and the executed trajectories obtained with the TinyMPC and FPGA-based controllers in the \(xy\) plane.}
+\label{fig:demo_unconstrained_traj}
+\end{figure}
+
+Figure~\ref{fig:demo_unconstrained_real} shows a photograph of the Crazyflie executing the unconstrained trajectory tracking experiment.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/unconstrained_photo.jpg}
+\caption{Photograph of the Crazyflie executing the unconstrained trajectory tracking experiment.}
+\label{fig:demo_unconstrained_real}
+\end{figure}
+
+The results confirm that when the optimization problem is relatively small, solver execution time is not the primary factor limiting control performance. In this regime the dominant limitations arise from modeling inaccuracies and from the linear approximation used by the controller.
+
+During the tuning of this experiment it was observed that introducing an aerodynamic drag term in the system model improved the tracking performance for both the TinyMPC and FPGA implementations. This observation further indicates that the dominant source of error in this scenario is model mismatch rather than solver performance.
+
+As a result, both controller configurations achieve comparable closed-loop behavior for this unconstrained tracking task. In the next experiment we consider a more demanding scenario in which the MPC controller must actively enforce state constraints during flight.
+
+\subsection{Constrained Trajectory Tracking}
+
+The second experiment evaluates the controller in a scenario that includes state constraints in the horizontal plane. In this experiment box constraints are imposed on the \(x\) and \(y\) coordinates of the vehicle, restricting the admissible motion to remain inside a predefined square region.
+
+The reference trajectory intentionally violates these bounds by following a star-shaped path centered inside the constrained region. As a consequence, the controller must modify the trajectory in order to maintain feasibility while still attempting to follow the reference motion.
+
+Compared to the unconstrained case, this scenario significantly increases the computational requirements of the MPC problem. Handling state constraints effectively requires both a sufficiently long prediction horizon and a sufficient number of solver iterations at each control step in order to properly enforce feasibility while maintaining good tracking performance.
+
+When constraints become active, the convergence of the ADMM algorithm typically requires additional iterations to satisfy the primal feasibility conditions associated with the constraint set. In practice, this increases the computational demand of the optimization step compared to unconstrained operation.
+
+As discussed in the benchmark results presented in Section~\ref{sec:benchmarks}, the TinyMPC implementation is limited in the number of ADMM iterations that can be executed within the \(2\,\mathrm{ms}\) control period required for a \(500\,\mathrm{Hz}\) control loop on the Crazyflie MCU. Only 2 iterations can be performed at this rate, which limits the ability of the solver to handle active constraints reliably.
+
+For this reason, prior experimental studies using TinyMPC operate the controller at significantly lower control rates, typically at \(100\,\mathrm{Hz}\) or lower, in order to allow a larger number of solver iterations per control step and achieve adequate convergence of the optimization algorithm.
+
+In contrast, the FPGA-accelerated implementation developed in this work is able to execute a substantially larger number of ADMM iterations within the same \(2\,\mathrm{ms}\) control period. This enables the controller to handle constrained MPC problems at a control rate of \(500\,\mathrm{Hz}\) while maintaining sufficient solver progress at each control step.
+
+In this experiment, the controller is configured with a prediction horizon of \(40\) steps and executes \(10\) ADMM iterations at each control step.
+
+Figure~\ref{fig:demo_constrained_traj} shows the reference trajectory together with the admissible region and the trajectory executed by the controller. The admissible square region is indicated in the plot, while the reference trajectory intentionally leaves this region. The executed trajectory remains inside the allowed area, demonstrating that the controller is able to enforce the state constraints in real time.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/constrained_xy_plot.pdf}
+\caption{Constrained trajectory tracking experiment. The figure shows the reference trajectory, the admissible square region, and the executed trajectory obtained with the FPGA-based controller in the \(xy\) plane.}
+\label{fig:demo_constrained_traj}
+\end{figure}
+
+Before executing the experiment on the real platform, the controller was evaluated in closed-loop simulation using the Vitis HLS simulation environment. This simulation reproduces the same solver implementation and numerical precision used in the FPGA design, allowing the expected controller behavior to be verified before deployment.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/constrained_simulation.pdf}
+\caption{Closed-loop simulation of the constrained trajectory tracking experiment using the FPGA implementation.}
+\label{fig:demo_constrained_sim}
+\end{figure}
+
+Figure~\ref{fig:demo_constrained_real} shows a photograph of the Crazyflie executing the constrained trajectory tracking experiment.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/constrained_photo.jpg}
+\caption{Photograph of the Crazyflie executing the constrained trajectory tracking experiment.}
+\label{fig:demo_constrained_real}
+\end{figure}
+
+This experiment demonstrates that the FPGA-accelerated solver enables the execution of constrained MPC with longer horizons and sufficient solver iterations at a control rate of \(500\,\mathrm{Hz}\) on a resource-constrained aerial platform. The controller is able to enforce the imposed state constraints while maintaining stable and smooth flight behavior throughout the experiment.
