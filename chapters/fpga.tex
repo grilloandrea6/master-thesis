@@ -229,6 +229,8 @@ For the current problem, the Cholesky factor \(L\) contains, on average, only 16
 
 Exploiting this structure allows for a highly efficient FPGA implementation that achieves real-time performance without excessive resource usage.
 
+\subsubsection{Relation to Riccati-Based MPC Solvers}
+Riccati-based MPC solvers such as TinyMPC compute the solution of the linear system through a forward–backward recursion along the prediction horizon. Initially, this approach was avoided in the present implementation due to concerns about numerical error accumulation when using fixed-point arithmetic. However, triangular forward and backward substitution propagate numerical errors along the horizon in a similar manner. As a result, both approaches exhibit comparable numerical characteristics and identical asymptotic complexity. The main practical difference lies instead in the memory representation of the system matrices. TinyMPC employs a horizon-structured representation that allows the same system matrices to be reused at each stage of the horizon, reducing the amount of stored data. In the implementation presented in this work, the matrices and factorizations are generated offline and stored explicitly, resulting in a memory footprint that grows more directly with the horizon length.
 
 \subsection{Efficient Storage of Matrices}
 
@@ -363,6 +365,47 @@ This technique provides several important advantages for hardware implementation
 The same principle applies to both forward and backward substitution, with the window shifting in opposite directions. Because each iteration reuses locally cached values, the linear system solve becomes a streaming computation with minimal latency between successive outputs.
 
 The remaining parts of the ADMM iteration are similarly structured to maintain sequential and predictable memory access. Sparse matrix-vector multiplications process rows sequentially, multiplying only stored nonzero elements, enabling efficient scheduling of multiply–accumulate operations.
+
+
+\subsection{Computational Complexity}
+
+The computational cost of the proposed solver can be analyzed by examining the operations performed during a single ADMM iteration. Each iteration consists of four main steps: the solution of a linear system through forward and backward substitution, the multiplication by the constraint matrix $A$, the multiplication by its transpose $A^\top$, and the elementwise updates associated with the projection and dual-variable updates.
+
+The linear system is solved using triangular forward and backward substitutions based on the precomputed banded Cholesky factors. Let $h$ denote the bandwidth of the factor. Since only elements within the band are processed, each row update requires $\mathcal{O}(h)$ operations. The total cost of a triangular solve therefore becomes
+\begin{equation}
+\mathcal{O}(N_{\mathrm{var}} h).
+\end{equation}
+Because the MPC formulation only introduces couplings between variables belonging to the same stage or to two consecutive stages of the prediction horizon, the resulting KKT matrix has a block-banded structure whose bandwidth depends only on the state and input dimensions and therefore remains constant as the horizon length increases. It can therefore be treated as $h=\mathcal{O}(1)$, which leads to a cost
+\begin{equation}
+\mathcal{O}(N_{\mathrm{var}})
+\end{equation}
+for both the forward and backward substitutions.
+
+The multiplications with the sparse matrices $A$ and $A^\top$ are implemented using compressed storage that contains only the nonzero elements. If the number of nonzero entries per row remains bounded independently of the horizon, each row requires $\mathcal{O}(1)$ work, leading to
+\begin{equation}
+A x : \mathcal{O}(N_{\mathrm{constr}}), \qquad
+A^\top y : \mathcal{O}(N_{\mathrm{var}}).
+\end{equation}
+
+The remaining operations in the ADMM iteration correspond to elementwise updates of the $z$ and $y$ variables, including projections onto box constraints and multiplications by powers of two used to implement the $\rho$ parameter. These operations are performed independently for each constraint and therefore scale linearly with the number of constraints.
+
+Combining the above contributions, the computational cost of one ADMM iteration is
+\begin{equation}
+\mathcal{O}(N_{\mathrm{var}} + N_{\mathrm{constr}}).
+\end{equation}
+For a fixed state dimension, input dimension, and constraint structure, both $N_{\mathrm{var}}$ and $N_{\mathrm{constr}}$ grow linearly with the prediction horizon $H$. As a result, the cost of one ADMM iteration scales as
+\begin{equation}
+\mathcal{O}(H).
+\end{equation}
+If $k$ ADMM iterations are executed at each control step, the overall complexity of the solver becomes
+\begin{equation}
+\mathcal{O}(kH).
+\end{equation}
+
+The memory complexity follows a similar trend. The banded factor stores only $\mathcal{O}(h)$ elements per row, and the sparse constraint matrices contain a constant number of nonzero entries per row. Consequently, the total storage required by the solver also scales linearly with the horizon:
+\begin{equation}
+\mathcal{O}(H).
+\end{equation}
 
 \subsection{Floating-Point vs Fixed-Point Datatypes}
 
