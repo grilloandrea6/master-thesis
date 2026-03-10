@@ -827,7 +827,7 @@ In contrast, FPGA execution is cycle-deterministic: for a fixed configuration, c
 \begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth]{plots/thesis_results_plots/03_max_iter_vs_h_by_rate_model.png}
-    \caption{Maximum feasible ADMM iterations versus horizon for 100 Hz, 250 Hz, and 500 Hz (TinyMPC measured, FPGA model-based and uncapped, with \(100\,\mu s\) SPI overhead on FPGA).}
+    \caption{Maximum feasible ADMM iterations versus horizon for 100 Hz, 250 Hz, and 500 Hz (with \(100\,\mu s\) SPI overhead on FPGA).}
     \label{fig:maxiter_rates}
 \end{figure}
 
@@ -846,16 +846,12 @@ A complementary view, focused on feasible iterations at fixed horizon for specif
 
 To connect runtime results with hardware cost, we analyze post-route utilization and power on the same \((H,k)\) sweep. The main trend is clear: increasing horizon mostly stresses memory resources, while arithmetic resources remain comparatively stable. This is expected from the structure of the design, where longer horizons primarily increase the amount of stored problem data and intermediate state.
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\linewidth]{images/plots/01_resource_utilization_k10.png}
-    \caption{Post-route resource utilization at \(k=10\) for FPGA floating-point and FPGA fixed-point implementations.}
-    \label{fig:util_k10}
-\end{figure}
-
-At fixed \(k=10\) (Figure~\ref{fig:util_k10}), DSP utilization is almost flat across horizons (about \(32.9\%\) for float and \(30.8\%\) for fixed), and LUT usage is nearly constant until very large \(H\). In contrast, BRAM usage increases with horizon. The increase is not perfectly smooth: plateaus such as \(H=20\rightarrow30\) and \(H=40\rightarrow60\) appear because BRAM is allocated in discrete physical blocks (RAMB18/RAMB36), not continuously. In practice, this means the tool often reserves the same number of BRAM blocks for multiple adjacent horizons, with partially filled blocks; usage jumps only when the next packing threshold is crossed.
-
-Figure~\ref{fig:util_spill} reports the utilization envelope versus horizon, where each metric is the maximum over all swept \(k\) at fixed \(H\). This view makes the feasibility boundary explicit: BRAM reaches \(100\%\) in float at \(H=70,80\), and once memory pressure becomes too high, LUT/LUTRAM maxima rise sharply (up to about \(64\%\)/\(84\%\) for float and \(54\%\)/\(79\%\) for fixed). This is the key architectural transition at large \(H\): when BRAM is no longer sufficient, storage is remapped into distributed RAM (LUTRAM), which explains the LUT explosion. Note that max-over-\(k\) curves are envelope curves: maxima for BRAM, LUT, and LUTRAM may come from different \(k\) points.
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=\linewidth]{images/plots/01_resource_utilization_k10.png}
+%     \caption{Post-route resource utilization at \(k=10\) for FPGA floating-point and FPGA fixed-point implementations.}
+%     \label{fig:util_k10}
+% \end{figure}
 
 \begin{figure}[H]
     \centering
@@ -863,6 +859,14 @@ Figure~\ref{fig:util_spill} reports the utilization envelope versus horizon, whe
     \caption{Resource utilization across horizon \(H\), where each curve reports the maximum over the swept \(k\) values.}
     \label{fig:util_spill}
 \end{figure}
+
+Figure~\ref{fig:util_spill} reports the utilization envelope versus horizon, where each metric is the maximum over all swept \(k\) at fixed \(H\). 
+
+DSP utilization is almost flat across horizons (about \(32.9\%\) for float and \(30.8\%\) for fixed), and LUT usage is nearly constant until very large \(H\). In contrast, BRAM usage increases with horizon. The increase is not perfectly smooth: plateaus such as \(H=20\rightarrow30\) and \(H=40\rightarrow60\) appear because BRAM is allocated in discrete physical blocks (RAMB18/RAMB36), not continuously. In practice, this means the tool often reserves the same number of BRAM blocks for multiple adjacent horizons, with partially filled blocks; usage jumps only when the next packing threshold is crossed.
+
+This view makes the feasibility boundary explicit: BRAM reaches \(100\%\) in float at \(H=70,80\), and once memory pressure becomes too high, LUT/LUTRAM maxima rise sharply. This is the key architectural transition at large \(H\): when BRAM is no longer sufficient, storage is remapped into distributed RAM (LUTRAM), which explains the LUT explosion.
+
+The maximum utilization across \(k\) is reported to provide a worst-case view of the resource envelope. It should be noted that the exact values depend on the Vivado synthesis and implementation process, whose optimizations are not fully deterministic; therefore, small variations in the reported utilization may occur across different runs.
 
 \subsection{Energy Consumption and Energy-Delay Product}
 
