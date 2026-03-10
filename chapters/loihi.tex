@@ -77,7 +77,7 @@ The main components of Loihi 2 data representation are:
     \]
     where \(m\) is the mantissa and \(e\) is the exponent. This representation allows a wide dynamic range while keeping hardware resource usage compact. Using exponent groups enables different parts of a matrix to have different scaling factors, which is particularly useful for matrices with large dynamic ranges.
 
-    \item \textbf{Spikes:} Neurons communicate through spikes, which can be represented using 1, 8, 16, 24, or 32 bits. The spike magnitude determines the impact on postsynaptic neurons. Larger bitwidths allow for higher precision but require more memory and communication bandwidth. Event-driven computation ensures that neurons update only when spikes occur, minimizing unnecessary energy usage.
+    \item \textbf{Spikes:} Neurons communicate through spikes, which can be represented using 1, 8, 16, 24, or 32 bits. The spike magnitude determines the impact on postsynaptic neurons. Larger bit-widths allow for higher precision but require more memory and communication bandwidth. Event-driven computation ensures that neurons update only when spikes occur, minimizing unnecessary energy usage.
 
     \item \textbf{Example – Matrix-Vector Multiplication:} Consider a layer performing
     \[
