@@ -173,6 +173,18 @@
   file = {/home/andrea/Zotero/storage/I9SA3HG4/8259423.html}
 }
 
+@inproceedings{DBLP:conf/eucc/KouzoupisFPD15,
+  title = {First-Order Methods in Embedded Nonlinear Model Predictive Control},
+  booktitle = {14th European Control Conference, {{ECC}} 2015, Linz, Austria, July 15-17, 2015},
+  author = {Kouzoupis, Dimitris and Ferreau, Hans Joachim and Peyrl, Helfried and Diehl, Moritz},
+  year = 2015,
+  pages = {2617--2622},
+  publisher = {IEEE},
+  doi = {10.1109/ECC.2015.7330932},
+  bibsource = {dblp computer science bibliography, https://dblp.org},
+  timestamp = {Tue, 01 Jun 2021 15:22:59 +0200}
+}
+
 @misc{duGATOGPUAcceleratedBatched2025,
   title = {{{GATO}}: {{GPU-Accelerated}} and {{Batched Trajectory Optimization}} for {{Scalable Edge Model Predictive Control}}},
   shorttitle = {{{GATO}}},
@@ -185,6 +197,24 @@
   howpublished = {https://arxiv.org/abs/2510.07625v1},
   langid = {english},
   file = {/home/andrea/Zotero/storage/5MUWK4DH/Du et al. - 2025 - GATO GPU-Accelerated and Batched Trajectory Optimization for Scalable Edge Model Predictive Control.pdf}
+}
+
+@article{ferreauEmbeddedOptimizationMethods2017,
+  title = {Embedded {{Optimization Methods}} for {{Industrial Automatic Control}}*},
+  author = {Ferreau, H. J. and Alm{\'e}r, S. and Verschueren, R. and Diehl, M. and Frick, D. and Domahidi, A. and Jerez, J. L. and Stathopoulos, G. and Jones, C.},
+  year = 2017,
+  month = jul,
+  journal = {IFAC-PapersOnLine},
+  series = {20th {{IFAC World Congress}}},
+  volume = {50},
+  number = {1},
+  pages = {13194--13209},
+  issn = {2405-8963},
+  doi = {10.1016/j.ifacol.2017.08.1946},
+  urldate = {2026-03-10},
+  abstract = {Starting in the late 1970s, optimization-based control has built up an impressive track record of successful industrial applications, in particular in the petrochemical and process industries. More recently, optimization methods for automatic control are more and more deployed on so-called embedded hardware to cater for application-specific needs such as guaranteed communication latency, low energy consumption or cost effectiveness. This development greatly broadens the scope of applications to which optimization methods can be applied to sectors such as robotics, automotive, aerospace or power electronics. However, it also poses additional challenges regarding both the algorithmic concepts and their actual implementations for a given computing hardware. This survey paper discusses key challenges for using embedded optimization methods and summarizes their main use cases in current industrial practice. Motivated by this discussion, a number of dedicated embedded optimization algorithms and their actual implementations are reviewed. The presentation is organized according to the mathematical structure of the embedded optimization problem, ranging from convex quadratic programming over more general convex and nonconvex problems to formulations comprising discrete optimization variables.},
+  keywords = {Automatic Control,Embedded systems,Industrial control,Model-based control,Optimal control,Optimization,Predictive control,Real-time systems},
+  file = {/home/andrea/Zotero/storage/AQ6355BK/Ferreau et al. - 2017 - Embedded Optimization Methods for Industrial Automatic Control.pdf;/home/andrea/Zotero/storage/TG9GV8QV/S2405896317325764.html}
 }
 
 @misc{FORCESPro,
@@ -403,6 +433,22 @@
   file = {/home/andrea/Zotero/storage/W7QNIQW3/Knagge et al. - 2009 - ASIC and FPGA implementation strategies for Model Predictive Control.pdf}
 }
 
+@article{kuindersmaOptimizationbasedLocomotionPlanning2016,
+  title = {Optimization-Based Locomotion Planning, Estimation, and Control Design for the Atlas Humanoid Robot},
+  author = {Kuindersma, Scott and Deits, Robin and Fallon, Maurice and Valenzuela, Andr{\'e}s and Dai, Hongkai and Permenter, Frank and Koolen, Twan and Marion, Pat and Tedrake, Russ},
+  year = 2016,
+  month = mar,
+  journal = {Autonomous Robots},
+  volume = {40},
+  number = {3},
+  pages = {429--455},
+  issn = {0929-5593, 1573-7527},
+  doi = {10.1007/s10514-015-9479-3},
+  urldate = {2026-03-10},
+  abstract = {This paper describes a collection of optimization algorithms for achieving dynamic planning, control, and state estimation for a bipedal robot designed to operate reliably in complex environments. To make challenging locomotion tasks tractable, we describe several novel applications of convex, mixed-integer, and sparse nonlinear optimization to problems ranging from footstep placement to whole-body planning and control. We also present a state estimator formulation that, when combined with our walking controller, permits highly precise execution of extended walking plans over non-flat terrain. We describe our complete system integration and experiments carried out on Atlas, a full-size hydraulic humanoid robot built by Boston Dynamics, Inc.},
+  langid = {english}
+}
+
 @article{lambert2019low,
   title = {Low-Level Control of a Quadrotor with Deep Model-Based Reinforcement Learning},
   author = {Lambert, Nathan O and Drew, Daniel S and Yaconelli, Joseph and Levine, Sergey and Calandra, Roberto and Pister, Kristofer SJ},
@@ -458,6 +504,52 @@
   file = {/home/andrea/Zotero/storage/N8ZXFGTL/Mangalore et al. - 2025 - Neuromorphic Quadratic Programming for Efficient and Scalable Model Predictive Control Towards Adva.pdf}
 }
 
+@article{marcucciMotionPlanningObstacles2023,
+  title = {Motion Planning around Obstacles with Convex Optimization},
+  author = {Marcucci, Tobia and Petersen, Mark and Wrangel, David and Tedrake, Russ},
+  year = 2023,
+  month = nov,
+  journal = {Science robotics},
+  volume = {8},
+  pages = {eadf7843},
+  doi = {10.1126/scirobotics.adf7843},
+  abstract = {From quadrotors delivering packages in urban areas to robot arms moving in confined warehouses, motion planning around obstacles is a core challenge in modern robotics. Planners based on optimization can design trajectories in high-dimensional spaces while satisfying the robot dynamics. However, in the presence of obstacles, these optimization problems become nonconvex and very hard to solve, even just locally. Thus, when facing cluttered environments, roboticists typically fall back to sampling-based planners that do not scale equally well to high dimensions and struggle with continuous differential constraints. Here, we present a framework that enables convex optimization to efficiently and reliably plan trajectories around obstacles. Specifically, we focus on collision-free motion planning with costs and constraints on the shape, the duration, and the velocity of the trajectory. Using recent techniques for finding shortest paths in Graphs of Convex Sets (GCS), we design a practical convex relaxation of the planning problem. We show that this relaxation is typically very tight, to the point that a cheap postprocessing of its solution is almost always sufficient to identify a collision-free trajectory that is globally optimal (within the parameterized class of curves). Through numerical and hardware experiments, we demonstrate that our planner, which we name GCS, can find better trajectories in less time than widely used sampling-based algorithms and can reliably design trajectories in high-dimensional complex environments.},
+  file = {/home/andrea/Zotero/storage/NJE2YP22/Marcucci et al. - 2023 - Motion planning around obstacles with convex optimization.pdf}
+}
+
+@article{mattingley1AutomaticCode2010,
+  title = {1 {{Automatic Code Generation}} for {{Real-Time Convex Optimization}}},
+  author = {Mattingley, Jacob and Boyd, Stephen},
+  year = 2010,
+  month = jan,
+  journal = {Convex optimization in signal processing and communications},
+  issn = {9780511804458},
+  doi = {10.1017/CBO9780511804458.002},
+  abstract = {This chapter concerns the use of convex optimization in real-time embedded systems, in areas such as signal processing, automatic control, real-time estimation, real-time resource allocation and decision making, and fast automated trading. By ``embedded'' we mean that the optimization algorithm is part of a larger, fully automated system, that executes automatically with newly arriving data or changing conditions, and without any human intervention or action. By ``real-time'' we mean that the optimization algorithm executes much faster than a typical or generic method with a human in the loop, in times measured in milliseconds or microseconds for small and medium size problems, and (a few) seconds for larger problems. In real-time embedded convex optimization the same optimization problem is solved many times, with different data, often with a hard real-time deadline. In this chapter we propose an automatic code generation system for real-time embedded convex optimization. Such a system scans a description of the problem family, and performs much of the analysis and optimization of the algorithm, such as choosing variable orderings used with sparse factorizations and determining storage structures, at code generation time. Compiling the generated source code yields an extremely efficient custom solver for the problem family. We describe a preliminary implementation, built on the Python-based modeling framework CVXMOD, and give some timing results for several examples. Introduction Advisory optimization Mathematical optimization is traditionally thought of as an aid to human decision making.},
+  file = {/home/andrea/Zotero/storage/X7KPZV9V/Mattingley and Boyd - 2010 - 1 Automatic Code Generation for Real-Time Convex Optimization.pdf}
+}
+
+@article{Mattingley2011RecedingHC,
+  title = {Receding Horizon Control},
+  author = {Mattingley, Jacob and Wang, Yang and Boyd, Stephen},
+  year = 2011,
+  journal = {IEEE Control Systems},
+  volume = {31},
+  pages = {52--65}
+}
+
+@article{mattingleyCVXGENCodeGenerator2012,
+  title = {{{CVXGEN}}: {{A}} Code Generator for Embedded Convex Optimization},
+  shorttitle = {{{CVXGEN}}},
+  author = {Mattingley, Jacob and Boyd, Stephen},
+  year = 2012,
+  month = mar,
+  journal = {Optimization and Engineering},
+  volume = {13},
+  doi = {10.1007/s11081-011-9176-9},
+  abstract = {CVXGEN is a software tool that takes a high level description of a convex optimization problem family, and automatically generates custom C code that compiles into a reliable, high speed solver for the problem family. The current implementation targets problem families that can be transformed, using disciplined convex programming techniques, to convex quadratic programs of modest size. CVXGEN generates simple, flat, library-free code suitable for embedding in real-time applications. The generated code is almost branch free, and so has highly predictable run-time behavior. The combination of regularization (both static and dynamic) and iterative refinement in the search direction computation yields reliable performance, even with poor quality data. In this paper we describe how CVXGEN is implemented, and give some results on the speed and reliability of the automatically generated solvers.}
+}
+
 @article{mayneConstrainedModelPredictive2000,
   title = {Constrained Model Predictive Control: {{Stability}} and Optimality},
   shorttitle = {Constrained Model Predictive Control},
@@ -474,6 +566,19 @@
   abstract = {Model predictive control is a form of control in which the current control action is obtained by solving, at each sampling instant, a finite horizon open-loop optimal control problem, using the current state of the plant as the initial state; the optimization yields an optimal control sequence and the first control in this sequence is applied to the plant. An important advantage of this type of control is its ability to cope with hard constraints on controls and states. It has, therefore, been widely applied in petro-chemical and related industries where satisfaction of constraints is particularly important because efficiency demands operating points on or close to the boundary of the set of admissible states and controls. In this review, we focus on model predictive control of constrained systems, both linear and nonlinear and discuss only briefly model predictive control of unconstrained nonlinear and/or time-varying systems. We concentrate our attention on research dealing with stability and optimality; in these areas the subject has developed, in our opinion, to a stage where it has achieved sufficient maturity to warrant the active interest of researchers in nonlinear control. We distill from an extensive literature essential principles that ensure stability and use these to present a concise characterization of most of the model predictive controllers that have been proposed in the literature. In some cases the finite horizon optimal control problem solved on-line is exactly equivalent to the same problem with an infinite horizon; in other cases it is equivalent to a modified infinite horizon optimal control problem. In both situations, known advantages of infinite horizon optimal control accrue.},
   keywords = {Model predictive control,Optimality,Robustness,Stability},
   file = {/home/andrea/Zotero/storage/SGK3C2F8/Mayne et al. - 2000 - Constrained model predictive control Stability and optimality.pdf;/home/andrea/Zotero/storage/EX7WGJIJ/S0005109899002149.html}
+}
+
+@article{mcguireMinimalNavigationSolution2019,
+  title = {Minimal Navigation Solution for a Swarm of Tiny Flying Robots to Explore an Unknown Environment},
+  author = {Mcguire, Kimberly and De Wagter, Christophe and Tuyls, Karl and Kappen, H. and Croon, Guido},
+  year = 2019,
+  month = oct,
+  journal = {Science Robotics},
+  volume = {4},
+  pages = {eaaw9710},
+  doi = {10.1126/scirobotics.aaw9710},
+  abstract = {Swarms of tiny flying robots hold great potential for exploring unknown, indoor environments. Their small size allows them to move in narrow spaces, and their light weight makes them safe for operating around humans. Until now, this task has been out of reach due to the lack of adequate navigation strategies. The absence of external infrastructure implies that any positioning attempts must be performed by the robots themselves. State-of-the-art solutions, such as simultaneous localization and mapping, are still too resource demanding. This article presents the swarm gradient bug algorithm (SGBA), a minimal navigation solution that allows a swarm of tiny flying robots to autonomously explore an unknown environment and subsequently come back to the departure point. SGBA maximizes coverage by having robots travel in different directions away from the departure point. The robots navigate the environment and deal with static obstacles on the fly by means of visual odometry and wall-following behaviors. Moreover, they communicate with each other to avoid collisions and maximize search efficiency. To come back to the departure point, the robots perform a gradient search toward a home beacon. We studied the collective aspects of SGBA, demonstrating that it allows a group of 33-g commercial off-the-shelf quadrotors to successfully explore a real-world environment. The application potential is illustrated by a proof-of-concept search-and-rescue mission in which the robots captured images to find ``victims'' in an office environment. The developed algorithms generalize to other robot types and lay the basis for tackling other similarly complex missions with robot swarms in the future.},
+  file = {/home/andrea/Zotero/storage/TZIA3C68/Mcguire et al. - 2019 - Minimal navigation solution for a swarm of tiny flying robots to explore an unknown environment.pdf}
 }
 
 @article{mcinerneySurveyImplementationLinear2018,
@@ -595,6 +700,13 @@
   author = {Rawlings, J. and Mayne, D.Q. and Diehl, Moritz},
   year = 2017,
   month = jan
+}
+
+@misc{RecedingHorizonControl,
+  title = {Receding {{Horizon Control}}: {{Automatic Generation}} of {{High-Speed Solvers}}},
+  urldate = {2026-03-10},
+  howpublished = {https://stanford.edu/\textasciitilde boyd/papers/code\_gen\_rhc.html},
+  file = {/home/andrea/Zotero/storage/QLPTJN8H/code_gen_rhc.html}
 }
 
 @article{schoedelCodeGenerationConic2024,
