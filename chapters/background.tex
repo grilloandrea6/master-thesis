@@ -167,19 +167,19 @@ At the same time, improvements in single-thread CPU performance have slowed in r
 Different computing architectures offer different trade-offs for implementing optimization algorithms.
 \subsection{Microcontrollers and CPUs}
 
-Central Processing Units (CPUs) are general-purpose processors capable of executing complex control algorithms with strong software support. In embedded systems, microcontrollers (MCUs) represent a class of low-power CPUs widely used in robotics and control applications.
+Central Processing Units (CPUs) are general-purpose processors capable of executing complex control algorithms with strong software support~\cite{ComputerArchitecture2017}. In embedded systems, microcontrollers (MCUs) represent a class of low-power CPUs widely used in robotics and control applications~\cite{marwedelEmbeddedSystemDesign2021, massaProgrammingEmbeddedSystems}.
 
 Nevertheless, specialized algorithmic approaches have enabled MPC deployment even on very resource-constrained platforms. At the extreme end of embedded systems, \textit{TinyMPC} demonstrates linear MPC on microcontrollers by precomputing and caching matrix factorizations and using division-free updates, enabling real-time QP solving on devices with very limited computational resources~\cite{nguyenTinyMPCModelPredictiveControl2024}. While this shows that MPC can run on board small quadrotors, the microcontroller is often heavily utilized, leaving limited computational headroom for sensing, estimation, or higher-level tasks.
 
 \subsection{Graphics Processing Units}
 
-Graphics Processing Units (GPUs) provide massive data-level parallelism by executing the same instruction across large arrays of processing units. This architecture makes GPUs particularly well suited for linear algebra operations and large-scale optimization problems.
+Graphics Processing Units (GPUs) provide massive data-level parallelism by executing the same instruction across large arrays of processing units~\cite{ProgrammingMassivelyParallel2022, owensGPUArchitectureOverview2007, nickollsScalableParallelProgramming2008}. This architecture makes GPUs particularly well suited for linear algebra operations and large-scale optimization problems.
 
 Several works have demonstrated GPU-accelerated MPC implementations. For example, ADMM-based solvers have been mapped efficiently to GPU architectures~\cite{schubigerGPUAccelerationADMM2020}, and real-time nonlinear MPC implementations exploiting GPU parallelism have been reported for high-performance robotic applications~\cite{adabagMPCGPURealTimeNonlinear2024a}. While GPUs can provide substantial computational throughput, their power consumption and hardware requirements often make them less suitable for small embedded platforms.
 
 \subsection{Field-Programmable Gate Arrays}
 
-Field-Programmable Gate Arrays (FPGAs) allow the implementation of custom hardware pipelines tailored to specific algorithms. By exploiting fine-grained parallelism and deterministic execution, FPGAs can achieve very low latency for linear algebra and optimization routines.
+Field-Programmable Gate Arrays (FPGAs) allow the implementation of custom hardware pipelines tailored to specific algorithms~\cite{kuonFPGAArchitectureSurvey2008, hauckReconfigurableComputingTheory2010, DigitalDesignIntroduction, 7SeriesFPGAs2020}. By exploiting fine-grained parallelism and deterministic execution, FPGAs can achieve very low latency for linear algebra and optimization routines.
 
 Between the resource-constrained microcontroller implementations and high-throughput GPU solutions, FPGAs offer a middle ground for embedded MPC deployment. Fixed-point MPC solvers can be implemented directly in hardware and executed in parallel with a host processor, offloading the most computationally intensive operations while remaining compatible with small robotic platforms~\cite{azemFPGABasedNeuralThrust2024}. In addition, learning-based controllers, including neural network policies trained through reinforcement learning and deployed on FPGAs, have been explored for agile quadrotor control, trading some of the guarantees of model-based MPC for improved adaptability in uncertain environments.
 
