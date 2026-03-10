@@ -1,46 +1,54 @@
 \chapter{Exploratory Study: Optimization on Neuromorphic Hardware}
 \label{chap:neuromorphic}
 
-\section{Motivation and Related Work}
+\section{Motivation and Scope}
 
-Neuromorphic computing has recently emerged as a promising paradigm for energy-efficient computation, particularly for applications deployed at the edge where both power and computational resources are limited. Unlike conventional von Neumann architectures, which separate memory and computation and therefore suffer from the well-known memory bandwidth bottleneck, neuromorphic processors integrate computation and memory within distributed networks of artificial neurons and synapses. This architecture enables event-driven computation and massive parallelism, which can lead to significantly improved energy efficiency for certain classes of algorithms.
+Neuromorphic computing has recently emerged as a promising paradigm for energy-efficient computation, particularly for applications deployed at the edge where both power and computational resources are limited. Unlike conventional von Neumann architectures, which separate memory and computation and therefore suffer from the memory bandwidth bottleneck, neuromorphic processors integrate computation and memory within distributed networks of artificial neurons and synapses. This architecture enables event-driven computation and massive parallelism, which can lead to improved energy efficiency for certain classes of algorithms.
 
-Modern neuromorphic processors such as Loihi demonstrate the potential of this approach for solving computational problems efficiently in hardware. The Loihi architecture integrates large numbers of programmable spiking neurons and synapses together with on-chip learning mechanisms, enabling the implementation of complex neural dynamics directly in silicon~\cite{daviesLoihiNeuromorphicManycore2018}. In addition to their biological inspiration, such architectures are attractive for embedded robotics applications due to their low power consumption and scalability.
+These characteristics are particularly appealing for embedded robotics. Small robotic platforms, such as micro aerial vehicles, operate under strict constraints on power consumption, computation, and memory bandwidth. As a result, deploying computationally demanding algorithms such as model predictive control (MPC) directly onboard these platforms remains challenging.
 
-Several recent works have begun to explore the use of neuromorphic systems for control and optimization tasks. Neuromorphic controllers based on spiking neural networks have been proposed for robotic motion control, demonstrating the feasibility of event-driven control architectures with real-time learning capabilities and low power consumption~\cite{zhangDualModeNeuromorphicController2025}. These approaches exploit the temporal dynamics of spiking neural networks to implement control laws in a manner that is naturally compatible with neuromorphic hardware.
+Recent advances in neuromorphic processors have opened the possibility of executing more complex algorithms on highly energy-efficient hardware. Modern systems such as Intel's Loihi platform demonstrate that large networks of programmable spiking neurons can be implemented directly in silicon while maintaining low power consumption~\cite{daviesLoihiNeuromorphicManycore2018}. These architectures have primarily been developed for artificial intelligence applications, but their computational model may also be relevant for optimization-based control.
 
-More recently, neuromorphic architectures have also been investigated for solving optimization problems arising in model predictive control. Mangalore et al.~\cite{mangaloreNeuromorphicQuadraticProgramming2025} propose a neuromorphic formulation for quadratic programming implemented on Intel's Loihi~2 platform, demonstrating improvements in energy-delay product compared to conventional optimization solvers running on CPUs and GPUs. Their results suggest that neuromorphic hardware may provide an efficient platform for solving the optimization problems underlying MPC.
+Several recent works have begun to investigate the use of neuromorphic systems for control and optimization tasks. Neuromorphic controllers based on spiking neural networks have been proposed for robotic motion control, demonstrating that event-driven neural architectures can implement control laws with low energy consumption and real-time operation~\cite{zhangDualModeNeuromorphicController2025}. In addition, neuromorphic formulations of optimization algorithms have been explored for solving quadratic programs arising in MPC. For example, Mangalore et al.~\cite{mangaloreNeuromorphicQuadraticProgramming2025} propose a neuromorphic implementation of quadratic programming on Intel's Loihi~2 platform and report improvements in energy-delay product compared to conventional CPU and GPU solvers. Other works investigate the integration of spiking neural networks within adaptive or nonlinear MPC frameworks~\cite{halalyContinuousAdaptiveNonlinear2024}.
 
-Other works have explored the integration of spiking neural networks within adaptive or nonlinear MPC frameworks. For example, Halaly and Tsur~\cite{halalyContinuousAdaptiveNonlinear2024} propose a neuromorphic architecture that incorporates spiking neural networks with real-time learning to improve model accuracy within nonlinear MPC formulations. These results highlight the potential of neuromorphic systems to integrate learning and control within a unified computational framework.
+Despite these promising developments, the use of neuromorphic computing for real-time robotic control remains largely exploratory. Existing studies typically focus on algorithmic feasibility or simulation environments, and only limited work has investigated the integration of neuromorphic optimization algorithms within tightly constrained robotic platforms.
 
-Despite these promising developments, the use of neuromorphic computing for real-time robotic control remains largely exploratory. Existing studies primarily focus on algorithmic feasibility or simulation environments, and only limited work has investigated the integration of neuromorphic optimization algorithms within tightly constrained robotic platforms. In particular, applications involving small aerial robots impose stringent requirements on latency, computational efficiency, and energy consumption that are not yet fully addressed by current neuromorphic implementations.
+The goal of this chapter is therefore not to present a complete neuromorphic implementation of MPC, but rather to investigate the feasibility of mapping optimization algorithms for linear MPC onto neuromorphic hardware. In particular, this chapter addresses three questions:
 
-At the same time, these characteristics make such platforms a natural target for neuromorphic computing. The combination of event-driven computation, local memory access, and high energy efficiency suggests that neuromorphic hardware could enable new classes of onboard control algorithms that are difficult to deploy on conventional resource-constrained processors. The purpose of this chapter is therefore to explore the feasibility of mapping optimization algorithms for linear MPC onto neuromorphic hardware.
+\begin{itemize}
+\item Which computational structures arising in MPC are compatible with neuromorphic architectures such as Loihi~2?
+\item How do existing neuromorphic optimization formulations relate to the structured optimization problems encountered in MPC?
+\item Can the numerical constraints of neuromorphic hardware, in particular its quantized weight representation, preserve the convergence behavior of iterative optimization algorithms?
+\end{itemize}
+
+The chapter therefore presents an exploratory study combining algorithmic analysis and preliminary numerical experiments.
 
 \section{Overview of Loihi 2}
 
-Neuromorphic computing aims to emulate key computational principles of biological neural systems. Unlike traditional von Neumann architectures, which separate memory and processing units, neuromorphic systems co-locate memory and computation, enabling low-latency and energy-efficient operations. Intel's Loihi~2 is a neuromorphic processor designed to accelerate spiking neural networks and to explore these computational principles in hardware.
+Neuromorphic computing aims to emulate key computational principles of biological neural systems. Unlike traditional von Neumann architectures, which separate memory and processing units, neuromorphic systems co-locate memory and computation, enabling low-latency and energy-efficient operations. Intel's Loihi~2 processor is a neuromorphic platform designed to accelerate spiking neural networks and to explore these computational principles in hardware.
 
-In Loihi~2, information is transmitted through discrete events known as spikes rather than continuous numerical values. This event-driven processing allows computation to occur only when activity is present, reducing dynamic energy consumption compared to synchronous processors. Furthermore, Loihi~2 operates asynchronously without a global clock. Neurons update their states independently in response to incoming spikes, enabling highly parallel computation and allowing the network to naturally process sparse and irregular inputs.
+In Loihi~2, information is transmitted through discrete events known as spikes rather than continuous numerical values. Computation occurs when neurons receive spikes from other neurons, making the execution model event-driven. In addition, Loihi~2 operates asynchronously without a global clock, allowing neurons to update their states independently. These properties enable highly parallel execution and can reduce energy consumption in workloads characterized by sparse activity.
 
-Another key feature of Loihi~2 is the integration of memory and compute within each neuron and synapse. Each neuron maintains its internal state locally, and synaptic weights are stored nearby. This reduces the need for frequent data transfers between memory and processing units, which is a major source of energy consumption in conventional processors.
+Another important architectural feature is the integration of memory and computation within each neuron and synapse. Each neuron maintains its internal state locally, and synaptic weights are stored nearby. This reduces the need for repeated transfers of data between memory and processing units, which is a major source of energy consumption in conventional processors.
 
 \subsection{Core Architecture}
 
-The Loihi~2 processor is composed of 128 neuromorphic cores, each capable of hosting up to 1024 neurons. These cores are connected through a high-bandwidth network-on-chip that allows spikes to be routed efficiently across the processor. Each neuron maintains internal state variables such as membrane potential, refractory state, and synaptic traces, which are updated in response to incoming spikes.
+The Loihi~2 processor is composed of 128 neuromorphic cores interconnected through a network-on-chip that routes spike events between cores. Each core can host up to 1024 neurons together with their associated synaptic connections.
 
-Synaptic connections between neurons transmit spike events with programmable weights. Each neuron can receive input from multiple presynaptic neurons, and the resulting computation occurs locally within the core. This structure enables large-scale parallel computation across the chip.
+Each neuron maintains internal state variables such as membrane potential, refractory state, and synaptic traces. When a neuron receives spikes from presynaptic neurons, these events modify its internal state according to programmable dynamics. If the state crosses a specified threshold, the neuron generates an output spike that is routed to other neurons through the network-on-chip.
 
-Several architectural characteristics of Loihi~2 are particularly relevant for algorithm design:
+Synaptic connections carry spike events with programmable weights. Because computation occurs locally at the receiving neuron, this architecture enables large-scale parallelism across the chip.
+
+Several architectural characteristics are particularly relevant when considering the implementation of numerical algorithms:
 
 \begin{itemize}
-    \item \textbf{Co-located memory and computation}, which minimizes data movement and improves energy efficiency.
-    \item \textbf{Event-driven processing}, where computation occurs only in response to spike events.
-    \item \textbf{Asynchronous operation}, allowing neurons to update independently and enabling natural parallelism.
-    \item \textbf{Scalability}, as the network-on-chip allows communication across large networks of neurons.
+\item \textbf{Event-driven execution:} computation occurs only in response to spikes.
+\item \textbf{Local memory access:} neuron states and synaptic weights are stored close to the computation.
+\item \textbf{Asynchronous updates:} neurons update independently rather than under a global clock.
+\item \textbf{Scalable communication:} spikes are routed across cores through the network-on-chip.
 \end{itemize}
 
-These characteristics motivate the investigation of optimization algorithms whose computational structure can be mapped efficiently onto event-driven neural architectures.
+These characteristics suggest that algorithms based on sparse connectivity and local interactions may be particularly well suited for neuromorphic implementations.
 
 
 \subsection{Data Representation on Loihi 2}
@@ -78,17 +86,19 @@ The main components of Loihi 2 data representation are:
     where \(A\) is a synaptic weight matrix and \(x\) is a vector of spikes from the previous layer. If \(A\) has a large dynamic range, it can be partitioned into up to 16 exponent groups. The input vector \(x\) may consist of spikes with up to 32-bit precision. Using the mantissa-exponent format for weights and integer spikes for inputs, Loihi 2 can perform high-dynamic-range operations efficiently without floating-point arithmetic. This motivates algorithmic designs that carefully consider precision limits, particularly for optimization-based tasks such as linear MPC.
 \end{itemize}
 
-\subsection{Programmable Microcode in Neurons}
+While this representation enables efficient execution, it also introduces quantization constraints that must be considered when implementing numerical algorithms.
 
-Each neuron in Loihi~2 can execute a small program known as \emph{microcode}. This program runs locally within the neuron and allows it to perform simple computations on its internal state before generating output spikes.
+\subsection{Programmable Microcode}
 
-Microcode enables operations such as updating thresholds, modifying internal state variables, or conditionally generating spikes. Because microcode is executed only when events occur, it remains compatible with the event-driven execution model of the processor.
+Each neuron on Loihi~2 can execute a small program known as microcode. This program operates on the neuron’s internal state and incoming spikes before generating output spikes. Microcode can therefore implement simple arithmetic operations, thresholding logic, or conditional updates.
 
-Although microcode is intentionally simple, it effectively transforms each neuron into a small event-driven processing element. Complex computations can therefore be constructed through networks of interacting neurons.
+Although the functionality of microcode is limited, it effectively transforms each neuron into a small event-driven processing element. Larger computations can then be constructed through networks of interacting neurons.
 
-\section{ReLU-QP on Loihi}
+\section{Neuromorphic Formulations of Quadratic Programming}
 
-A possible starting point for implementing quadratic programming on neuromorphic hardware is the ReLU-QP approach~\cite{bishopReLUQPGPUAcceleratedQuadratic2024}. In this formulation, one iteration of the ADMM algorithm is expressed as a matrix–vector multiplication followed by a projection step that enforces the box constraints.
+One approach to implementing quadratic programming on neuromorphic hardware is the ReLU-QP formulation~\cite{bishopReLUQPGPUAcceleratedQuadratic2024}.
+
+Because the ADMM updates consist of affine operations involving a linear system solve and vector additions, the entire iteration can be expressed as a single affine transformation. By precomputing the inverse of the KKT system offline, the iteration can be written as a matrix–vector multiplication followed by a projection.
 
 The iteration can be written as
 
@@ -107,59 +117,61 @@ y \\
 z \\
 \lambda
 \end{bmatrix}
-\right)
+\right),
 \end{equation}
 
-where \(W_{\rho}\) is a matrix computed offline and stored in memory. At runtime, each ADMM iteration therefore consists of a matrix–vector multiplication followed by a projection.
+where \(W_{\rho}\) is a matrix precomputed offline and stored in memory. At runtime, each ADMM iteration therefore consists of a matrix–vector multiplication followed by a projection step enforcing box constraints.
 
-This formulation is attractive for neuromorphic implementations because matrix–vector multiplications map naturally onto neural network structures. A simplified architecture corresponding to this formulation is illustrated in Figure~\ref{fig:reluqpsimple}. In this configuration, the algorithm runs for a fixed number of iterations and uses fixed parameters such as the penalty parameter \(\rho\).
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.9\linewidth]{images/reluqpSimplified.png}
-    \caption{Simplified ReLU-QP architecture for implementing ADMM iterations.}
-    \label{fig:reluqpsimple}
-\end{figure}
-
-The parallelism available in neuromorphic hardware also enables more advanced architectures. For example, multiple ADMM pipelines could run in parallel with different parameter values such as different choices of \(\rho\). After a fixed number of iterations, a residual computation module could evaluate the solution quality of each pipeline and select the best candidate. The selected pipeline could then continue the optimization process. A conceptual illustration of this approach is shown in Figure~\ref{fig:reluqpmorecomplex}.
+This formulation is attractive for neuromorphic hardware because matrix–vector multiplication can be implemented naturally using neural network structures. A simplified conceptual architecture corresponding to this approach is illustrated in Figure~\ref{fig:reluqpsimple}.
 
 \begin{figure}[H]
-    \centering
-    \includegraphics[width=0.9\linewidth]{images/reluqpparallel_rho.png}
-    \caption{Conceptual parallel architecture exploring multiple ADMM parameter configurations.}
-    \label{fig:reluqpmorecomplex}
+\centering
+\includegraphics[width=0.9\linewidth]{images/reluqpSimplified.png}
+\caption{Conceptual architecture implementing ADMM iterations using a single linear transformation followed by a projection.}
+\label{fig:reluqpsimple}
 \end{figure}
 
-A key limitation of the ReLU-QP formulation is that the matrix \(W_{\rho}\) must contain the inverse of the KKT matrix associated with the optimization problem. While the KKT matrix in MPC problems typically exhibits a structured sparsity pattern, its inverse is generally dense. In practice, the inverse matrix contains very few or no zero entries, even when the original KKT matrix is banded.
+The high degree of parallelism available in neuromorphic systems also enables more complex architectures. For example, several ADMM pipelines could run in parallel with different values of the penalty parameter \(\rho\). After a fixed number of iterations, a residual evaluation module could select the pipeline producing the best solution estimate. Figure~\ref{fig:reluqpmorecomplex} illustrates such a conceptual architecture.
 
-This loss of sparsity is problematic for neuromorphic implementations. Spiking neural networks are particularly efficient when connectivity patterns are sparse, as only the neurons associated with nonzero weights need to transmit spikes. When the weight matrix becomes dense, this advantage is largely lost.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{images/reluqpparallel_rho.png}
+\caption{Conceptual parallel architecture exploring multiple ADMM parameter configurations.}
+\label{fig:reluqpmorecomplex}
+\end{figure}
 
-Furthermore, constructing a single large matrix representing an entire ADMM iteration increases the dimensionality of the problem. For a problem with \(N\) decision variables and \(N_c\) constraints, the resulting matrix dimension grows approximately as \(2N + N_c\). This motivates the exploration of alternative algorithmic mappings that preserve sparsity more effectively.
+While this formulation is appealing from an implementation perspective, it presents important limitations when applied to the structured quadratic programs arising in MPC. In particular, the matrix \(W_{\rho}\) must contain the inverse of the KKT matrix associated with the optimization problem. Although the KKT matrix itself typically exhibits a banded sparsity structure in MPC problems, its inverse is generally dense.
 
-\section{Mapping Other Algorithms}
+In practice, the inverse matrix contains very few zero entries even when the original KKT matrix is highly sparse. As a result, the corresponding neural network connectivity becomes dense.
 
-An alternative approach is to map the individual computational steps of the ADMM algorithm directly onto the neuromorphic architecture rather than collapsing the entire iteration into a single matrix operation.
+Neuromorphic architectures derive much of their efficiency from sparse communication and event-driven execution. In spiking neural networks, neurons transmit information only when spikes occur, and the associated communication cost is proportional to the number of active synaptic connections. When connectivity patterns are sparse, only a limited subset of neurons and synapses participate in each computation step, reducing both communication overhead and energy consumption. In contrast, dense connectivity patterns require large numbers of synaptic interactions to be evaluated at each update, effectively removing the sparsity that enables efficient event-driven execution. As a result, dense linear transformations behave similarly to conventional dense neural network layers, limiting the potential advantages of neuromorphic hardware for such workloads.
 
-In this formulation, the main computational bottleneck remains the linear system solve, as also observed in the FPGA implementation described in previous chapters. The remaining steps of the ADMM algorithm primarily consist of matrix–vector multiplications and projections, which can be implemented efficiently in neural networks.
+Furthermore, collapsing the entire ADMM iteration into a single linear operator increases the dimensionality of the transformation. For a problem with \(N\) decision variables and \(N_c\) constraints, the resulting transformation involves a matrix of dimension approximately \(2N + N_c\). These considerations motivate the exploration of alternative mappings that preserve the structured sparsity of the underlying optimization problem.
 
-If the Cholesky factorization of the system matrix is computed offline, the runtime computation reduces to forward and backward substitution. Because the resulting triangular matrices remain sparse and structured, they can potentially be mapped efficiently onto a spiking neural network.
+\section{Mapping Structured Optimization Algorithms}
+
+Instead of collapsing the entire optimization iteration into a single dense transformation, an alternative approach is to map the individual computational steps of the optimization algorithm directly onto the neuromorphic architecture.
+
+The FPGA implementation described in previous chapters follows this structured approach. In that implementation, the ADMM algorithm is decomposed into a sequence of simpler computational blocks, including matrix–vector multiplications, projections, and a structured linear system solve.
+
+Among these operations, the dominant computational cost arises from solving the linear system associated with the KKT conditions. If the Cholesky factorization of the system matrix is computed offline, the runtime computation reduces to forward and backward substitution.
 
 Forward substitution computes the vector \(y\) as
 
 \begin{equation}
-y_i = \frac{1}{L_{ii}} \left( b_i - \sum_{j=1}^{i-1} L_{ij} y_j \right)
+y_i = \frac{1}{L_{ii}} \left( b_i - \sum_{j=1}^{i-1} L_{ij} y_j \right),
 \end{equation}
 
-where \(L\) is the lower triangular Cholesky factor.
+where \(L\) is the lower triangular Cholesky factor. This computation has a structured dependency graph: each variable \(y_i\) depends only on previously computed variables.
 
-This computation exhibits a dependency structure that can be represented as a directed neural network, where each neuron corresponds to a variable \(y_i\) and receives input from neurons associated with previously computed variables. Figure~\ref{fig:loihi_forward} illustrates a conceptual mapping of this operation to a spiking neural network.
+This dependency structure can be mapped to a directed neural network in which each neuron represents one variable and receives inputs corresponding to the nonzero elements of the triangular matrix. Figure~\ref{fig:loihi_forward} illustrates a conceptual representation of this mapping.
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[
-    neuron/.style={circle, draw, thick, minimum size=1.6cm, align=center},
-    input/.style={align=right},
-    arrow/.style={->, thick}
+neuron/.style={circle, draw, thick, minimum size=1.6cm, align=center},
+input/.style={align=right},
+arrow/.style={->, thick}
 ]
 
 \node[neuron] (y1) {$y_1$};
@@ -188,48 +200,66 @@ This computation exhibits a dependency structure that can be represented as a di
 \label{fig:loihi_forward}
 \end{figure}
 
-The main challenge in implementing such algorithms on Loihi~2 arises from its numerical representation. The mantissa–exponent format used for synaptic weights introduces quantization constraints that must be considered when mapping numerical algorithms.
+Because the triangular matrix remains sparse, the corresponding neural network connectivity is also sparse. This sparsity may allow the neuromorphic architecture to exploit its event-driven execution model more effectively than dense formulations.
 
-\section{Representing Data on Loihi 2 for Iterative Algorithms}
+\section{Quantization and Weight Representation}
 
-Quantization of neural networks is widely used to reduce memory and computational requirements while maintaining acceptable accuracy~\cite{guptaDeepLearningLimited2015, hanDeepCompressionCompressing2016}. In many machine learning applications, networks tolerate reduced precision well and the resulting quantization errors do not accumulate significantly.
+A major challenge in implementing numerical algorithms on Loihi~2 arises from the quantized representation of synaptic weights. While many machine learning models tolerate reduced numerical precision, iterative optimization algorithms may accumulate quantization errors across multiple iterations.
 
-In contrast, iterative numerical algorithms such as ADMM repeatedly apply linear transformations across multiple iterations. In such algorithms, quantization errors may accumulate over time and degrade convergence properties. Consequently, representing data accurately while respecting hardware constraints becomes critical.
+To represent a matrix \(A\) using the Loihi weight format, each entry must be approximated as
 
-On Loihi~2, synaptic weights are represented using an 8-bit mantissa and a 6-bit exponent, with at most 16 exponent groups per layer. To minimize the error introduced by this representation, the problem of selecting mantissas and exponent groups for a matrix \(A\) can be formulated as
+\[
+\widehat{A}_{ij} = m_{ij} 2^{e_{ij}},
+\]
+
+where \(m_{ij}\) is an integer mantissa and \(e_{ij}\) is selected from a limited set of exponent groups. Selecting these parameters while minimizing approximation error can be formulated as
 
 \[
 \begin{aligned}
-\min_{\{m_{ij}\},\, \mathcal{E}} \quad &
-\left\| A - \widehat{A} \right\|_2 \\[2mm]
+\min_{\{m_{ij}\},\mathcal{E}} \quad &
+\|A - \widehat{A}\|_2 \\
 \text{s.t.} \quad &
-\widehat{A}_{ij} = m_{ij} 2^{e_{ij}}, \quad \forall i,j \\[1mm]
-& m_{ij} \in \{-2^7, \ldots, 2^7 - 1\}, \\[1mm]
-& e_{ij} \in \mathcal{E}, \\[1mm]
-& |\mathcal{E}| = 16, \\[1mm]
-& \mathcal{E} \subset \{-2^5, \ldots, 2^5 - 1\}.
+\widehat{A}_{ij} = m_{ij}2^{e_{ij}}, \\
+& m_{ij} \in \{-2^7,\ldots,2^7-1\}, \\
+& e_{ij} \in \mathcal{E}, \\
+& |\mathcal{E}| = 16.
 \end{aligned}
 \]
 
-This formulation results in a mixed-integer nonlinear optimization problem. Solving the problem exactly becomes computationally expensive for large matrices. In practice, the matrix can therefore be partitioned into smaller blocks, and the optimization can be applied independently to each block.
+This problem is a mixed-integer nonlinear optimization problem. Solving it exactly becomes computationally expensive for large matrices. In practice, the matrix can therefore be partitioned into smaller blocks and the optimization applied independently within each block.
 
-This binning strategy reduces the computational complexity while still capturing the dynamic range of the matrix. Once the exponent groups are selected for each block, the corresponding mantissas can be determined to minimize the quantization error.
+This binning strategy reduces computational complexity while capturing much of the dynamic range of the matrix. Once exponent groups are selected, mantissas can be computed to minimize the approximation error within each block.
 
-\section{Preliminary Experiments on GPU}
+\section{Preliminary Experiments}
 
-Access to Loihi hardware was limited during the development of this work. However, many aspects of the neuromorphic computation can be approximated in simulation.
+Access to Loihi~2 hardware was limited during the development of this work. Nevertheless, the numerical effects of the weight quantization can be approximated in simulation.
 
-In particular, the primary hardware constraint is the quantization of weights into the mantissa–exponent representation. To evaluate the impact of this quantization, the matrices used in the optimization algorithm were first mapped to the Loihi representation using the optimization procedure described in the previous section. The resulting weights were then stored as floating-point values.
+In these experiments, the matrices used by the optimization algorithm were first mapped to the Loihi representation using the optimization procedure described in the previous section. The resulting weights were stored as floating-point values. During simulation, intermediate computations were periodically quantized in the fixed-point spike format and then converted back to floating-point values. This procedure approximates the numerical effects introduced by the hardware representation.
 
-During simulation, each intermediate computation step applied quantization consistent with the Loihi representation before converting the result back to floating-point. This procedure does not reproduce the exact bit-level behavior of the hardware but provides a reasonable approximation of the numerical effects introduced by the quantized representation.
+The simulations were executed on a GPU in order to exploit parallel computation while emulating the quantization constraints. Although this approach does not reproduce the exact behavior of the hardware, it allows an initial evaluation of the algorithm's numerical robustness.
 
-The simulations were executed on a GPU in order to exploit parallel computation while emulating the quantization constraints of the neuromorphic hardware. The results indicate that the algorithm converges provided that the binning strategy used for exponent selection provides sufficient accuracy in the matrix representation.
+The results indicate that the optimization algorithm retains its convergence behavior provided that the exponent binning strategy achieves sufficient approximation accuracy. When the number of bins is too small, quantization errors can accumulate and degrade convergence.
 
-Figure~\ref{fig:solvelohi} shows a closed-loop simulation of the quadrotor controller under a step input.
+Figure~\ref{fig:solvelohi} shows an example closed-loop response of the quadrotor controller under a step input when the quantized representation is used.
 
 \begin{figure}[H]
-    \centering
-    \includegraphics[width=0.9\linewidth]{images/todoooo}
-    \caption{Closed-loop response of the quantized controller under a step input.}
-    \label{fig:solvelohi}
+\centering
+\includegraphics[width=0.9\linewidth]{images/todoooo.png}
+\caption{Closed-loop response of the controller using quantized weight representations.}
+\label{fig:solvelohi}
 \end{figure}
+
+\section{Discussion}
+
+This chapter explored the feasibility of implementing optimization algorithms for model predictive control on neuromorphic hardware. Rather than presenting a complete implementation, the goal was to identify architectural opportunities and algorithmic challenges that arise when mapping structured optimization algorithms to neuromorphic processors such as Loihi~2.
+
+The analysis highlights several observations. First, existing neuromorphic formulations of quadratic programming, such as ReLU-QP, express entire optimization iterations as dense matrix–vector transformations. While this formulation is convenient from an implementation perspective, it does not preserve the structured sparsity that characterizes the quadratic programs arising in MPC. In particular, constructing a single operator for the ADMM iteration requires embedding the inverse of the KKT matrix, which typically results in dense connectivity even when the original problem structure is sparse.
+
+Second, preserving the algorithmic structure of the optimization method may be more compatible with neuromorphic architectures. By decomposing the algorithm into its constituent operations, the structured linear system solve remains the dominant computational component. Mapping triangular solves arising from a Cholesky factorization to neural connectivity patterns preserves sparsity and yields a dependency graph that can be represented by local neuron interactions.
+
+Third, the numerical representation used by Loihi introduces additional constraints that must be considered when implementing iterative optimization algorithms. The mantissa–exponent weight format requires careful selection of scaling factors to minimize approximation error. The proposed optimization-based weight mapping provides a practical approach to representing system matrices within these constraints.
+
+Preliminary experiments using GPU-based simulations of the quantized weight representation indicate that the convergence behavior of the optimization algorithm can be preserved when the weight approximation achieves sufficient accuracy. Although these simulations do not reproduce the exact execution model of the hardware, they provide initial evidence that iterative optimization algorithms may remain numerically stable under the quantization constraints imposed by neuromorphic processors.
+
+Overall, these results suggest that neuromorphic architectures may provide a viable platform for structured optimization algorithms, particularly when the algorithmic formulation preserves sparsity and local computational dependencies. Further investigation on actual neuromorphic hardware is required to evaluate performance, latency, and energy efficiency in realistic control applications.
+
