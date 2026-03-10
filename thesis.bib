@@ -38,6 +38,15 @@
   file = {/home/andrea/Zotero/storage/TB8E6429/Aimone - 2025 - Neuromorphic Computing A Theoretical Framework for Time, Space, and Energy Scaling.pdf}
 }
 
+@inproceedings{AMSwarm,
+  title = {{{AMSwarm}}: {{An}} Alternating Minimization Approach for Safe Motion Planning of Quadrotor Swarms in Cluttered Environments},
+  booktitle = {2023 {{IEEE International Conference}} on {{Robotics}} and {{Automation}} ({{ICRA}})},
+  author = {Adajania, Vivek and Zhou, Siqi and Arun, Singh and Schoellig, Angela},
+  year = 2023,
+  pages = {1421--1427},
+  abstract = {This paper presents a scalable online algorithm to generate safe and kinematically feasible trajectories for quadrotor swarms. Existing approaches rely on linearizing Euclidean distance-based collision constraints and on axis-wise decoupling of kinematic constraints to reduce the trajectory optimization problem for each quadrotor to a quadratic program (QP). This conservative approximation often fails to find a solution in cluttered environments. We present a novel alternative that handles collision constraints without linearization and kinematic constraints in their quadratic form while still retaining the QP form. We achieve this by reformulating the constraints in a polar form and applying an Alternating Minimization algorithm to the resulting problem. Through extensive simulation results, we demonstrate that, as compared to Sequential Convex Programming (SCP) baselines, our approach achieves on average a 72mission time, and a 42 times faster per-agent computation time. We also show that collision constraints derived from discretetime barrier functions (BF) can be incorporated, leading to different safety behaviours without significant computational overhead. Moreover, our optimizer outperforms the state-ofthe-art optimal control solver ACADO in handling BF constraints with a 31 times faster per-agent computation time and a 44validated our approach on a Crazyflie quadrotor swarm of up to 12 quadrotors. The code with supplementary material and video are released for reference.}
+}
+
 @misc{azemFPGABasedNeuralThrust2024,
   title = {{{FPGA-Based Neural Thrust Controller}} for {{UAVs}}},
   author = {Azem, Sharif and Scheunert, David and Li, Mengguang and Gehrunger, Jonas and Cui, Kai and Hochberger, Christian and Koeppl, Heinz},
@@ -88,6 +97,15 @@
   urldate = {2026-02-08}
 }
 
+@article{Boyd2004ConvexO,
+  title = {Convex Optimization},
+  author = {Boyd, Stephen P. and Vandenberghe, Lieven},
+  year = 2004,
+  journal = {IEEE Transactions on Automatic Control},
+  volume = {51},
+  pages = {1859--1859}
+}
+
 @article{boydDistributedOptimizationStatistical2011,
   title = {Distributed {{Optimization}} and {{Statistical Learning}} via the {{Alternating Direction Method}} of {{Multipliers}}},
   author = {Boyd, Stephen and Parikh, Neal and Chu, Eric and Peleato, Borja and Eckstein, Jonathan},
@@ -108,6 +126,33 @@
   month = dec,
   doi = {10.48550/arXiv.2512.14450},
   abstract = {We introduce a benchmark for system identification based on 75k real-world samples from the Crazyflie 2.1 Brushless nano-quadrotor, a sub-50g aerial vehicle widely adopted in robotics research. The platform presents a challenging testbed due to its multi-input, multi-output nature, open-loop instability, and nonlinear dynamics under agile maneuvers. The dataset comprises four aggressive trajectories with synchronized 4-dimensional motor inputs and 13-dimensional output measurements. To enable fair comparison of identification methods, the benchmark includes a suite of multi-horizon prediction metrics for evaluating both one-step and multi-step error propagation. In addition to the data, we provide a detailed description of the platform and experimental setup, as well as baseline models highlighting the challenge of accurate prediction under real-world noise and actuation nonlinearities. All data, scripts, and reference implementations are released as open-source at https://github.com/idsia-robotics/nanodrone-sysid-benchmark to facilitate transparent comparison of algorithms and support research on agile, miniaturized aerial robotics.}
+}
+
+@book{camachoModelPredictiveControl2007,
+  title = {Model {{Predictive}} Control},
+  author = {Camacho, E. F. and Bordons, C.},
+  editor = {Grimble, Michael J. and Johnson, Michael A.},
+  year = 2007,
+  series = {Advanced {{Textbooks}} in {{Control}} and {{Signal Processing}}},
+  publisher = {Springer},
+  address = {London},
+  doi = {10.1007/978-0-85729-398-5},
+  urldate = {2026-03-10},
+  copyright = {http://www.springer.com/tdm},
+  isbn = {978-1-85233-694-3 978-0-85729-398-5},
+  keywords = {algorithms,Constraint,Control Engineering,Industrial Application,Model Predictive Control,Modelling,Optimal control,optimization,robot,Robustness,TB Adopted},
+  file = {/home/andrea/Zotero/storage/9H3HG45G/Camacho and Bordons - 2007 - Model Predictive control.pdf}
+}
+
+@article{chee2022knode,
+  title = {Knode-Mpc: {{A}} Knowledge-Based Data-Driven Predictive Control Framework for Aerial Robots},
+  author = {Chee, Kong Yao and Jiahao, Tom Z and Hsieh, M Ani},
+  year = 2022,
+  journal = {IEEE Robotics and Automation Letters},
+  volume = {7},
+  number = {2},
+  pages = {2819--2826},
+  publisher = {IEEE}
 }
 
 @article{daviesLoihiNeuromorphicManycore2018,
@@ -142,6 +187,13 @@
   file = {/home/andrea/Zotero/storage/5MUWK4DH/Du et al. - 2025 - GATO GPU-Accelerated and Batched Trajectory Optimization for Scalable Edge Model Predictive Control.pdf}
 }
 
+@misc{FORCESPro,
+  title = {{{FORCESPRO}}},
+  author = {AG, Embotech},
+  year = {2014--2023},
+  howpublished = {{$<$}code{$>$}https://forces.embotech.com/{$<$}/code{$>$}}
+}
+
 @article{gerkšičFinitewordlengthFPGAImplementation2021,
   title = {Finite-Word-Length {{FPGA}} Implementation of Model Predictive Control for {{ITER}} Resistive Wall Mode Control},
   author = {Gerk{\v s}i{\v c}, Samo and Pregelj, Bo{\v s}tjan},
@@ -156,6 +208,15 @@
   abstract = {In advanced tokamak scenarios, active feedback control of unstable resistive wall modes (RWM) may be required. A RWM is an instability due to plasma kink at higher plasma pressure, moderated by the presence of a resistive wall surrounding the plasma. We address the dominant kink instability associated with the main non-axisymmetric (n = 1) RWM, described by the CarMa model. Model predictive control (MPC) is used, with the aim of enlarging the domain of attraction of the unstable RWM modes subject to power-supply voltage constraints. The implementation of MPC is challenging, because the related quadratic programming (QP) on-line optimization problems must be solved at a sub-ms sampling rate. Using complexity-reduction pre-processing techniques and a primal fast gradient method (FGM) QP solver, sufficiently short computation times for ITER are reachable using a standard personal computer (PC). In this work we explore even faster finite-word-length (FWL) implementation using field-programmable gate arrays (FPGA), which would facilitate experimental testing of such control algorithms on dynamically faster medium-sized tokamaks, and compare the computational accuracy and time with the PC implementation.},
   keywords = {Fast gradient method,FPGA,Plasma magnetic control,Predictive control,Quadratic programming},
   file = {/home/andrea/Zotero/storage/LKBBN22Z/Gerkšič and Pregelj - 2021 - Finite-word-length FPGA implementation of model predictive control for ITER resistive wall mode cont.pdf;/home/andrea/Zotero/storage/YRGQIS2Q/S0920379621002568.html}
+}
+
+@inproceedings{giernacki2017crazyflie,
+  title = {Crazyflie 2.0 Quadrotor as a Platform for Research and Education in Robotics and Control Engineering},
+  booktitle = {2017 22nd International Conference on Methods and Models in Automation and Robotics ({{MMAR}})},
+  author = {Giernacki, Wojciech and Skwierczy{\'n}ski, Mateusz and Witwicki, Wojciech and Wro{\'n}ski, Pawe{\l} and Kozierski, Piotr},
+  year = 2017,
+  pages = {37--42},
+  publisher = {IEEE}
 }
 
 @inproceedings{guptaDeepLearningLimited2015,
@@ -342,6 +403,17 @@
   file = {/home/andrea/Zotero/storage/W7QNIQW3/Knagge et al. - 2009 - ASIC and FPGA implementation strategies for Model Predictive Control.pdf}
 }
 
+@article{lambert2019low,
+  title = {Low-Level Control of a Quadrotor with Deep Model-Based Reinforcement Learning},
+  author = {Lambert, Nathan O and Drew, Daniel S and Yaconelli, Joseph and Levine, Sergey and Calandra, Roberto and Pister, Kristofer SJ},
+  year = 2019,
+  journal = {IEEE Robotics and Automation Letters},
+  volume = {4},
+  number = {4},
+  pages = {4224--4230},
+  publisher = {IEEE}
+}
+
 @inproceedings{liuFPGAImplementationInterior2014,
   title = {{{FPGA}} Implementation of an Interior Point Method for High-Speed Model Predictive Control},
   booktitle = {2014 24th {{International Conference}} on {{Field Programmable Logic}} and {{Applications}} ({{FPL}})},
@@ -355,6 +427,17 @@
   abstract = {In this paper, we present a hardware architecture for implementing an interior point method for model predictive control (MPC) on field programmable gate arrays (FPGA). The FPGA implementation allows the solution of quadratic programs occurring in MPC at very high speed. Experiments show that our hardware implementation is able to outperform an software implementation running on a high-end CPU while consuming significantly less power making it well-suited for embedded industrial control applications. In contrast to existing FPGA implementations, the proposed solution exploits the MPC-specific problem structure with the direct linear equation solver and uses an efficient predictor-corrector algorithm. Moreover, the modular design of the architecture simplifies customization or extension to special control problem classes. The proposed FPGA solution can broaden the applicability of solving complex or large MPC problems in embedded computing platforms that were so far considered out of reach.},
   keywords = {Computer architecture,Equations,Field programmable gate arrays,Hardware,Optimization,Pipelines,Vectors},
   file = {/home/andrea/Zotero/storage/IEY2X4GT/Liu et al. - 2014 - FPGA implementation of an interior point method for high-speed model predictive control.pdf}
+}
+
+@article{luis2020online,
+  title = {Online Trajectory Generation with Distributed Model Predictive Control for Multi-Robot Motion Planning},
+  author = {Luis, Carlos E and Vukosavljev, Marijan and Schoellig, Angela P},
+  year = 2020,
+  journal = {IEEE Robotics and Automation Letters},
+  volume = {5},
+  number = {2},
+  pages = {604--611},
+  publisher = {IEEE}
 }
 
 @article{mangaloreNeuromorphicQuadraticProgramming2025,
@@ -375,6 +458,24 @@
   file = {/home/andrea/Zotero/storage/N8ZXFGTL/Mangalore et al. - 2025 - Neuromorphic Quadratic Programming for Efficient and Scalable Model Predictive Control Towards Adva.pdf}
 }
 
+@article{mayneConstrainedModelPredictive2000,
+  title = {Constrained Model Predictive Control: {{Stability}} and Optimality},
+  shorttitle = {Constrained Model Predictive Control},
+  author = {Mayne, D. Q. and Rawlings, J. B. and Rao, C. V. and Scokaert, P. O. M.},
+  year = 2000,
+  month = jun,
+  journal = {Automatica},
+  volume = {36},
+  number = {6},
+  pages = {789--814},
+  issn = {0005-1098},
+  doi = {10.1016/S0005-1098(99)00214-9},
+  urldate = {2026-03-10},
+  abstract = {Model predictive control is a form of control in which the current control action is obtained by solving, at each sampling instant, a finite horizon open-loop optimal control problem, using the current state of the plant as the initial state; the optimization yields an optimal control sequence and the first control in this sequence is applied to the plant. An important advantage of this type of control is its ability to cope with hard constraints on controls and states. It has, therefore, been widely applied in petro-chemical and related industries where satisfaction of constraints is particularly important because efficiency demands operating points on or close to the boundary of the set of admissible states and controls. In this review, we focus on model predictive control of constrained systems, both linear and nonlinear and discuss only briefly model predictive control of unconstrained nonlinear and/or time-varying systems. We concentrate our attention on research dealing with stability and optimality; in these areas the subject has developed, in our opinion, to a stage where it has achieved sufficient maturity to warrant the active interest of researchers in nonlinear control. We distill from an extensive literature essential principles that ensure stability and use these to present a concise characterization of most of the model predictive controllers that have been proposed in the literature. In some cases the finite horizon optimal control problem solved on-line is exactly equivalent to the same problem with an infinite horizon; in other cases it is equivalent to a modified infinite horizon optimal control problem. In both situations, known advantages of infinite horizon optimal control accrue.},
+  keywords = {Model predictive control,Optimality,Robustness,Stability},
+  file = {/home/andrea/Zotero/storage/SGK3C2F8/Mayne et al. - 2000 - Constrained model predictive control Stability and optimality.pdf;/home/andrea/Zotero/storage/EX7WGJIJ/S0005109899002149.html}
+}
+
 @article{mcinerneySurveyImplementationLinear2018,
   title = {A {{Survey}} of the {{Implementation}} of {{Linear Model Predictive Control}} on {{FPGAs}}⁎},
   author = {McInerney, Ian and Constantinides, George A. and Kerrigan, Eric C.},
@@ -391,6 +492,28 @@
   abstract = {Over the past 20 years, great strides have been made in the real-time implementation of linear MPC on FPGA devices. Starting from initial work, which demonstrated the benefits of embedding linear MPC onto FPGAs, recent work has shown sampling rates of more than 1 MHz are possible with FPGA-based implementations. This work surveys FPGA implementations of linear MPC, with a focus on the computational architecture. This includes the choice of number representation, the parallelizations exploited and the memory architecture. We discuss the transferability of those design choices to the FPGA implementation of nonlinear MPC, and provide some future research directions related to the implementation of MPC on FPGAs.},
   keywords = {embedded optimization,Field Programmable Gate Array (FPGA),linear MPC},
   file = {/home/andrea/Zotero/storage/4U42MDYD/McInerney et al. - 2018 - A Survey of the Implementation of Linear Model Predictive Control on FPGAs⁎.pdf;/home/andrea/Zotero/storage/VTQTQB8N/S2405896318327216.html}
+}
+
+@inproceedings{neuman2022tiny,
+  title = {Tiny Robot Learning: Challenges and Directions for Machine Learning in Resource-Constrained Robots},
+  booktitle = {2022 {{IEEE}} 4th International Conference on Artificial Intelligence Circuits and Systems ({{AICAS}})},
+  author = {Neuman, Sabrina M and Plancher, Brian and Duisterhof, Bardienus P and Krishnan, Srivatsan and Banbury, Colby and Mazumder, Mark and Prakash, Shvetank and Jabbour, Jason and Faust, Aleksandra and {de Croon}, Guido CHE and others},
+  year = 2022,
+  pages = {296--299},
+  publisher = {IEEE}
+}
+
+@inproceedings{Neuman21,
+  title = {Robomorphic Computing: A Design Methodology for Domain-Specific Accelerators Parameterized by Robot Morphology},
+  author = {Neuman, Sabrina M. and Plancher, Brian and Bourgeat, Thomas and Tambe, Thierry and Devadas, Srinivas and Reddi, Vijay Janapa},
+  year = 2021,
+  series = {Asplos 2021},
+  pages = {674--686},
+  publisher = {Association for Computing Machinery},
+  address = {New York, NY, USA},
+  doi = {10.1145/3445814.3446746},
+  isbn = {978-1-4503-8317-2},
+  keywords = {dynamics,hardware accelerators,motion planning,robotics}
 }
 
 @inproceedings{nguyenModelPredictiveControl2021,
@@ -419,6 +542,19 @@
   doi = {10.1109/ICRA57147.2024.10610987}
 }
 
+@book{nocedalNumericalOptimization2006,
+  title = {Numerical {{Optimization}}},
+  author = {Nocedal, Jorge and Wright, Stephen},
+  year = 2006,
+  month = dec,
+  publisher = {Springer Science \& Business Media},
+  abstract = {Numerical Optimization presents a comprehensive and up-to-date description of the most effective methods in continuous optimization. It responds to the growing interest in optimization in engineering, science, and business by focusing on the methods that are best suited to practical problems. For this new edition the book has been thoroughly updated throughout. There are new chapters on nonlinear interior methods and derivative-free methods for optimization, both of which are used widely in practice and the focus of much current research. Because of the emphasis on practical methods, as well as the extensive illustrations and exercises, the book is accessible to a wide audience. It can be used as a graduate text in engineering, operations research, mathematics, computer science, and business. It also serves as a handbook for researchers and practitioners in the field. The authors have strived to produce a text that is pleasant to read, informative, and rigorous - one that reveals both the beautiful nature of the discipline and its practical side. There is a selected solutions manual for instructors for the new edition.},
+  googlebooks = {VbHYoSyelFcC},
+  isbn = {978-0-387-40065-5},
+  langid = {english},
+  keywords = {Business & Economics / General,Business & Economics / Operations Research,Mathematics / General,Mathematics / Numerical Analysis,Mathematics / Optimization,Mathematics / Probability & Statistics / Stochastic Processes,Science / System Theory}
+}
+
 @inproceedings{optimizingAtAllScales,
   title = {Optimizing at All Scales: {{Edge}} (Non)Linear Model Predictive Control from Mcus to Gpus},
   booktitle = {Frontiers of Optimization for Robotics Workshop at Robotics: {{Science}} and Systems ({{RSS}}) 2024},
@@ -426,6 +562,39 @@
   year = 2024,
   month = jul,
   address = {Delft, Netherlands}
+}
+
+@inproceedings{plancher2020performance,
+  title = {A Performance Analysis of Parallel Differential Dynamic Programming on a Gpu},
+  booktitle = {Algorithmic Foundations of Robotics {{XIII}}: {{Proceedings}} of the 13th Workshop on the Algorithmic Foundations of Robotics 13},
+  author = {Plancher, Brian and Kuindersma, Scott},
+  year = 2020,
+  pages = {656--672},
+  publisher = {Springer}
+}
+
+@article{qinSurveyIndustrialModel2003,
+  title = {A Survey of Industrial Model Predictive Control Technology},
+  author = {Qin, S. Joe and Badgwell, Thomas A.},
+  year = 2003,
+  month = jul,
+  journal = {Control Engineering Practice},
+  volume = {11},
+  number = {7},
+  pages = {733--764},
+  issn = {0967-0661},
+  doi = {10.1016/S0967-0661(02)00186-7},
+  urldate = {2026-03-10},
+  abstract = {This paper provides an overview of commercially available model predictive control (MPC) technology, both linear and nonlinear, based primarily on data provided by MPC vendors. A brief history of industrial MPC technology is presented first, followed by results of our vendor survey of MPC control and identification technology. A general MPC control algorithm is presented, and approaches taken by each vendor for the different aspects of the calculation are described. Identification technology is reviewed to determine similarities and differences between the various approaches. MPC applications performed by each vendor are summarized by application area. The final section presents a vision of the next generation of MPC technology, with an emphasis on potential business and research opportunities.},
+  file = {/home/andrea/Zotero/storage/5EPNG6ZW/Qin and Badgwell - 2003 - A survey of industrial model predictive control technology.pdf;/home/andrea/Zotero/storage/RQJ2BWHP/S0967066102001867.html}
+}
+
+@book{rawlingsModelPredictiveControl2017,
+  title = {Model {{Predictive Control}}: {{Theory}}, {{Computation}}, and {{Design}}},
+  shorttitle = {Model {{Predictive Control}}},
+  author = {Rawlings, J. and Mayne, D.Q. and Diehl, Moritz},
+  year = 2017,
+  month = jan
 }
 
 @article{schoedelCodeGenerationConic2024,
@@ -537,6 +706,57 @@
   file = {/home/andrea/Zotero/storage/K5ZFWNAE/Tondel et al. - 2002 - Computation and approximation of piecewise affine control laws via binary search trees.pdf}
 }
 
+@article{torrente2021data,
+  title = {Data-Driven {{MPC}} for Quadrotors},
+  author = {Torrente, Guillem and Kaufmann, Elia and F{\"o}hn, Philipp and Scaramuzza, Davide},
+  year = 2021,
+  journal = {IEEE Robotics and Automation Letters},
+  volume = {6},
+  number = {2},
+  pages = {3769--3776},
+  publisher = {IEEE}
+}
+
+@book{underactuated,
+  title = {Underactuated Robotics. {{Algorithms}} for Walking, Running, Swimming, Flying, and Manipulation},
+  author = {Tedrake, Russ},
+  year = 2023,
+  howpublished = {Course Notes for MIT 6.832}
+}
+
+@inproceedings{varshney2019deepcontrol,
+  title = {{{DeepControl}}: {{Energy-efficient}} Control of a Quadrotor Using a Deep Neural Network},
+  booktitle = {2019 {{IEEE}}/{{RSJ}} International Conference on Intelligent Robots and Systems ({{IROS}})},
+  author = {Varshney, Pratyush and Nagar, Gajendra and Saha, Indranil},
+  year = 2019,
+  pages = {43--50},
+  doi = {10.1109/IROS40897.2019.8968236}
+}
+
+@article{Verschueren2021,
+  title = {Acados -- a Modular Open-Source Framework for Fast Embedded Optimal Control},
+  author = {Verschueren, Robin and Frison, Gianluca and Kouzoupis, Dimitris and Frey, Jonathan and {van Duijkeren}, Niels and Zanelli, Andrea and Novoselnik, Branimir and Albin, Thivaharan and Quirynen, Rien and Diehl, Moritz},
+  year = 2021,
+  journal = {Mathematical Programming Computation}
+}
+
+@article{wangFastModelPredictive2010,
+  title = {Fast {{Model Predictive Control Using Online Optimization}}},
+  author = {Wang, Yang and Boyd, Stephen},
+  year = 2010,
+  month = mar,
+  journal = {IEEE Transactions on Control Systems Technology},
+  volume = {18},
+  number = {2},
+  pages = {267--278},
+  issn = {1558-0865},
+  doi = {10.1109/TCST.2009.2017934},
+  urldate = {2026-03-10},
+  abstract = {A widely recognized shortcoming of model predictive control (MPC) is that it can usually only be used in applications with slow dynamics, where the sample time is measured in seconds or minutes. A well-known technique for implementing fast MPC is to compute the entire control law offline, in which case the online controller can be implemented as a lookup table. This method works well for systems with small state and input dimensions (say, no more than five), few constraints, and short time horizons. In this paper, we describe a collection of methods for improving the speed of MPC, using online optimization. These custom methods, which exploit the particular structure of the MPC problem, can compute the control action on the order of 100 times faster than a method that uses a generic optimizer. As an example, our method computes the control actions for a problem with 12 states, 3 controls, and horizon of 30 time steps (which entails solving a quadratic program with 450 variables and 1284 constraints) in around 5 ms, allowing MPC to be carried out at 200 Hz.},
+  keywords = {Constraint optimization,Cost function,Energy efficiency,Model predictive control (MPC),Optimization methods,Predictive control,Predictive models,Quadratic programming,real-time convex optimization,Table lookup,Time factors,Time measurement},
+  file = {/home/andrea/Zotero/storage/KS7LE5HL/Wang and Boyd - 2010 - Fast Model Predictive Control Using Online Optimization.pdf;/home/andrea/Zotero/storage/2NUKZJ2H/5153127.html}
+}
+
 @inproceedings{wuMPCSolverHardware2025,
   title = {{{MPC Solver Hardware Generation Framework}} with {{Model-Specific Operation Fusion}} and {{Pruning}}},
   booktitle = {2025 {{International Conference}} on {{Field Programmable Technology}} ({{ICFPT}})},
@@ -550,6 +770,23 @@
   abstract = {Model Predictive Control (MPC) is a state-of-the- art and robust control framework. However, its stringent per-formance requirements for computational infrastructure, and its need for real-time computation at the edge, hinder its widespread adoption in various application scenarios. This is particularly challenging for the MCUs commonly found on tiny robots. To address this computational challenge, we developed a flexible MPC solver hardware generation framework which includes a parameterized and programmable vector architecture template that accommodates instruction-level and data-level parallelism in vector and matrix functional units, and a model-specific fused architecture. Implementation of the proposed processor on the Ultra96 platform achieves up to a 9.73 x speedup compared to existing generic solutions on MCUs. Moreover, end-to-end performance tests reveal that this speedup reduces the overall control error by 25.96\%. Overall, the enhanced flexibility and performance of our proposed processor design open up the potential for MPC to be utilized in a broader range of applications.},
   keywords = {Art,Computational modeling,Computer architecture,fpga,Hardware,model predictive control,Parallel processing,Predictive control,Real-time systems,Robots,Robust control,Vectors},
   file = {/home/andrea/Zotero/storage/WY864ZYI/Wu et al. - 2025 - MPC Solver Hardware Generation Framework with Model-Specific Operation Fusion and Pruning.pdf}
+}
+
+@article{xi2021gto,
+  title = {{{GTO-MPC-based}} Target Chasing Using a Quadrotor in Cluttered Environments},
+  author = {Xi, Lele and Wang, Xinyi and Jiao, Lei and Lai, Shupeng and Peng, Zhihong and Chen, Ben M},
+  year = 2021,
+  journal = {IEEE Transactions on Industrial Electronics},
+  volume = {69},
+  number = {6},
+  pages = {6026--6035},
+  publisher = {IEEE}
+}
+
+@article{zhang2017visual,
+  title = {Visual-Inertial Odometry on Chip: {{An}} Algorithm-and-Hardware Co-Design Approach},
+  author = {Zhang, Zhengdong and Suleiman, Amr AbdulZahir and Carlone, Luca and Sze, Vivienne and Karaman, Sertac},
+  year = 2017
 }
 
 @article{zhangDualModeNeuromorphicController2025,
