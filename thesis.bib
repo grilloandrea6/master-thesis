@@ -62,6 +62,21 @@
   doi = {10.1137/060659314}
 }
 
+@inproceedings{bishopReLUQPGPUAcceleratedQuadratic2024,
+  title = {{{ReLU-QP}}: {{A GPU-Accelerated Quadratic Programming Solver}} for {{Model-Predictive Control}}},
+  shorttitle = {{{ReLU-QP}}},
+  booktitle = {2024 {{IEEE International Conference}} on {{Robotics}} and {{Automation}} ({{ICRA}})},
+  author = {Bishop, Arun L. and Zhang, John Z. and Gurumurthy, Swaminathan and Tracy, Kevin and Manchester, Zachary},
+  year = 2024,
+  month = may,
+  pages = {13285--13292},
+  doi = {10.1109/ICRA57147.2024.10611249},
+  urldate = {2026-03-10},
+  abstract = {We present ReLU-QP, a GPU-accelerated solver for quadratic programs (QPs) that is capable of solving high-dimensional control problems at real-time rates. ReLU-QP is derived by exactly reformulating the Alternating Direction Method of Multipliers (ADMM) algorithm for solving QPs as a deep, weight-tied neural network with rectified linear unit (ReLU) activations. This reformulation enables the deployment of ReLU-QP on GPUs using standard machine-learning toolboxes. We evaluate the performance of ReLU-QP across three model-predictive control (MPC) benchmarks: stabilizing random linear dynamical systems with control limits, balancing an Atlas humanoid robot on a single foot, and performing a whole-body pick-up motion on a quadruped equipped with a six-degree-of-freedom arm. These benchmarks indicate that ReLU-QP is competitive with state-of-the-art CPU-based solvers for small-to-medium-scale problems and offers order-of-magnitude speed improvements for larger-scale problems.},
+  keywords = {Benchmark testing,Machine learning,Manipulators,Neural networks,Quadratic programming,Quadrupedal robots,Real-time systems},
+  file = {/home/andrea/Zotero/storage/8GV2LE4U/Bishop et al. - 2024 - ReLU-QP A GPU-Accelerated Quadratic Programming Solver for Model-Predictive Control.pdf}
+}
+
 @inproceedings{bishopSurprisingEffectivenessLinear2025a,
   title = {The {{Surprising Effectiveness}} of {{Linear Models}} for {{Whole-Body Model-Predictive Control}}},
   booktitle = {24th {{IEEE-RAS International Conference}} on {{Humanoid Robots}}, {{Humanoids}} 2025, {{Seoul}}, {{Republic}} of {{Korea}}, {{September}} 30 - {{October}} 2, 2025},
@@ -93,6 +108,24 @@
   month = dec,
   doi = {10.48550/arXiv.2512.14450},
   abstract = {We introduce a benchmark for system identification based on 75k real-world samples from the Crazyflie 2.1 Brushless nano-quadrotor, a sub-50g aerial vehicle widely adopted in robotics research. The platform presents a challenging testbed due to its multi-input, multi-output nature, open-loop instability, and nonlinear dynamics under agile maneuvers. The dataset comprises four aggressive trajectories with synchronized 4-dimensional motor inputs and 13-dimensional output measurements. To enable fair comparison of identification methods, the benchmark includes a suite of multi-horizon prediction metrics for evaluating both one-step and multi-step error propagation. In addition to the data, we provide a detailed description of the platform and experimental setup, as well as baseline models highlighting the challenge of accurate prediction under real-world noise and actuation nonlinearities. All data, scripts, and reference implementations are released as open-source at https://github.com/idsia-robotics/nanodrone-sysid-benchmark to facilitate transparent comparison of algorithms and support research on agile, miniaturized aerial robotics.}
+}
+
+@article{daviesLoihiNeuromorphicManycore2018,
+  title = {Loihi: {{A Neuromorphic Manycore Processor}} with {{On-Chip Learning}}},
+  shorttitle = {Loihi},
+  author = {Davies, Mike and Srinivasa, Narayan and Lin, Tsung-Han and Chinya, Gautham and Cao, Yongqiang and Choday, Sri Harsha and Dimou, Georgios and Joshi, Prasad and Imam, Nabil and Jain, Shweta and Liao, Yuyun and Lin, Chit-Kwan and Lines, Andrew and Liu, Ruokun and Mathaikutty, Deepak and McCoy, Steven and Paul, Arnab and Tse, Jonathan and Venkataramanan, Guruguhanathan and Weng, Yi-Hsin and Wild, Andreas and Yang, Yoonseok and Wang, Hong},
+  year = 2018,
+  month = jan,
+  journal = {IEEE Micro},
+  volume = {38},
+  number = {1},
+  pages = {82--99},
+  issn = {1937-4143},
+  doi = {10.1109/MM.2018.112130359},
+  urldate = {2026-03-10},
+  abstract = {Loihi is a 60-mm2 chip fabricated in Intels 14-nm process that advances the state-of-the-art modeling of spiking neural networks in silicon. It integrates a wide range of novel features for the field, such as hierarchical connectivity, dendritic compartments, synaptic delays, and, most importantly, programmable synaptic learning rules. Running a spiking convolutional form of the Locally Competitive Algorithm, Loihi can solve LASSO optimization problems with over three orders of magnitude superior energy-delay-product compared to conventional solvers running on a CPU iso-process/voltage/area. This provides an unambiguous example of spike-based computation, outperforming all known conventional solutions.},
+  keywords = {Algorithm design and analysis,artificial intelligence,Biological neural networks,Computational modeling,Computer architecture,machine learning,neuromorphic computing,Neuromorphics,Neurons},
+  file = {/home/andrea/Zotero/storage/I9SA3HG4/8259423.html}
 }
 
 @misc{duGATOGPUAcceleratedBatched2025,
@@ -517,4 +550,21 @@
   abstract = {Model Predictive Control (MPC) is a state-of-the- art and robust control framework. However, its stringent per-formance requirements for computational infrastructure, and its need for real-time computation at the edge, hinder its widespread adoption in various application scenarios. This is particularly challenging for the MCUs commonly found on tiny robots. To address this computational challenge, we developed a flexible MPC solver hardware generation framework which includes a parameterized and programmable vector architecture template that accommodates instruction-level and data-level parallelism in vector and matrix functional units, and a model-specific fused architecture. Implementation of the proposed processor on the Ultra96 platform achieves up to a 9.73 x speedup compared to existing generic solutions on MCUs. Moreover, end-to-end performance tests reveal that this speedup reduces the overall control error by 25.96\%. Overall, the enhanced flexibility and performance of our proposed processor design open up the potential for MPC to be utilized in a broader range of applications.},
   keywords = {Art,Computational modeling,Computer architecture,fpga,Hardware,model predictive control,Parallel processing,Predictive control,Real-time systems,Robots,Robust control,Vectors},
   file = {/home/andrea/Zotero/storage/WY864ZYI/Wu et al. - 2025 - MPC Solver Hardware Generation Framework with Model-Specific Operation Fusion and Pruning.pdf}
+}
+
+@article{zhangDualModeNeuromorphicController2025,
+  title = {A {{Dual-Mode Neuromorphic Controller With On-Chip Learning}} for {{Robot Motion Control}}},
+  author = {Zhang, Hengtan and Wang, Zeyu and Yang, Jinqiao and Liang, Yifu and He, Yuhan and Gong, Li and Zheng, Li-Rong and Zou, Zhuo},
+  year = 2025,
+  month = dec,
+  journal = {IEEE Transactions on Circuits and Systems II: Express Briefs},
+  volume = {72},
+  number = {12},
+  pages = {1872--1876},
+  issn = {1558-3791},
+  doi = {10.1109/TCSII.2025.3577678},
+  urldate = {2026-03-10},
+  abstract = {Motion control is an important issue in robotics, which encompasses two typical control scenarios, repetitive point-to-point and dynamic random trajectory motion control. This brief proposes a dual-mode neuromorphic controller with on-chip learning. It can be configured in Adaptive Control Model (ACM) mode for repetitive point-to-point motion control and Spiking-Proportional-Integral-Derivative (S-PID) mode for random trajectory motion control. When operating ACM, the controller implements on-chip learning through the Prescribed Error Sensitivity (PES) rule, thereby enabling real-time synaptic weight updating via continuous error signal feedback. Thus, the controller can dynamically compensate for exogenous disturbances through learning, it achieves sub-millimeter accuracy and millisecond latency with external disturbances, yielding 2.9\textbackslash times and 2.0\textbackslash times enhancement of control precision and convergence speed over conventional approach. When performing S-PID, through event-driven error regulation and temporal spike encoding mechanisms inherent to the Spiking Neural Network (SNN), the Root Mean Squared Error (RMSE) and the Integrated Time Absolute Error (ITAE) of dynamic arbitrary trajectory motion are improved by at least 1.3\textbackslash times and 1.5\textbackslash times , respectively. The controller is simulated under 40-nm CMOS technology, occupying a core area of 0.93 mm2 and consuming 3.4 mW of power at a frequency of 50 MHz, satisfying the requirements of high control performance and low cost for different robot motion control tasks.},
+  keywords = {Adaptation models,Computational modeling,Motion control,neural engineering framework (NEF),Neuromorphic control,Neuromorphics,on-chip learning,Process control,proportional-integral-derivative (PID),Robot Kinematics,robotics,Spiking neural networks,spiking neural networks (SNNs),System-on-chip},
+  file = {/home/andrea/Zotero/storage/3TBW7QLZ/Zhang et al. - 2025 - A Dual-Mode Neuromorphic Controller With On-Chip Learning for Robot Motion Control.pdf}
 }
