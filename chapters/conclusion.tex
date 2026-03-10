@@ -17,8 +17,67 @@ Overall, the thesis claim is supported for the FPGA path: hardware-software co-d
 
 \section{Future Work}
 
-Future work is prioritized as follows:
-\begin{enumerate}
-    \item \textbf{Neuromorphic end-to-end implementation:} implement and evaluate a full Loihi ADMM-MPC loop with explicit latency, convergence, and energy measurements under the same problem definition used in the FPGA chapter.
-    \item \textbf{Nonlinear MPC extensions:} explore hardware-aware reformulation and implementation of nonlinear MPC solvers, potentially leveraging sequential convex programming or other iterative linearization approaches, on FPGA or neuromorphic platforms.
-\end{enumerate}
+While the proposed system demonstrates that hardware--algorithm co-design can enable real-time linear MPC on highly resource-constrained robotic platforms, several opportunities remain for further improvement and extension of the approach. These opportunities can be broadly divided into engineering improvements to the current system architecture and longer-term research directions.
+
+\subsection{Engineering Improvements}
+
+Several practical improvements could further enhance the efficiency and flexibility of the current implementation.
+
+First, the communication interface between the microcontroller and the FPGA could be improved. The current system relies on a half-duplex SPI communication scheme, which requires alternating transmission phases between the two devices. Implementing full-duplex communication would allow state updates and control outputs to be exchanged simultaneously, reducing communication latency and simplifying the interaction between the solver and the flight control stack.
+
+Second, trajectory handling could be improved to reduce the reliance on on-chip FPGA memory. In the current implementation, reference trajectories can be stored directly in the FPGA in order to minimize communication overhead. While this approach is effective, it consumes valuable BRAM resources and limits the maximum trajectory length. A more flexible approach would stream trajectory information directly from the microcontroller, which may itself receive trajectory updates from external sources or onboard planning modules. With efficient use of the SPI interface, the available communication bandwidth is sufficient to transmit trajectory information without becoming the primary bottleneck.
+
+Finally, additional improvements in the internal memory representation of the solver could reduce resource usage. In the current implementation, several matrices are stored explicitly in both original and transposed form in order to simplify access patterns during solver iterations. Future implementations could reduce memory usage by avoiding redundant storage and exploiting the structured nature of the MPC problem. In particular, solvers based on Riccati recursions or other multistage optimization techniques could leverage the horizon structure of the optimal control problem to avoid storing large block matrices explicitly and instead reuse the system matrices across stages.
+
+\subsection{Future Research Directions}
+
+Beyond incremental engineering improvements, several research directions could further extend the capabilities of the proposed hardware--algorithm co-design approach.
+
+\subsubsection{Asynchronous MPC Execution and Energy-Aware Scheduling}
+
+The current controller operates at a fixed control rate and executes a predetermined number of ADMM iterations at each control step. While this approach provides predictable timing behavior, it does not account for the fact that the difficulty of the optimization problem can vary significantly across time steps. When the system operates near equilibrium, the warm-started solution may already be close to optimal, whereas constraint activation or large disturbances may require additional iterations to reach convergence.
+
+Future work could explore asynchronous MPC execution schemes in which the solver runs continuously and the controller applies the most recent available solution. When a new solution becomes available it is immediately deployed, while in situations where convergence requires additional time the controller continues applying the previously computed control input. Such an approach would allow the computational effort to adapt dynamically to the complexity of the optimization problem.
+
+This framework could also enable improved energy efficiency. When the warm-started solution converges quickly, the solver could terminate early and remain idle until new information becomes available, avoiding unnecessary computation. Additionally, the operating frequency of the accelerator could be adjusted dynamically depending on the required computational effort. If fewer solver iterations are needed, the clock frequency could be reduced while still completing the computation within the control period. Since dynamic power consumption scales approximately linearly with clock frequency, such adaptive frequency scaling could significantly reduce power consumption while maintaining the same control update rate.
+
+\subsubsection{Neuromorphic and Optimization-Based Control Integration}
+
+Another promising direction is the integration of optimization-based control onto neuromorphic computing platforms.
+
+This direction could enable the deployment of the MPC controller directly within a neuromorphic substrate, potentially allowing optimization-based control to be executed with extremely low power consumption. The optimization algorithm itself could be mapped onto neuromorphic primitives, enabling an end-to-end control pipeline implemented entirely on neuromorphic hardware. Such an approach could significantly reduce the energy cost of real-time control on resource-constrained robots.
+
+In addition, neuromorphic systems naturally interface with event-based sensors, which could enable low-latency and energy-efficient perception pipelines integrated with the MPC controller, while preserving the constraint handling and safety guarantees provided by optimization-based control.
+
+\subsubsection{Structure-Exploiting MPC Solvers}
+
+The solver presented in this work relies on a generic linear system formulation of the ADMM iterations. While this approach simplifies the hardware architecture, it does not fully exploit the multistage structure of the optimal control problem.
+
+Future work could investigate solvers that explicitly exploit the horizon structure of MPC problems. Methods based on Riccati recursions or similar forward--backward factorizations allow the linear system to be solved through structured operations along the prediction horizon. Such approaches can significantly reduce memory requirements by reusing system matrices across stages and avoiding redundant storage of transposed matrices.
+
+Adopting structure-exploiting solvers could therefore improve both the memory efficiency and scalability of the hardware accelerator.
+
+
+\subsubsection{Nonlinear MPC on Resource-Constrained Platforms}
+
+While the proposed system demonstrates very high performance for linear MPC, the quadrotor application considered in this work does not fully exploit the computational capabilities of the accelerator. In practice, the main limitation of quadrotor control on platforms such as the Crazyflie is not the ability to solve linear MPC problems faster or with longer horizons, but rather the accuracy of the linear model used to represent the system dynamics.
+
+Quadrotor dynamics are inherently nonlinear, particularly during aggressive maneuvers or when operating far from the linearization point. As a result, improving the representation of the system dynamics is likely to provide greater benefits than further increasing the performance of linear MPC on this platform.
+
+A promising direction is therefore the development of hardware--algorithm co-designed implementations of nonlinear MPC. In such a framework, the accelerator could solve the quadratic subproblems arising in nonlinear MPC methods such as sequential quadratic programming or real-time iteration schemes, while the microcontroller performs model linearization and trajectory updates. This approach would allow the controller to better capture the nonlinear dynamics of the system while maintaining real-time execution on resource-constrained robotic platforms.
+
+\subsubsection{Scaling to Higher-Dimensional Systems}
+
+The quadrotor platform used in this work results in a relatively small MPC problem. While this makes it a suitable benchmark for demonstrating real-time onboard control, the advantages of hardware acceleration may become even more significant for larger systems.
+
+Many robotic applications rely on linear MPC models with significantly higher state dimensionality, including legged locomotion and humanoid balance control. Despite the underlying nonlinear dynamics, linear MPC formulations are often employed due to their computational tractability and favorable control properties.
+
+Applying the proposed hardware--algorithm co-design approach to such systems could therefore enable real-time MPC execution for higher-dimensional problems on embedded platforms and further demonstrate the scalability of the architecture.
+
+\subsubsection{Application-Specific Integrated Circuit Implementations}
+
+While FPGAs provide a flexible platform for rapid prototyping and hardware--algorithm co-design, the architecture presented in this work could also be translated to an application-specific integrated circuit (ASIC). An ASIC implementation would allow the solver architecture to be optimized more aggressively by removing the overhead associated with the programmable fabric of an FPGA.
+
+Dedicated arithmetic units, optimized memory hierarchies, and custom data paths could be designed specifically for the structure of the MPC solver, enabling higher computational efficiency and lower power consumption. Such improvements would be particularly valuable for small autonomous robots, where energy efficiency is a critical constraint.
+
+In the longer term, ASIC implementations could also enable tighter integration with sensing and processing components on the same chip, potentially leading to fully integrated control accelerators capable of executing optimization-based control algorithms within highly constrained embedded systems.
