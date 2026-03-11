@@ -164,7 +164,7 @@ y_i = \frac{1}{L_{ii}} \left( b_i - \sum_{j=1}^{i-1} L_{ij} y_j \right),
 
 where \(L\) is the lower triangular Cholesky factor. This computation has a structured dependency graph: each variable \(y_i\) depends only on previously computed variables.
 
-This dependency structure can be mapped to a directed neural network in which each neuron represents one variable and receives inputs corresponding to the nonzero elements of the triangular matrix. Figure~\ref{fig:loihi_forward} illustrates a conceptual representation of this mapping.
+This dependency structure can be mapped to a directed neural network in which each neuron represents a variable and receives inputs corresponding to the nonzero elements of the triangular matrix. Figure~\ref{fig:loihi_forward} illustrates this mapping for the case of a matrix with bandwidth \(2\), where no connection exists between \(y_1\) and \(y_4\).
 
 \begin{figure}[H]
 \centering
