@@ -137,7 +137,7 @@ However, their application in embedded settings is often limited by the computat
 
 \subsection{First-Order Methods}
 
-First-order methods rely primarily on gradient information and inexpensive iterations. Among these methods, operator splitting techniques such as the Alternating Direction Method of Multipliers (ADMM) have attracted significant interest for embedded optimization.
+First-order methods rely primarily on gradient information and inexpensive iterations. Among these methods, operator splitting techniques such as the Alternating Direction Method of Multipliers (ADMM) have attracted significant interest for embedded optimization~\cite{boydDistributedOptimizationStatistical2011,DBLP:conf/eucc/KouzoupisFPD15}.
 
 ADMM decomposes the optimization problem into simpler subproblems that can often be solved efficiently. The resulting algorithm typically involves matrix-vector multiplications, projections onto constraint sets, and vector updates. These operations are well suited for parallel execution and hardware acceleration.
 
@@ -169,13 +169,13 @@ Different computing architectures offer different trade-offs for implementing op
 
 Central Processing Units (CPUs) are general-purpose processors capable of executing complex control algorithms with strong software support~\cite{ComputerArchitecture2017}. In embedded systems, microcontrollers (MCUs) represent a class of low-power CPUs widely used in robotics and control applications~\cite{marwedelEmbeddedSystemDesign2021, massaProgrammingEmbeddedSystems}.
 
-Nevertheless, specialized algorithmic approaches have enabled MPC deployment even on very resource-constrained platforms. At the extreme end of embedded systems, \textit{TinyMPC} demonstrates linear MPC on microcontrollers by precomputing and caching matrix factorizations and using division-free updates, enabling real-time QP solving on devices with very limited computational resources~\cite{nguyenTinyMPCModelPredictiveControl2024}. While this shows that MPC can run on board small quadrotors, the microcontroller is often heavily utilized, leaving limited computational headroom for sensing, estimation, or higher-level tasks.
+Nevertheless, specialized algorithmic approaches have enabled MPC deployment even on very resource-constrained platforms. At the extreme end of embedded systems, \textit{TinyMPC} demonstrates linear MPC on microcontrollers by precomputing and caching matrix factorizations and using division-free updates, enabling real-time QP solving on devices with very limited computational resources~\cite{nguyenTinyMPCModelPredictiveControl2024,schoedelCodeGenerationConic2024}. While this shows that MPC can run on board small quadrotors, the microcontroller is often heavily utilized, leaving limited computational headroom for sensing, estimation, or higher-level tasks.
 
 \subsection{Graphics Processing Units}
 
 Graphics Processing Units (GPUs) provide massive data-level parallelism by executing the same instruction across large arrays of processing units~\cite{ProgrammingMassivelyParallel2022, owensGPUArchitectureOverview2007, nickollsScalableParallelProgramming2008}. This architecture makes GPUs particularly well suited for linear algebra operations and large-scale optimization problems.
 
-Several works have demonstrated GPU-accelerated MPC implementations. For example, ADMM-based solvers have been mapped efficiently to GPU architectures~\cite{schubigerGPUAccelerationADMM2020}, and real-time nonlinear MPC implementations exploiting GPU parallelism have been reported for high-performance robotic applications~\cite{adabagMPCGPURealTimeNonlinear2024a}. While GPUs can provide substantial computational throughput, their power consumption and hardware requirements often make them less suitable for small embedded platforms.
+Several works have demonstrated GPU-accelerated MPC implementations. For example, ADMM-based solvers have been mapped efficiently to GPU architectures~\cite{schubigerGPUAccelerationADMM2020}, and real-time nonlinear MPC implementations exploiting GPU parallelism have been reported for high-performance robotic applications~\cite{adabagMPCGPURealTimeNonlinear2024a, duGATOGPUAcceleratedBatched2025}. While GPUs can provide substantial computational throughput, their power consumption and hardware requirements often make them less suitable for small embedded platforms.
 
 \subsection{Field-Programmable Gate Arrays}
 

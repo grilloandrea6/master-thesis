@@ -48,7 +48,7 @@ Several architectural characteristics are particularly relevant when considering
 \item \textbf{Scalable communication:} spikes are routed across cores through the network-on-chip.
 \end{itemize}
 
-These characteristics suggest that algorithms based on sparse connectivity and local interactions may be particularly well suited for neuromorphic implementations.
+These characteristics suggest that algorithms based on sparse connectivity and local interactions may be particularly well suited for neuromorphic implementations~\cite{theilmanSolvingSparseFinite2025}.
 
 
 \subsection{Data Representation on Loihi 2}
@@ -204,7 +204,7 @@ Because the triangular matrix remains sparse, the corresponding neural network c
 
 \section{Quantization and Weight Representation}
 
-A major challenge in implementing numerical algorithms on Loihi~2 arises from the quantized representation of synaptic weights. While many machine learning models tolerate reduced numerical precision, iterative optimization algorithms may accumulate quantization errors across multiple iterations.
+A major challenge in implementing numerical algorithms on Loihi~2 arises from the quantized representation of synaptic weights. While many machine learning models tolerate reduced numerical precision~\cite{guptaDeepLearningLimited2015,hanDeepCompressionCompressing2016}, iterative optimization algorithms may accumulate quantization errors across multiple iterations.
 
 To represent a matrix \(A\) using the Loihi weight format, each entry must be approximated as
 

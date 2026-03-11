@@ -77,12 +77,12 @@ Table~\ref{tab:fpga_comparison} summarizes representative FPGAs grouped by the t
 \hline
 \textbf{Category} & \textbf{Device} & \textbf{LUTs} & \textbf{DSPs} & \textbf{Block RAM} \\
 \hline
-Offboard, bulky & Xilinx Kintex-7 325T & $\sim$326\,k & 900 & $\sim$16\,Mb \\
- & Xilinx Zynq UltraScale+ & $\sim$274\,k & 1,968 & $\sim$27\,Mb \\
+Offboard, bulky & Xilinx Kintex-7 325T~\cite{7SeriesFPGAs2020} & $\sim$326\,k & 900 & $\sim$16\,Mb \\
+ & Xilinx Zynq UltraScale+~\cite{ZynqUltraScaleDevice2025} & $\sim$274\,k & 1,968 & $\sim$27\,Mb \\
 \hline
-Onboard, medium & Xilinx Artix-7 100T (selected) & $\sim$101\,k & 240 & $\sim$8.6\,Mb \\
+Onboard, medium & Xilinx Artix-7 100T~\cite{7SeriesFPGAs2020} (selected) & $\sim$101\,k & 240 & $\sim$8.6\,Mb \\
 \hline
-Onboard, small & Lattice iCE40UP5K (Crazyflie deck) & $\sim$5.3\,k & 8 & 120\,Kb \\
+Onboard, small & Lattice iCE40UP5K~\cite{CheckOutICE40} (Crazyflie deck) & $\sim$5.3\,k & 8 & 120\,Kb \\
 \hline
 \end{tabular}
 \caption{Comparison of representative FPGAs by deployment category. Resource counts (LUTs, DSP slices, block RAM) determine the feasible problem size and solver complexity for MPC.}\label{tab:fpga_comparison}
@@ -113,10 +113,10 @@ The communication interface between the FPGA and the drone depends on the select
 \subsubsection{Communication interfaces and bandwidth}
 Onboard options differ in speed and protocol overhead. 
 \begin{itemize}
-    \item \textbf{UART} (Universal Asynchronous Receiver-Transmitter) is simple and widely used for debugging or low-rate telemetry; typical baud rates range from 115.2\,kbps to about 3\,Mbps on capable hardware. 
-    \item \textbf{I\textsuperscript{2}C} (Inter-Integrated Circuit) uses two wires and supports multiple devices on one bus; standard and fast modes run at 100\,kbps and 400\,kbps, with high-speed modes up to a few Mbps. 
-    \item \textbf{SPI} (Serial Peripheral Interface) is full-duplex, uses a dedicated clock, and has no fixed upper limit on clock rate---often 10--50\,MHz on embedded links---so it offers the highest throughput and lowest latency for time-critical state and control exchange. 
-    \item \textbf{Radio} links such as the Crazyradio~2.0 use proprietary or BLE-style protocols with typical useful data rates in the 250\,kbps--2\,Mbps range, and add latency and jitter compared to wired buses.
+    \item \textbf{UART} (Universal Asynchronous Receiver-Transmitter) is simple and widely used for debugging or low-rate telemetry; typical baud rates range from 115.2\,kbps to about 3\,Mbps on capable hardware~\cite{ns16550UART}. 
+    \item \textbf{I\textsuperscript{2}C} (Inter-Integrated Circuit) uses two wires and supports multiple devices on one bus; standard and fast modes run at 100\,kbps and 400\,kbps, with high-speed modes up to a few Mbps~\cite{nxpI2Cspecification}. 
+    \item \textbf{SPI} (Serial Peripheral Interface) is full-duplex, uses a dedicated clock, and has no fixed upper limit on clock rate---often 10--50\,MHz on embedded links---so it offers the highest throughput and lowest latency for time-critical state and control exchange~\cite{SPIMotorolaPDF}. 
+    \item \textbf{Radio} links such as the Crazyradio~2.0 (based on the nRF52840 chip~\cite{NRF52840ProductSpecification}) use proprietary or BLE-style protocols with typical useful data rates in the 250\,kbps--2\,Mbps range, and add latency and jitter compared to wired buses.
 \end{itemize}
 
 Table~\ref{tab:comm_interfaces} summarizes these trade-offs; the need for high-rate, low-latency exchange of state and control commands motivates the choice of SPI for the onboard FPGA--microcontroller link (Section~\ref{sec:spi_comm}).
@@ -230,7 +230,7 @@ For the current problem, the Cholesky factor \(L\) contains, on average, only 16
 Exploiting this structure allows for a highly efficient FPGA implementation that achieves real-time performance without excessive resource usage.
 
 \subsubsection{Relation to Riccati-Based MPC Solvers}
-Riccati-based MPC solvers such as TinyMPC compute the solution of the linear system through a forward–backward recursion along the prediction horizon. Initially, this approach was avoided in the present implementation due to concerns about numerical error accumulation when using fixed-point arithmetic. However, triangular forward and backward substitution propagate numerical errors along the horizon in a similar manner. As a result, both approaches exhibit comparable numerical characteristics and identical asymptotic complexity. The main practical difference lies instead in the memory representation of the system matrices. TinyMPC employs a horizon-structured representation that allows the same system matrices to be reused at each stage of the horizon, reducing the amount of stored data. In the implementation presented in this work, the matrices and factorizations are generated offline and stored explicitly, resulting in a memory footprint that grows more directly with the horizon length.
+Riccati-based MPC solvers such as TinyMPC~\cite{nguyenModelPredictiveControl2021} compute the solution of the linear system through a forward–backward recursion along the prediction horizon. Initially, this approach was avoided in the present implementation due to concerns about numerical error accumulation when using fixed-point arithmetic. However, triangular forward and backward substitution propagate numerical errors along the horizon in a similar manner. As a result, both approaches exhibit comparable numerical characteristics and identical asymptotic complexity. The main practical difference lies instead in the memory representation of the system matrices. TinyMPC employs a horizon-structured representation that allows the same system matrices to be reused at each stage of the horizon, reducing the amount of stored data. In the implementation presented in this work, the matrices and factorizations are generated offline and stored explicitly, resulting in a memory footprint that grows more directly with the horizon length.
 
 \subsection{Efficient Storage of Matrices}
 
@@ -715,7 +715,7 @@ By setting the SPI at 12MHz clock, the whole transaction (sending current state 
 \label{sec:benchmarks}
 In this section we will evaluate the FPGA-based MPC controller.
 
-The baseline chosen for comparison is TinyMPC, which is the state-of-the-art embedded MPC solver for the Crazyflie platform. 
+The baseline chosen for comparison is TinyMPC, which is the state-of-the-art embedded MPC solver for the Crazyflie platform~\cite{nguyenModelPredictiveControl2021}. 
 
 First, we evaluate the FPGA implementation in terms of latency, real-time feasibility and energy-delay product across a range of operating points defined by the prediction horizon \(H\) and the ADMM iteration budget \(k\).
 
@@ -739,7 +739,7 @@ k \in \{1,2,5,10,15,20,25,30\},
 where \(H\) is the prediction horizon and \(k\) is the ADMM iteration budget.
 
 \subsubsection{TinyMPC Benchmark Inside the Real Firmware Stack}
-TinyMPC timings are measured in Crazyflie firmware, in the same FreeRTOS environment where control normally runs. This means the solver executes concurrently with the rest of the flight stack (estimation, communication, safety supervision, logging, and other periodic tasks), rather than in an isolated bare-metal loop. For each \((H,k)\) point, the benchmark logs the solve time in \(\mu s\). Each TinyMPC point is aggregated over 80 samples, to account for variability in execution timing.
+TinyMPC~\cite{nguyenModelPredictiveControl2021} timings are measured in Crazyflie firmware, in the same FreeRTOS environment where control normally runs. This means the solver executes concurrently with the rest of the flight stack (estimation, communication, safety supervision, logging, and other periodic tasks), rather than in an isolated bare-metal loop. For each \((H,k)\) point, the benchmark logs the solve time in \(\mu s\). Each TinyMPC point is aggregated over 80 samples, to account for variability in execution timing.
 
 \subsubsection{Timing-Guard Handling During Benchmark Acquisition}
 To acquire complete timing curves also in overload regions (large \(H\), large \(k\)), some timing guards used in normal operation were temporarily disabled during benchmarking. Otherwise, those guards would stop the firmware execution before collecting representative over-budget measurements. This is important for interpreting the data: the reported curves are intended for performance characterization, not for a deploy-as-is safety configuration.
@@ -996,7 +996,7 @@ Compared to the unconstrained case, this scenario significantly increases the co
 
 When constraints become active, the convergence of the ADMM algorithm typically requires additional iterations to satisfy the primal feasibility conditions associated with the constraint set. In practice, this increases the computational demand of the optimization step compared to unconstrained operation.
 
-As discussed in the benchmark results presented in Section~\ref{sec:benchmarks}, the TinyMPC implementation is limited in the number of ADMM iterations that can be executed within the \(2\,\mathrm{ms}\) control period required for a \(500\,\mathrm{Hz}\) control loop on the Crazyflie MCU. Only 2 iterations can be performed at this rate, which limits the ability of the solver to handle active constraints reliably.
+As discussed in the benchmark results presented in Section~\ref{sec:benchmarks}, the TinyMPC~\cite{nguyenModelPredictiveControl2021} implementation is limited in the number of ADMM iterations that can be executed within the \(2\,\mathrm{ms}\) control period required for a \(500\,\mathrm{Hz}\) control loop on the Crazyflie MCU. Only 2 iterations can be performed at this rate, which limits the ability of the solver to handle active constraints reliably.
 
 For this reason, prior experimental studies using TinyMPC operate the controller at significantly lower control rates, typically at \(100\,\mathrm{Hz}\) or lower, in order to allow a larger number of solver iterations per control step and achieve adequate convergence of the optimization algorithm.
 
