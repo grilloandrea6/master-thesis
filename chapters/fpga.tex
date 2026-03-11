@@ -996,47 +996,47 @@ As a result, both controller configurations achieve comparable closed-loop behav
 
 \subsection{Constrained Trajectory Tracking}
 
-The second experiment evaluates the controller in a scenario that includes state constraints in the horizontal plane. In this experiment box constraints are imposed on the \(x\) and \(y\) coordinates of the vehicle, restricting the admissible motion to remain inside a predefined square region.
+The second experiment evaluates the controller in a scenario that includes state constraints in the horizontal plane. Box constraints are imposed on the \(x\) and \(y\) coordinates of the vehicle, restricting the admissible motion to remain within a predefined square region.
 
-The reference trajectory intentionally violates these bounds by following a star-shaped path centered inside the constrained region. As a consequence, the controller must modify the trajectory in order to maintain feasibility while still attempting to follow the reference motion.
+The reference trajectory intentionally violates these bounds by following a star-shaped path centered inside the constrained region. As a result, the controller must modify the trajectory to maintain feasibility while still attempting to follow the reference motion.
 
-Compared to the unconstrained case, this scenario significantly increases the computational requirements of the MPC problem. Handling state constraints effectively requires both a sufficiently long prediction horizon and a sufficient number of solver iterations at each control step in order to properly enforce feasibility while maintaining good tracking performance.
+Compared to the unconstrained case, this scenario significantly increases the computational requirements of the MPC problem. Handling state constraints effectively requires both a sufficiently long prediction horizon and a sufficient number of solver iterations at each control step in order to enforce feasibility while maintaining good tracking performance.
 
 When constraints become active, the convergence of the ADMM algorithm typically requires additional iterations to satisfy the primal feasibility conditions associated with the constraint set. In practice, this increases the computational demand of the optimization step compared to unconstrained operation.
 
-As discussed in the benchmark results presented in Section~\ref{sec:benchmarks}, the TinyMPC~\cite{nguyenModelPredictiveControl2021} implementation is limited in the number of ADMM iterations that can be executed within the \(2\,\mathrm{ms}\) control period required for a \(500\,\mathrm{Hz}\) control loop on the Crazyflie MCU. Only 2 iterations can be performed at this rate, which limits the ability of the solver to handle active constraints reliably.
+As discussed in the benchmark results presented in Section~\ref{sec:benchmarks}, the TinyMPC~\cite{nguyenModelPredictiveControl2021} implementation can execute only two ADMM iterations within the \(2\,\mathrm{ms}\) control period required for a \(500\,\mathrm{Hz}\) control loop on the Crazyflie MCU. With only two iterations available per control step, solver progress becomes limited when constraints are active. As a result, convergence toward the feasible set can be insufficient at a control rate of \(500\,\mathrm{Hz}\), making reliable enforcement of state constraints difficult under these timing constraints. For this reason, prior experimental studies using TinyMPC typically operate the controller at significantly lower control rates, often around \(100\,\mathrm{Hz}\) or lower, in order to allow a larger number of solver iterations per control step and achieve adequate convergence of the optimization algorithm.
 
-For this reason, prior experimental studies using TinyMPC operate the controller at significantly lower control rates, typically at \(100\,\mathrm{Hz}\) or lower, in order to allow a larger number of solver iterations per control step and achieve adequate convergence of the optimization algorithm.
-
-In contrast, the FPGA-accelerated implementation developed in this work is able to execute a substantially larger number of ADMM iterations within the same \(2\,\mathrm{ms}\) control period. This enables the controller to handle constrained MPC problems at a control rate of \(500\,\mathrm{Hz}\) while maintaining sufficient solver progress at each control step.
+In contrast, the FPGA-accelerated implementation developed in this work is able to execute a substantially larger number of ADMM iterations within the same \(2\,\mathrm{ms}\) control period. This allows constrained MPC problems to be addressed at a control rate of \(500\,\mathrm{Hz}\), providing sufficient solver progress at each control step to reliably enforce the state constraints while maintaining good tracking performance.
 
 In this experiment, the controller is configured with a prediction horizon of \(40\) steps and executes \(10\) ADMM iterations at each control step.
 
-Figure~\ref{fig:demo_constrained_traj} shows the reference trajectory together with the admissible region and the trajectory executed by the controller. The admissible square region is indicated in the plot, while the reference trajectory intentionally leaves this region. The executed trajectory remains inside the allowed area, demonstrating that the controller is able to enforce the state constraints in real time.
+Before executing the experiment on the real platform, the controller was evaluated in closed-loop simulation using the Vitis HLS simulation environment. This simulation reproduces the same solver implementation and numerical precision used in the FPGA design, allowing the expected controller behavior to be verified prior to deployment.
+
+Figure~\ref{fig:demo_constrained_traj} shows the reference trajectory together with the admissible region and the trajectory obtained in the closed-loop simulation. The admissible square region is indicated in the plot, while the reference trajectory intentionally leaves this region. The executed trajectory remains within the allowed area, demonstrating that the controller is able to enforce the state constraints in real time.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\linewidth]{figures/constrained_xy_plot.pdf}
-\caption{Constrained trajectory tracking experiment. The figure shows the reference trajectory, the admissible square region, and the executed trajectory obtained with the FPGA-based controller in the \(xy\) plane.}
+\includegraphics[width=0.85\linewidth]{plots/star_trajectory_figures/figures/simulation_position_time.png}
+\caption{Position over time during the constrained trajectory tracking simulation.}
+\label{fig:constr_position}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\linewidth]{plots/star_trajectory_figures/figures/simulation_xy.png}
+\caption{Constrained trajectory tracking experiment in simulation. The figure shows the trajectory in the \(xy\) plane together with the admissible square region.}
 \label{fig:demo_constrained_traj}
 \end{figure}
 
-Before executing the experiment on the real platform, the controller was evaluated in closed-loop simulation using the Vitis HLS simulation environment. This simulation reproduces the same solver implementation and numerical precision used in the FPGA design, allowing the expected controller behavior to be verified before deployment.
+The controller was then deployed on the real platform. Figure~\ref{fig:demo_constrained_real} shows a photograph of the Crazyflie executing the constrained trajectory tracking experiment. The image overlays the motion capture trajectory, the reference trajectory, and a composite visualization obtained by superimposing multiple frames of the flight video.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\linewidth]{figures/constrained_simulation.pdf}
-\caption{Closed-loop simulation of the constrained trajectory tracking experiment using the FPGA implementation.}
-\label{fig:demo_constrained_sim}
-\end{figure}
-
-Figure~\ref{fig:demo_constrained_real} shows a photograph of the Crazyflie executing the constrained trajectory tracking experiment.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.85\linewidth]{figures/constrained_photo.jpg}
-\caption{Photograph of the Crazyflie executing the constrained trajectory tracking experiment.}
+\includegraphics[width=0.85\linewidth]{plots/star_trajectory_figures/figures/real_deployment_overlay.png}
+\caption{Photograph of the Crazyflie executing the constrained trajectory tracking experiment, overlaid with the reference trajectory and the box constraint.}
 \label{fig:demo_constrained_real}
 \end{figure}
+
+The slight misalignment visible in the overlay is caused by camera distortion. The most accurate representation of the trajectory is provided by the motion capture data, shown in blue.
 
 This experiment demonstrates that the FPGA-accelerated solver enables the execution of constrained MPC with longer horizons and sufficient solver iterations at a control rate of \(500\,\mathrm{Hz}\) on a resource-constrained aerial platform. The controller is able to enforce the imposed state constraints while maintaining stable and smooth flight behavior throughout the experiment.
