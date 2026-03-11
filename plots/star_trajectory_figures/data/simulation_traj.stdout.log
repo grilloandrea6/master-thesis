@@ -1,0 +1,11 @@
+Trajectory generated.
+state_source=geometric_seed
+csv=/home/agrillo/ADMM_FPGA/vitis_projects/ADMM/trajectory_refs.csv
+traj_data_header=/home/agrillo/ADMM_FPGA/vitis_projects/ADMM/traj_data.h
+traj_data_raw_header=/home/agrillo/ADMM_FPGA/vitis_projects/ADMM/traj_data_raw.h
+xref_header=/home/agrillo/ADMM_FPGA/build/trajectory/traj_fig8_12.h
+preview= /home/agrillo/ADMM_FPGA/build/trajectory/fig8_preview.png
+shape=star_hold amp_x=2.0000 amp_y=2.0000 square_sharpness=2.800 star_points=12 star_inner_ratio=0.250 star_inner_hold=0.250 rose_petals=3 rose_mod=0.200 chicane_mix=0.200 hubstar_vertices=8
+dt=0.020000s traj_length=1251 fig8_period_s=25.000000
+u_range=[0.6194, 0.6194] (required: 0 <= u <= 1 for feasible nominal feed-forward)
+trajectory_stats: max_pos_xy=2.4754 m, max_speed_xy=0.0000 m/s, max_speed_3d=0.0000 m/s, max_tilt_rollpitch=0.00 deg, max_ang_rate_xy=0.0000 rad/s, max_ang_rate_3d=0.0000 rad/s, max_accel_xy=0.0000 m/s^2, max_accel_3d=0.0000 m/s^2
