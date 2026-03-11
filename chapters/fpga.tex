@@ -708,7 +708,7 @@ By setting the SPI at 12MHz clock, the whole transaction (sending current state 
 \caption{Illustration of the interaction between the MCU and the FPGA across consecutive control steps. During control step $k-1$, the MCU sends $x_{k-1}$ to the FPGA. The corresponding MPC solve spans the interval between control steps $k-1$ and $k$. During control step $k$, the MCU reads the previously computed control input $u^\star_{k-1}$ and sends the new state $x_k$, which triggers the next FPGA solve. During control step $k+1$, the MCU reads the control input $u^\star_k$ computed during the previous interval.}
 \label{fig:mcu_fpga_gantt}
 \end{figure}
-\section{Board Manufacturing and Drone Integration}
+\subsection{Board Manufacturing and Drone Integration}
 
 The printed circuit boards were manufactured by JLCPCB~\cite{PCBPrototypePCB}. All surface-mount components were assembled by the manufacturer. This was necessary because the FPGA package is a BGA device, which is difficult to solder reliably by hand. The only components assembled manually were the JTAG header and the two pin headers used to connect the board to the Crazyflie platform. The manufactured board is shown in Figure~\ref{fig:board}.
 
