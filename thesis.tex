@@ -67,8 +67,7 @@ One promising approach to overcome these limitations is hardware--algorithm co-d
 
 First-order optimization methods such as the Alternating Direction Method of Multipliers (ADMM)
 are particularly attractive for embedded implementations~\cite{boydDistributedOptimizationStatistical2011,stellatoOSQPOperatorSplitting2020,ferreauEmbeddedOptimizationMethods2017}. These methods rely on iterative updates
-composed primarily of matrix--vector operations and simple projection steps. The resulting compu-
-tational structure is regular and predictable, making it well suited for implementation on specialized hardware architectures.
+composed primarily of matrix--vector operations and simple projection steps. The resulting computational structure is regular and predictable, making it well suited for implementations on specialized hardware architectures.
 
 Field-Programmable Gate Arrays (FPGAs) provide a flexible platform for implementing such hardware accelerators. Unlike general-purpose processors, FPGAs allow the creation of custom datapaths tailored to specific computational workloads, enabling fine-grained parallelism, deterministic execution timing, and efficient use of on-chip memory resources \cite{hauckReconfigurableComputingTheory2010,kuonFPGAArchitectureSurvey2008}. By mapping the most computationally demanding components of the MPC solver to dedicated hardware units, it becomes possible to significantly reduce solver latency while maintaining the flexibility required for embedded robotic applications \cite{jerezEmbeddedOnlineOptimization2014,jeongWhenFPGAsMeet2023}.
 
@@ -83,7 +82,7 @@ The main contributions of this work are as follows:
 \begin{itemize}
 \item The design of an ADMM--based solver architecture tailored for hardware acceleration in embedded MPC applications, exploiting the structure of the quadratic programs that arise in linear MPC.
 
-\item A hardware--software co-design that integrates an FPGA-accelerated optimization solver within the control pipeline of a quadrotor platform while preserving compatibility with the Crazyflie firmware architecture.
+\item A hardware--software co-design strategy that integrates an FPGA-accelerated optimization solver within the control pipeline of a quadrotor platform while preserving compatibility with the Crazyflie firmware architecture.
 
 \item The implementation of a custom FPGA expansion board and the deployment of the proposed MPC controller on a Crazyflie nano-quadrotor performing constrained control tasks at high control frequencies.
 
