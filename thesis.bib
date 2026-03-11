@@ -166,6 +166,29 @@
   file = {/home/andrea/Zotero/storage/9H3HG45G/Camacho and Bordons - 2007 - Model Predictive control.pdf}
 }
 
+@inproceedings{carlosEfficientRealTimeNMPC2020,
+  title = {An {{Efficient Real-Time NMPC}} for {{Quadrotor Position Control}} under {{Communication Time-Delay}}},
+  booktitle = {2020 16th {{International Conference}} on {{Control}}, {{Automation}}, {{Robotics}} and {{Vision}} ({{ICARCV}})},
+  author = {Carlos, B{\'a}rbara Barros and Sartor, Tommaso and Zanelli, Andrea and Frison, Gianluca and Burgard, Wolfram and Diehl, Moritz and Oriolo, Giuseppe},
+  year = 2020,
+  month = dec,
+  pages = {982--989},
+  doi = {10.1109/ICARCV50220.2020.9305513},
+  urldate = {2026-03-11},
+  abstract = {The advances in computer processor technology have enabled the application of nonlinear model predictive control (NMPC) to agile systems, such as quadrotors. These systems are characterized by their underactuation, nonlinearities, bounded inputs, and time-delays. Classical control solutions fall short in overcoming these difficulties and fully exploiting the capabilities offered by such platforms. This paper presents the design and implementation of an efficient position controller for quadrotors based on real-time NMPC with time-delay compensation and bounds enforcement on the actuators. To deal with the limited computational resources onboard, an offboard control architecture is proposed. It is implemented using the high-performance software package acadoff, which solves optimal control problems and implements a real-time iteration (RTI) variant of a sequential quadratic programming (SQP) scheme with Gauss-Newton Hessian approximation. The quadratic subproblems (QP) in the SQP scheme are solved with HPIPM, an interior-point method solver, built on top of the linear algebra library BLASFEO, finely tuned for multiple CPU architectures. Solution times are further reduced by reformulating the QPs using the efficient partial condensing algorithm implemented in HPIPM. We demonstrate the capabilities of our architecture using the Crazyflie 2.1 nano-quadrotor.},
+  keywords = {Computer architecture,Delays,Optimal control,Position control,Prediction algorithms,Real-time systems,Software algorithms},
+  file = {/home/andrea/Zotero/storage/Q2U332FL/Carlos et al. - 2020 - An Efficient Real-Time NMPC for Quadrotor Position Control under Communication Time-Delay.pdf;/home/andrea/Zotero/storage/D2D5JV32/9305513.html}
+}
+
+@misc{CheckOutICE40,
+  title = {{{iCE40 UltraPlus}} Datasheet},
+  shorttitle = {{{iCE40 UltraPlus}} Datasheet},
+  urldate = {2026-03-11},
+  abstract = {Lattice iCE40 UltraPlus FPGA offers lowest power machine learning solution which can solve connectivity issues for various interfaces \& protocols.},
+  langid = {english},
+  file = {/home/andrea/Zotero/storage/JP4ZWKIN/iCE40UltraPlus.html}
+}
+
 @article{chee2022knode,
   title = {Knode-Mpc: {{A}} Knowledge-Based Data-Driven Predictive Control Framework for Aerial Robots},
   author = {Chee, Kong Yao and Jiahao, Tom Z and Hsieh, M Ani},
@@ -216,6 +239,20 @@
   doi = {10.1109/ECC.2015.7330932},
   bibsource = {dblp computer science bibliography, https://dblp.org},
   timestamp = {Tue, 01 Jun 2021 15:22:59 +0200}
+}
+
+@inproceedings{didierRobustAdaptiveModel2021,
+  title = {Robust {{Adaptive Model Predictive Control}} of {{Quadrotors}}},
+  booktitle = {2021 {{European Control Conference}} ({{ECC}})},
+  author = {Didier, Alexandre and Parsi, Anilkumar and Coulson, Jeremy and Smith, Roy S.},
+  year = 2021,
+  month = jun,
+  pages = {657--662},
+  doi = {10.23919/ECC54610.2021.9654893},
+  urldate = {2026-03-11},
+  abstract = {Robust adaptive model predictive control (RAMPC) is a novel control method that combines robustness guarantees with respect to unknown parameters and bounded disturbances into a model predictive control scheme. However, RAMPC has so far only been developed in theory. The goal of this paper is to apply RAMPC to a physical quadrotor experiment. To the best of our knowledge this is the first time that RAMPC has been applied in practice using a state space formulation. In doing so, we highlight important practical challenges such as computation of {$\lambda$}-contractive polytopes and dealing with measurement noise, and propose modifications to RAMPC so that it can be applied on a quadrotor. We first simulate quadrotor flight with a direct and a decoupled control architecture in different scenarios. The scenarios include: (i) an uncertain quadrotor mass and additive wind disturbance as part of a package delivery problem; and (ii) all rotor efficiencies drop as a power delivery problem. We then implement these scenarios on a physical quadrotor and present the experimental results.},
+  keywords = {Adaptation models,Additives,Aerospace electronics,Computer architecture,Europe,Robustness,Rotors},
+  file = {/home/andrea/Zotero/storage/WNM5UL5K/Didier et al. - 2021 - Robust Adaptive Model Predictive Control of Quadrotors.pdf;/home/andrea/Zotero/storage/DKTDVUEX/9654893.html}
 }
 
 @misc{DigitalDesignIntroduction,
@@ -365,6 +402,23 @@
   isbn = {978-0-08-055601-7},
   langid = {english},
   keywords = {Computers / Computer Engineering,Computers / Computer Science}
+}
+
+@article{hwangboControlQuadrotorReinforcement2017,
+  title = {Control of a {{Quadrotor With Reinforcement Learning}}},
+  author = {Hwangbo, Jemin and Sa, Inkyu and Siegwart, Roland and Hutter, Marco},
+  year = 2017,
+  month = oct,
+  journal = {IEEE Robotics and Automation Letters},
+  volume = {2},
+  number = {4},
+  pages = {2096--2103},
+  issn = {2377-3766},
+  doi = {10.1109/LRA.2017.2720851},
+  urldate = {2026-03-11},
+  abstract = {In this letter, we present a method to control a quadrotor with a neural network trained using reinforcement learning techniques. With reinforcement learning, a common network can be trained to directly map state to actuator command making any predefined control structure obsolete for training. Moreover, we present a new learning algorithm that differs from the existing ones in certain aspects. Our algorithm is conservative but stable for complicated tasks. We found that it is more applicable to controlling a quadrotor than existing algorithms. We demonstrate the performance of the trained policy both in simulation and with a real quadrotor. Experiments show that our policy network can react to step response relatively accurately. With the same policy, we also demonstrate that we can stabilize the quadrotor in the air even under very harsh initialization (manually throwing it upside-down in the air with an initial velocity of 5 m/s). Computation time of evaluating the policy is only 7 {$\mu$}s per time step, which is two orders of magnitude less than common trajectory optimization algorithms with an approximated model.},
+  keywords = {Aerial systems: mechanics and control,Computational modeling,Junctions,Learning (artificial intelligence),learning and adaptive systems,Neural networks,Optimization,Robots,Trajectory},
+  file = {/home/andrea/Zotero/storage/YN8MHHBP/Hwangbo et al. - 2017 - Control of a Quadrotor With Reinforcement Learning.pdf;/home/andrea/Zotero/storage/93C8CFBA/7961277.html}
 }
 
 @inproceedings{ingoleFPGAbasedExplicitModel2015,
@@ -533,6 +587,22 @@
   number = {4},
   pages = {4224--4230},
   publisher = {IEEE}
+}
+
+@inproceedings{liPCMPCPerceptionConstrainedModel2021,
+  title = {{{PCMPC}}: {{Perception-Constrained Model Predictive Control}} for {{Quadrotors}} with {{Suspended Loads}} Using a {{Single Camera}} and {{IMU}}},
+  shorttitle = {{{PCMPC}}},
+  booktitle = {2021 {{IEEE International Conference}} on {{Robotics}} and {{Automation}} ({{ICRA}})},
+  author = {Li, Guanrui and Tunchez, Alex and Loianno, Giuseppe},
+  year = 2021,
+  month = may,
+  pages = {2012--2018},
+  issn = {2577-087X},
+  doi = {10.1109/ICRA48506.2021.9561449},
+  urldate = {2026-03-11},
+  abstract = {In this paper, we address the Perception-- Constrained Model Predictive Control (PCMPC) and state estimation problems for quadrotors with cable suspended payloads using a single camera and Inertial Measurement Unit (IMU). We design a receding--horizon control strategy for cable suspended payloads directly formulated on the system manifold configuration space SE (3) \texttimes S2. The approach considers the system dynamics, actuator limits and the camera's Field Of View (FOV) constraint to guarantee the payload's visibility during motion. The monocular camera, IMU, and vehicle's motor speeds are combined to provide estimation of the vehicle's states in 3D space, the payload's states, the cable's direction and velocity. The proposed control and state estimation solution runs in real-time at 500 Hz on a small quadrotor equipped with a limited computational unit. The approach is validated through experimental results considering a cable suspended payload trajectory tracking problem at different speeds.},
+  keywords = {Actuators,Aerospace electronics,Cameras,System dynamics,Three-dimensional displays,Trajectory tracking,Transportation},
+  file = {/home/andrea/Zotero/storage/LMECHMP5/Li et al. - 2021 - PCMPC Perception-Constrained Model Predictive Control for Quadrotors with Suspended Loads using a S.pdf;/home/andrea/Zotero/storage/YQD3XNTL/9561449.html}
 }
 
 @inproceedings{liuFPGAImplementationInterior2014,
@@ -779,6 +849,26 @@
   keywords = {Business & Economics / General,Business & Economics / Operations Research,Mathematics / General,Mathematics / Numerical Analysis,Mathematics / Optimization,Mathematics / Probability & Statistics / Stochastic Processes,Science / System Theory}
 }
 
+@misc{NRF52840ProductSpecification,
+  title = {{{nRF52840 Product Specification}}},
+  urldate = {2026-03-11},
+  abstract = {This Product Specification contains functional descriptions, register tables, and electrical specifications, and is organized into chapters based on the modules and peripherals that are available in this IC.},
+  langid = {english},
+  file = {/home/andrea/Zotero/storage/PVMZC6LP/keyfeatures_html5.html}
+}
+
+@techreport{ns16550UART,
+  title = {{{PC16550D}} Universal Asynchronous Receiver/Transmitter with Fifos},
+  author = {{National Semiconductor}},
+  year = 1995
+}
+
+@techreport{nxpI2Cspecification,
+  title = {{{UM10204 I2C-bus}} Specification and User Manual},
+  author = {{NXP Semiconductors}},
+  year = 2021
+}
+
 @inproceedings{optimizingAtAllScales,
   title = {Optimizing at All Scales: {{Edge}} (Non)Linear Model Predictive Control from Mcus to Gpus},
   booktitle = {Frontiers of Optimization for Robotics Workshop at Robotics: {{Science}} and Systems ({{RSS}}) 2024},
@@ -802,6 +892,17 @@
   urldate = {2026-03-10},
   isbn = {978-1-4503-1823-5},
   file = {/home/andrea/Zotero/storage/792RGY67/Owens - 2007 - GPU architecture overview.pdf}
+}
+
+@inproceedings{PDFPAMPCPerceptionAware,
+  title = {({{PDF}}) {{PAMPC}}: {{Perception-Aware Model Predictive Control}} for {{Quadrotors}}},
+  shorttitle = {({{PDF}}) {{PAMPC}}},
+  booktitle = {{{ResearchGate}}},
+  doi = {10.1109/IROS.2018.8593739},
+  urldate = {2026-03-11},
+  abstract = {PDF \textbar{} We present a perception-aware model predictive control framework for quadrotors that unifies control and planning with respect to action and... \textbar{} Find, read and cite all the research you need on ResearchGate},
+  langid = {english},
+  file = {/home/andrea/Zotero/storage/5SIFSRSL/(PDF) PAMPC Perception-Aware Model Predictive Control for Quadrotors.pdf;/home/andrea/Zotero/storage/XL4ZUKET/324536436_PAMPC_Perception-Aware_Model_Predictive_Control_for_Quadrotors.html}
 }
 
 @inproceedings{plancher2020performance,
@@ -855,6 +956,27 @@
   file = {/home/andrea/Zotero/storage/QLPTJN8H/code_gen_rhc.html}
 }
 
+@inproceedings{RobustAdaptiveModel,
+  title = {Robust {{Adaptive Model Predictive Control}} of {{Quadrotors}} \textbar{} {{Request PDF}}},
+  booktitle = {{{ResearchGate}}},
+  doi = {10.23919/ECC54610.2021.9654893},
+  urldate = {2026-03-11},
+  abstract = {Request PDF \textbar{} On Jun 29, 2021, Alexandre Didier and others published Robust Adaptive Model Predictive Control of Quadrotors \textbar{} Find, read and cite all the research you need on ResearchGate},
+  langid = {english},
+  file = {/home/andrea/Zotero/storage/TBNWKJF5/Robust Adaptive Model Predictive Control of Quadrotors  Request PDF.pdf;/home/andrea/Zotero/storage/297DZT4D/357542567_Robust_Adaptive_Model_Predictive_Control_of_Quadrotors.html}
+}
+
+@article{romero2022model,
+  title = {Model Predictive Contouring Control for Time-Optimal Quadrotor Flight},
+  author = {Romero, Angel and Sun, Sihao and Foehn, Philipp and Scaramuzza, Davide},
+  year = 2022,
+  journal = {IEEE Transactions on Robotics},
+  volume = {38},
+  number = {6},
+  pages = {3340--3356},
+  publisher = {IEEE}
+}
+
 @article{schoedelCodeGenerationConic2024,
   title = {Code {{Generation}} for {{Conic Model-Predictive Control}} on {{Microcontrollers}} with {{TinyMPC}}},
   author = {Schoedel, Sam and Nguyen, Khai and Nedumaran, Elakhya and Plancher, Brian and Manchester, Zachary},
@@ -883,6 +1005,23 @@
   file = {/home/andrea/Zotero/storage/4IRGWKMC/Schubiger et al. - 2020 - GPU acceleration of ADMM for large-scale quadratic programming.pdf;/home/andrea/Zotero/storage/SKK7RELZ/S0743731520303063.html}
 }
 
+@misc{schwanExploitingMultistageOptimization2025,
+  title = {Exploiting {{Multistage Optimization Structure}} in {{Proximal Solvers}}},
+  author = {Schwan, Roland and Kuhn, Daniel and Jones, Colin N.},
+  year = 2025,
+  month = sep,
+  number = {arXiv:2503.12664},
+  eprint = {2503.12664},
+  primaryclass = {math},
+  publisher = {arXiv},
+  doi = {10.48550/arXiv.2503.12664},
+  urldate = {2026-03-11},
+  abstract = {This paper presents an efficient structure-exploiting algorithm for multistage optimization problems. The proposed method extends existing approaches by supporting full coupling between stages and global decision variables in the cost, as well as equality and inequality constraints. The algorithm is implemented as a new backend in the PIQP solver and leverages a specialized block-tri-diagonal-arrow Cholesky factorization within a proximal interior-point framework to handle the underlying problem structure efficiently. The implementation features automatic structure detection and seamless integration with existing interfaces. Numerical experiments demonstrate significant performance improvements, achieving up to 13x speed-up compared to a generic sparse backend and matching/exceeding the performance of the state-of-the-art specialized solver HPIPM. The solver is particularly effective for applications such as model predictive control, robust scenario optimization, and periodic optimization problems.},
+  archiveprefix = {arXiv},
+  keywords = {Electrical Engineering and Systems Science - Systems and Control,Mathematics - Optimization and Control},
+  file = {/home/andrea/Zotero/storage/8QTG3HDV/Schwan et al. - 2025 - Exploiting Multistage Optimization Structure in Proximal Solvers.pdf;/home/andrea/Zotero/storage/FIQ4FXC4/2503.html}
+}
+
 @article{shuklaSoftwareHardwareCode2017,
   title = {Software and {{Hardware Code Generation}} for {{Predictive Control Using Splitting Methods}}*},
   author = {Shukla, Harsh A. and Khusainov, Bulat and Kerrigan, Eric C. and Jones, Colin N.},
@@ -899,6 +1038,25 @@
   abstract = {This paper presents SPLIT, a C code generation tool for Model Predictive Control (MPC) based on operator splitting methods. In contrast to existing code generation packages, SPLIT is capable of generating both software and hardware-oriented C code to allow quick prototyping of optimization algorithms on conventional CPUs and field-programmable gate arrays (FPGAs). A Matlab interface is provided for compatibility with existing commercial and open-source software packages. A numerical study compares software, hardware and heterogeneous implementations of splitting methods and investigates MPC design trade-offs. For the considered testcases the reported speedup of hardware implementations over software realizations is 3x to 11x.},
   keywords = {Embedded computer architectures,Hardware-in-the-loop simulation,Hardware-software co-design,Model predictive,optimization-based control,Splitting methods},
   file = {/home/andrea/Zotero/storage/HK5KHAZU/Shukla et al. - 2017 - Software and Hardware Code Generation for Predictive Control Using Splitting Methods.pdf;/home/andrea/Zotero/storage/IUC8KB9L/S2405896317326642.html}
+}
+
+@book{songParallelKKTSolver2025,
+  title = {Parallel {{KKT Solver}} in {{PIQP}} for {{Multistage Optimization}}},
+  author = {Song, Fenglong and Schwan, Roland and Chen, Yuwen and Jones, Colin},
+  year = 2025,
+  month = nov,
+  doi = {10.48550/arXiv.2511.00946},
+  abstract = {This paper presents an efficient parallel Cholesky factorization and triangular solve algorithm for the Karush-Kuhn-Tucker (KKT) systems arising in multistage optimization problems, with a focus on model predictive control and trajectory optimization for racing. The proposed approach directly parallelizes solving the KKT systems with block-tridiagonal-arrow KKT matrices on the linear algebra level arising in interior-point methods. The algorithm is implemented as a new backend of the PIQP solver and released as open source. Numerical experiments on the chain-of-masses benchmarks and a minimum curvature race line optimization problem demonstrate substantial performance gains compared to other state-of-the-art solvers.}
+}
+
+@misc{SPIMotorolaPDF,
+  title = {{{SPI Motorola}} \textbar{} {{PDF}}},
+  journal = {Scribd},
+  urldate = {2026-03-11},
+  abstract = {Scribd is the world's largest social reading and publishing site.},
+  howpublished = {https://www.scribd.com/document/886578930/SPI-Motorola},
+  langid = {english},
+  file = {/home/andrea/Zotero/storage/7Y2H7UCC/SPI-Motorola.html}
 }
 
 @article{stellatoOSQPOperatorSplitting2020,
@@ -1062,4 +1220,10 @@
   abstract = {Motion control is an important issue in robotics, which encompasses two typical control scenarios, repetitive point-to-point and dynamic random trajectory motion control. This brief proposes a dual-mode neuromorphic controller with on-chip learning. It can be configured in Adaptive Control Model (ACM) mode for repetitive point-to-point motion control and Spiking-Proportional-Integral-Derivative (S-PID) mode for random trajectory motion control. When operating ACM, the controller implements on-chip learning through the Prescribed Error Sensitivity (PES) rule, thereby enabling real-time synaptic weight updating via continuous error signal feedback. Thus, the controller can dynamically compensate for exogenous disturbances through learning, it achieves sub-millimeter accuracy and millisecond latency with external disturbances, yielding 2.9\textbackslash times and 2.0\textbackslash times enhancement of control precision and convergence speed over conventional approach. When performing S-PID, through event-driven error regulation and temporal spike encoding mechanisms inherent to the Spiking Neural Network (SNN), the Root Mean Squared Error (RMSE) and the Integrated Time Absolute Error (ITAE) of dynamic arbitrary trajectory motion are improved by at least 1.3\textbackslash times and 1.5\textbackslash times , respectively. The controller is simulated under 40-nm CMOS technology, occupying a core area of 0.93 mm2 and consuming 3.4 mW of power at a frequency of 50 MHz, satisfying the requirements of high control performance and low cost for different robot motion control tasks.},
   keywords = {Adaptation models,Computational modeling,Motion control,neural engineering framework (NEF),Neuromorphic control,Neuromorphics,on-chip learning,Process control,proportional-integral-derivative (PID),Robot Kinematics,robotics,Spiking neural networks,spiking neural networks (SNNs),System-on-chip},
   file = {/home/andrea/Zotero/storage/3TBW7QLZ/Zhang et al. - 2025 - A Dual-Mode Neuromorphic Controller With On-Chip Learning for Robot Motion Control.pdf}
+}
+
+@article{ZynqUltraScaleDevice2025,
+  title = {Zynq {{UltraScale}}+ {{Device Technical Reference Manual}}},
+  year = 2025,
+  file = {/home/andrea/Zotero/storage/9B7ICAN9/2025 - Zynq UltraScale+ Device Technical Reference Manual.pdf}
 }
