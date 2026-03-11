@@ -956,38 +956,20 @@ All experiments presented are conducted using the fixed-point implementation of 
 
 The first experiment evaluates trajectory tracking performance in the absence of state constraints. The objective is to compare the closed-loop behavior obtained using the FPGA-accelerated solver with that of the baseline TinyMPC implementation.
 
-Both controllers operate at a sampling rate of 
-500 Hz
-500Hz. In the TinyMPC configuration the controller uses a prediction horizon of 
-15
-15 steps and executes 
-2
-2 ADMM iterations within the available 
-2 ms
-2ms control period. In the FPGA configuration the controller uses a horizon of 
-20
-20 steps and is able to execute 
-28
-28 ADMM iterations within the same control period.
+Both controllers operate at a sampling rate of \(500\,\mathrm{Hz}\). In the TinyMPC configuration the controller uses a prediction horizon of \(15\) steps and executes \(2\) ADMM iterations within the available \(2\,\mathrm{ms}\) control period. In the FPGA configuration the controller uses a horizon of \(20\) steps and is able to execute \(28\) ADMM iterations within the same control period.
 
-The reference trajectory consists of a smooth figure-eight path in the 
-xy
-xy plane while maintaining a constant altitude. The maneuver requires continuous horizontal motion but does not approach actuator limits and does not impose additional constraints on the system.
+The reference trajectory consists of a smooth figure-eight path in the \(xy\) plane while maintaining a constant altitude. The maneuver requires continuous horizontal motion but does not approach actuator limits and does not impose additional constraints on the system.
 
 Because no state constraints are present, the resulting quadratic program remains relatively simple. The optimization problem can therefore be solved within the control period both by the FPGA-accelerated implementation and by the MCU-based TinyMPC solver. In this regime the computational demand of the MPC problem is moderate, and both implementations are expected to achieve similar closed-loop performance.
 
-Figure~\ref{fig:demo_unconstrained} shows the reference trajectory together with the executed trajectories obtained during the experiment. The left panel illustrates the vehicle motion in the 
-xy
-xy plane and provides a comparison between the reference figure-eight trajectory and the measured trajectories for the two controller configurations. The right panel shows a long-exposure photograph of the Crazyflie during the experiment, where the LEDs of the drone trace the executed figure-eight path.
+Figure~\ref{fig:demo_unconstrained} shows the reference trajectory together with the executed trajectories obtained during the experiment. The left panel illustrates the vehicle motion in the \(xy\) plane and provides a comparison between the reference figure-eight trajectory and the measured trajectories for the two controller configurations. The right panel shows a long-exposure photograph of the Crazyflie during the experiment, where the LEDs of the drone trace the executed figure-eight path.
 
 \begin{figure}[H]
 \centering
 \includegraphics[height=7cm]{plots/figure8_trajectory_figures/figures/tinympc_vs_fpga_traj_1_xy_overlay_aligned.png}
 \hspace{0.02\linewidth}
 \includegraphics[height=7cm]{plots/longExposureCroppedRotated.png}
-\caption{Unconstrained figure-eight trajectory tracking experiment. Left: overlay of the reference trajectory and the executed trajectories obtained with the TinyMPC and FPGA-based controllers in the 
-xy
-xy plane. Right: long-exposure photograph of the Crazyflie executing the maneuver.}
+\caption{Unconstrained figure-eight trajectory tracking experiment. Left: overlay of the reference trajectory and the executed trajectories obtained with the TinyMPC and FPGA-based controllers in the \(xy\) plane. Right: long-exposure photograph of the Crazyflie executing the maneuver.}
 \label{fig:demo_unconstrained}
 \end{figure}
 
@@ -995,18 +977,14 @@ During the initial evaluation of this experiment it was observed that the primar
 
 A series of parameter studies indicated that aerodynamic drag was the dominant source of the discrepancy, while the influence of other parameters was comparatively small. The quadrotor model used by the controller was therefore extended to include a drag term. After introducing this modification the trajectory tracking performance improved significantly.
 
-Figure~\ref{fig:demo_unconstrained_patched} shows the results obtained after incorporating aerodynamic drag into the system model. The left panel reports the motion capture trajectories projected in the 
-xy
-xy plane together with the reference figure-eight trajectory. The improvement with respect to the previous model is visible for both implementations. The right panel shows a long-exposure photograph of the Crazyflie executing the same maneuver with the updated model.
+Figure~\ref{fig:demo_unconstrained_patched} shows the results obtained after incorporating aerodynamic drag into the system model. The left panel reports the motion capture trajectories projected in the \(xy\) plane together with the reference figure-eight trajectory. The improvement with respect to the previous model is visible for both implementations. The right panel shows a long-exposure photograph of the Crazyflie executing the same maneuver with the updated model.
 
 \begin{figure}[H]
 \centering
 \includegraphics[height=7cm]{plots/figure8_trajectory_figures/figures/fpga_patched_vs_tinympc_patched_xy_overlay_aligned.png}
 \hspace{0.02\linewidth}
 \includegraphics[height=7cm]{plots/longExposureCroppedRotated_patched.png}
-\caption{Unconstrained figure-eight trajectory tracking after incorporating aerodynamic drag in the model. Left: overlay of the reference trajectory and the executed trajectories obtained with the TinyMPC and FPGA-based controllers in the 
-xy
-xy plane. Right: long-exposure photograph of the Crazyflie executing the maneuver.}
+\caption{Unconstrained figure-eight trajectory tracking after incorporating aerodynamic drag in the model. Left: overlay of the reference trajectory and the executed trajectories obtained with the TinyMPC and FPGA-based controllers in the \(xy\) plane. Right: long-exposure photograph of the Crazyflie executing the maneuver.}
 \label{fig:demo_unconstrained_patched}
 \end{figure}
 
