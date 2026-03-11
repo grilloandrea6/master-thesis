@@ -713,11 +713,11 @@ By setting the SPI at 12MHz clock, the whole transaction (sending current state 
 \label{chap:expev}
 \section{Solver Benchmarking}
 \label{sec:benchmarks}
-In this section we will evaluate the FPGA-based MPC controller.
+In this section we evaluate the FPGA-based MPC controller.
 
-The baseline chosen for comparison is TinyMPC, which is the state-of-the-art embedded MPC solver for the Crazyflie platform~\cite{nguyenModelPredictiveControl2021}. 
+The baseline chosen for comparison is TinyMPC, which is the state-of-the-art embedded MPC solver for the Crazyflie platform~\cite{nguyenModelPredictiveControl2021}. The FPGA accelerator achieves approximately \(15\times\) lower solve times and improves the energy--delay product by roughly \(200\times\) compared to the TinyMPC baseline, enabling substantially larger iteration budgets and longer prediction horizons within the same control period.
 
-First, we evaluate the FPGA implementation in terms of latency, real-time feasibility and energy-delay product across a range of operating points defined by the prediction horizon \(H\) and the ADMM iteration budget \(k\).
+First, we evaluate the FPGA implementation in terms of latency, real-time feasibility, and energy--delay product across a range of operating points defined by the prediction horizon \(H\) and the ADMM iteration budget \(k\).
 
 Then, we describe the real-world experimental setup used for onboard deployment and explicitly delimit which closed-loop quantitative outcomes are included in this manuscript.
 
