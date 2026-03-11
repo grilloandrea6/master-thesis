@@ -373,6 +373,7 @@ which leads to the linear system
 (H + \rho A^\top A)x^{k+1}
 =
 -q - A^\top y^k + \rho A^\top z^k .
+\label{eq:x-update}
 \end{equation}
 
 The coefficient matrix $(H + \rho A^\top A)$ remains constant across ADMM iterations and, in the case of linear MPC, across successive control problems.  
@@ -402,6 +403,7 @@ z^{k+1}
 \left(
 Ax^{k+1} + \frac{1}{\rho}y^k
 \right),
+\label{eq:z-update}
 \end{equation}
 where $\Pi_{[\ell,u]}(\cdot)$ denotes elementwise projection onto the interval.
 
@@ -412,6 +414,7 @@ Finally, the dual variable is updated according to
 y^{k+1}
 =
 y^k + \rho(Ax^{k+1} - z^{k+1}).
+\label{eq:y-update}
 \end{equation}
 
 Together, these steps define the standard ADMM iteration for solving quadratic programs with box constraints.
@@ -442,9 +445,9 @@ Algorithm~\ref{alg:mpc_admm_control} summarizes the overall structure of the con
 \State Warm-start optimization variables
 
 \While{not converged and time budget not exceeded}
-    \State $x$-update: solve for the predicted trajectory variables
-    \State $z$-update: project onto the constraint set
-    \State $y$-update: update the dual variables
+    \State $x$-update: solve for the predicted trajectory variables \hfill eq.~\eqref{eq:x-update}
+    \State $z$-update: project onto the constraint set \hfill eq.~\eqref{eq:z-update}
+    \State $y$-update: update the dual variables \hfill eq.~\eqref{eq:y-update}
 \EndWhile
 
 \State Extract first control input $u_0^\star$
