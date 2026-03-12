@@ -117,7 +117,7 @@ Az = b, \qquad Gz \le h \\
 \end{aligned}
 \end{equation}
 
-These conditions characterize optimal solutions and form the basis of many numerical algorithms used to solve quadratic programs.
+These conditions characterize optimal solutions and form the basis of many numerical algorithms used to solve quadratic programs~\cite{nocedalNumericalOptimization2006}.
 
 \section{Optimization Algorithms for Embedded MPC}
 
@@ -149,9 +149,10 @@ Unlike controllers such as PID or LQR, which compute control inputs through clos
 
 The computational cost of MPC depends on several factors, including the prediction horizon, the dimension of the system state, and the number of constraints. As these parameters increase, the complexity of the optimization problem grows, making real-time execution more challenging.
 
-Historically, MPC was first deployed in industrial process control applications where system dynamics were relatively slow and control cycles occurred on the order of seconds or minutes. In modern robotic systems, control frequencies can reach hundreds or thousands of Hertz, placing significantly stricter timing constraints on the optimization process.
+Historically, MPC was first deployed in industrial process control applications where system dynamics were relatively slow and control cycles occurred on the order of seconds or minutes~\cite{qinSurveyIndustrialModel2003}. In modern robotic systems, control frequencies can reach hundreds or thousands of Hertz, placing significantly stricter timing constraints on the optimization process~\cite{rawlingsModelPredictiveControl2017}.
 
-At the same time, improvements in single-thread CPU performance have slowed in recent years despite continued increases in transistor density. As a result, algorithmic efficiency and hardware-aware implementations are increasingly important for achieving real-time MPC performance.
+At the same time, improvements in single-thread CPU performance have slowed despite continued increases in transistor density, largely due to power and frequency scaling limits in modern processors~\cite{hillAmdahlsLawMulticore2008}. As a
+result, algorithmic efficiency and hardware-aware implementations are increasingly important for achieving real-time MPC performance.
 
 
 \begin{figure}[H]
@@ -185,6 +186,8 @@ Between the resource-constrained microcontroller implementations and high-throug
 
 \subsection{Emerging Computing Platforms}
 
-Emerging computing platforms, including neuromorphic processors and photonic computing systems, have also been investigated for accelerating optimization algorithms. These architectures offer alternative computational paradigms that may enable new approaches to solving optimization problems.
+Emerging computing platforms, including neuromorphic processors and photonic computing systems, have also been investigated for accelerating optimization algorithms~\cite{mangaloreNeuromorphicQuadraticProgramming2025}. These architectures offer alternative computational paradigms that may enable new approaches to solving optimization problems.
 
-Although promising, these technologies remain relatively immature and often require specialized programming models and hardware--software co-design.
+Neuromorphic processors, for example, implement networks of spiking neurons that communicate through asynchronous events and operate in a highly parallel and event-driven fashion~\cite{aimoneNeuromorphicComputingTheoretical2025, daviesLoihiNeuromorphicManycore2018}. Optimization algorithms can in some cases be mapped to neural dynamics, allowing the state evolution of the network to converge toward an optimal solution.
+
+Although promising, these technologies remain relatively immature and often require specialized programming models and hardware--software co-design. In particular, efficiently expressing conventional optimization algorithms on neuromorphic hardware typically requires significant reformulation of the algorithm to match the underlying neural computation model.
