@@ -142,11 +142,18 @@ The high degree of parallelism available in neuromorphic systems also enables mo
 
 While this formulation is appealing from an implementation perspective, it presents important limitations when applied to the structured quadratic programs arising in MPC. In particular, the matrix \(W_{\rho}\) must contain the inverse of the KKT matrix associated with the optimization problem. Although the KKT matrix itself typically exhibits a banded sparsity structure in MPC problems, its inverse is generally dense.
 
-In practice, the inverse matrix contains very few zero entries even when the original KKT matrix is highly sparse. As a result, the corresponding neural network connectivity becomes dense.
+In practice, the inverse matrix contains very few zero entries even when the original KKT matrix is highly sparse. As a result, the corresponding neural network connectivity becomes dense. Moreover, the inverse of the KKT matrix appears repeatedly in the construction of the larger matrix, as illustrated in Figure~\ref{fig:sparsityPattern}, which shows the resulting sparsity pattern.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\linewidth]{images/W_4_sparsity.png}
+\caption{Sparsity pattern of the matrix \(W_\rho\).}
+\label{fig:sparsityPattern}
+\end{figure}
 
 Neuromorphic architectures derive much of their efficiency from sparse communication and event-driven execution. In spiking neural networks, neurons transmit information only when spikes occur, and the associated communication cost is proportional to the number of active synaptic connections. When connectivity patterns are sparse, only a limited subset of neurons and synapses participate in each computation step, reducing both communication overhead and energy consumption. In contrast, dense connectivity patterns require large numbers of synaptic interactions to be evaluated at each update, effectively removing the sparsity that enables efficient event-driven execution. As a result, dense linear transformations behave similarly to conventional dense neural network layers, limiting the potential advantages of neuromorphic hardware for such workloads.
 
-Furthermore, collapsing the entire ADMM iteration into a single linear operator increases the dimensionality of the transformation. For a problem with \(N\) decision variables and \(N_c\) constraints, the resulting transformation involves a matrix of dimension approximately \(2N + N_c\). These considerations motivate the exploration of alternative mappings that preserve the structured sparsity of the underlying optimization problem.
+Furthermore, collapsing the entire ADMM iteration into a single linear operator increases the dimensionality of the transformation. For a problem with \(N\) decision variables and \(N_c\) constraints, the resulting transformation involves a matrix of dimension approximately \(N + 2N_c\). These considerations motivate the exploration of alternative mappings that preserve the structured sparsity of the underlying optimization problem.
 
 \section{Mapping Structured Optimization Algorithms}
 
