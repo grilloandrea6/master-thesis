@@ -5,11 +5,12 @@
 
 Model Predictive Control (MPC) is a control strategy that computes control inputs by solving a constrained optimal control problem over a finite prediction horizon. At each sampling instant, the controller predicts the future evolution of the system using a dynamical model and selects a sequence of control inputs that minimizes a cost function while satisfying constraints on states and inputs.
 
-Only the first control input of the optimal sequence is applied to the system. At the next sampling instant, the optimization problem is solved again using updated state measurements. This strategy, commonly referred to as \textit{receding horizon control}, allows the controller to continuously adapt to disturbances and modeling errors while explicitly accounting for system constraints.
+Only the first control input of the optimal sequence is applied to the system. At the next sampling instant, the optimization problem is solved again using updated state measurements. This strategy, commonly referred to as \textit{receding horizon control}, allows the controller to continuously adapt to disturbances and modeling errors while explicitly accounting for system constraints~\cite{mayneConstrainedModelPredictive2000,rawlingsModelPredictiveControl2017,camachoModelPredictiveControl2007}.
 
 MPC is particularly attractive for robotic systems and safety-critical applications because constraints can be incorporated directly into the control design. These constraints may represent actuator limits, safety boundaries, or physical restrictions of the system.
 
 \subsection{System Modeling for MPC}
+\label{sec:background_system_modeling}
 
 The prediction model used by MPC is typically expressed in discrete-time state-space form
 
@@ -23,6 +24,7 @@ For many control applications, the dynamics can be approximated using a linear t
 
 \begin{equation}
 x_{k+1} = A x_k + B u_k
+\label{eq:background_lti_model}
 \end{equation}
 
 where $A \in \mathbb{R}^{n \times n}$ and $B \in \mathbb{R}^{n \times m}$ are the system matrices.
@@ -47,15 +49,11 @@ x_{k+1} = f_d(x_k,u_k), \quad x_0 = \hat{x}_k \\
 
 Here $\ell(\cdot)$ and $\ell_f(\cdot)$ denote the stage and terminal cost functions, $\hat{x}_k$ is the estimated system state at the current sampling instant, and $\mathcal{X}$ and $\mathcal{U}$ represent admissible sets for states and inputs.
 
-When the system dynamics are linear, the model can be written as
-
-\begin{equation}
-x_{k+1} = A x_k + B u_k .
-\end{equation}
+When the system dynamics are linear, the model takes the standard discrete-time state-space form given in \eqref{eq:background_lti_model}.
 
 Even when the true system is nonlinear, it is common to approximate the dynamics using a linear model obtained by linearizing the system around a nominal operating point. The resulting linear time-invariant approximation can provide sufficient accuracy for control within a limited operating region.
 
-If the dynamics are linear, the cost function is quadratic, and the constraints are convex, the MPC problem becomes a convex quadratic program of the form
+If the dynamics are linear, the cost function is quadratic, and \(\mathcal{X},\mathcal{U}\) are convex polytopes, the MPC problem becomes a convex quadratic program of the form
 
 \begin{equation}
 \begin{aligned}
@@ -67,7 +65,9 @@ x_{k+1} = A x_k + B u_k, \\
 \end{aligned}
 \end{equation}
 
-This formulation results in a convex optimization problem that can be solved efficiently using quadratic programming algorithms.
+Where $Q$, $R$, and $P$ denote the state, input, and terminal-state weighting matrices, respectively.
+
+This formulation results in a convex optimization problem that can be solved efficiently using quadratic programming algorithms~\cite{nocedalNumericalOptimization2006, boydConvexOptimization2004}.
 
 \section{Quadratic Programs in MPC}
 
@@ -82,7 +82,7 @@ Many MPC formulations ultimately require solving a quadratic program (QP) of the
 \label{standardQP}
 \end{equation}
 
-Here $z$ represents the stacked vector of decision variables. If the matrix $H$ is positive semidefinite, the problem is convex and admits a globally optimal solution.
+Here $z$ denotes the stacked vector of decision variables. The terms $H$ and $q$ define the quadratic and linear components of the objective function, respectively. The matrices $G$ and $A$ together with the vectors $h$ and $b$ encode the inequality and equality constraints of the optimization problem. If the matrix $H$ is positive semidefinite, the problem is convex and any local optimum is also globally optimal.
 
 \subsection{Optimality Conditions}
 
@@ -131,7 +131,7 @@ However, the computational complexity can vary significantly depending on the nu
 
 \subsection{Interior-Point Methods}
 
-Interior-point methods handle inequality constraints using barrier functions and solve a sequence of Newton systems that converge to the optimal solution. These methods provide strong theoretical guarantees and are widely used in general-purpose optimization solvers.
+Interior-point methods handle inequality constraints using barrier functions and solve a sequence of Newton systems that converge to the optimal solution. These methods provide strong theoretical guarantees and are widely used in general-purpose optimization solvers~\cite{schwanPIQPProximalInteriorPoint2023}.
 
 However, their application in embedded settings is often limited by the computational and memory requirements associated with solving large Karush–Kuhn–Tucker (KKT) systems at each iteration. In addition, interior-point methods are generally less amenable to efficient warm-starting and fixed-iteration execution, which makes them less suitable for real-time control applications on resource-constrained platforms.
 
