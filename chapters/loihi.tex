@@ -7,7 +7,7 @@ Neuromorphic computing has recently emerged as a promising paradigm for energy-e
 
 These characteristics are particularly appealing for embedded robotics. Small robotic platforms, such as micro aerial vehicles, operate under strict constraints on power consumption, computation, and memory bandwidth. As a result, deploying computationally demanding algorithms such as model predictive control (MPC) directly onboard these platforms remains challenging.
 
-Recent advances in neuromorphic processors have opened the possibility of executing more complex algorithms on highly energy-efficient hardware. Modern systems such as Intel's Loihi platform demonstrate that large networks of programmable spiking neurons can be implemented directly in silicon while maintaining low power consumption~\cite{daviesLoihiNeuromorphicManycore2018}. These architectures have primarily been developed for artificial intelligence applications, but their computational model may also be relevant for optimization-based control.
+Recent advances in neuromorphic processors have opened the possibility of executing more complex algorithms on highly energy-efficient hardware. Modern systems such as Intel's Loihi~2 platform demonstrate that large networks of programmable spiking neurons can be implemented directly in silicon while maintaining low power consumption~\cite{daviesLoihiNeuromorphicManycore2018}. These architectures have primarily been developed for artificial intelligence applications, but their computational model may also be relevant for optimization-based control.
 
 Several recent works have begun to investigate the use of neuromorphic systems for control and optimization tasks. Neuromorphic controllers based on spiking neural networks have been proposed for robotic motion control, demonstrating that event-driven neural architectures can implement control laws with low energy consumption and real-time operation~\cite{zhangDualModeNeuromorphicController2025}. In addition, neuromorphic formulations of optimization algorithms have been explored for solving quadratic programs arising in MPC. For example, Mangalore et al.~\cite{mangaloreNeuromorphicQuadraticProgramming2025} propose a neuromorphic implementation of quadratic programming on Intel's Loihi~2 platform and report improvements in energy-delay product compared to conventional CPU and GPU solvers. Other works investigate the integration of spiking neural networks within adaptive or nonlinear MPC frameworks~\cite{halalyContinuousAdaptiveNonlinear2024}.
 
@@ -53,7 +53,7 @@ These characteristics suggest that algorithms based on sparse connectivity and l
 
 \subsection{Data Representation on Loihi 2}
 
-A key challenge when working with Loihi 2 is its unconventional data representation. Unlike standard CPUs and GPUs that use floating-point arithmetic with uniform precision, Loihi 2 relies on fixed-point arithmetic and discrete spike events. This approach allows for highly energy-efficient computation but requires careful design to preserve numerical accuracy.
+A key challenge when working with Loihi 2 is its unconventional data representation. Unlike standard CPUs and GPUs that use floating-point arithmetic with uniform precision, Loihi~2 relies on fixed-point arithmetic and discrete spike events. This approach allows for highly energy-efficient computation but requires careful design to preserve numerical accuracy.
 
 The main components of Loihi 2 data representation are:
 
@@ -64,7 +64,7 @@ The main components of Loihi 2 data representation are:
         \item Refractory state: indicating if the neuron is temporarily unable to spike.
         \item Synaptic traces: capturing temporal information for learning or dynamics.
     \end{itemize}
-    The 24-bit signed range, $[-2^{23}, 2^{23}-1]$, provides sufficient precision for most neural computations while keeping memory usage low. By maintaining local state, Loihi 2 reduces the need for frequent access to external memory, which improves both latency and energy efficiency.
+    The 24-bit signed range, $[-2^{23}, 2^{23}-1]$, provides sufficient precision for most neural computations while keeping memory usage low. By maintaining local state, Loihi~2 reduces the need for frequent access to external memory, which improves both latency and energy efficiency.
 
     \item \textbf{Synaptic Weights:} Weights are stored using a mantissa-exponent format:
     \begin{itemize}
@@ -83,7 +83,7 @@ The main components of Loihi 2 data representation are:
     \[
         y = A x,
     \]
-    where \(A\) is a synaptic weight matrix and \(x\) is a vector of spikes from the previous layer. If \(A\) has a large dynamic range, it can be partitioned into up to 16 exponent groups. The input vector \(x\) may consist of spikes with up to 32-bit precision. Using the mantissa-exponent format for weights and integer spikes for inputs, Loihi 2 can perform high-dynamic-range operations efficiently without floating-point arithmetic. This motivates algorithmic designs that carefully consider precision limits, particularly for optimization-based tasks such as linear MPC.
+    where \(A\) is a synaptic weight matrix and \(x\) is a vector of spikes from the previous layer. If \(A\) has a large dynamic range, it can be partitioned into up to 16 exponent groups. The input vector \(x\) may consist of spikes with up to 32-bit precision. Using the mantissa-exponent format for weights and integer spikes for inputs, Loihi~2 can perform high-dynamic-range operations efficiently without floating-point arithmetic. This motivates algorithmic designs that carefully consider precision limits, particularly for optimization-based tasks such as linear MPC.
 \end{itemize}
 
 While this representation enables efficient execution, it also introduces quantization constraints that must be considered when implementing numerical algorithms.
