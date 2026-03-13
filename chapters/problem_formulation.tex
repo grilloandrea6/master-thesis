@@ -322,7 +322,7 @@ Although ADMM is a first-order method, it is often highly effective when the res
 \subsection{Application to Quadratic Programs}
 \label{ADMMforQPs}
 
-Consider the quadratic program introduced in Section~\ref{standardQP}:
+Consider the quadratic program introduced in~\ref{standardQP}:
 \begin{equation}
 \begin{aligned}
 \min_x \quad & \tfrac{1}{2} x^\top H x + q^\top x \\
@@ -439,9 +439,9 @@ Algorithm~\ref{alg:mpc_admm_control} summarizes the overall structure of the con
 
 \While{controller is running}
 \State Acquire current state estimate $x_{\mathrm{est}}$ from the estimator
-\State Acquire current reference setpoint $r$
+\State Acquire current reference setpoint $q$
 \State Update the initial-condition constraint $x_0 = x_{\mathrm{est}}$
-\State Update the reference-dependent terms using $r$
+\State Update the reference-dependent terms using $q$
 \State Warm-start optimization variables
 
 \While{not converged and time budget not exceeded}
