@@ -93,6 +93,31 @@ def save(fig: plt.Figure, name: str) -> None:
     plt.close(fig)
 
 
+def padded_limits(values: list[float], pad_frac: float = 0.05) -> tuple[float, float]:
+    lo = min(values)
+    hi = max(values)
+    span = hi - lo
+    pad = span * pad_frac if span > 0 else max(abs(hi) * pad_frac, 1.0)
+    return lo - pad, hi + pad
+
+
+def add_spillover_legend(ax: plt.Axes) -> None:
+    handles = [
+        plt.Line2D([], [], marker="o", linewidth=2.1, color="#1f77b4", label="BRAM"),
+        plt.Line2D([], [], marker="o", linewidth=2.1, color="#ff7f0e", label="LUT"),
+        plt.Line2D([], [], marker="o", linewidth=2.1, color="#2ca02c", label="DSP"),
+        plt.Line2D([], [], linestyle="--", linewidth=1.2, color="#b22222", label="100% limit"),
+    ]
+    ax.legend(
+        handles=handles,
+        frameon=False,
+        fontsize=8,
+        loc="upper left",
+        bbox_to_anchor=(0.25, 0.25),
+        borderaxespad=0.0,
+    )
+
+
 def plot_resource_k10(
     float_k10: list[dict[str, object]], fixed_k10: list[dict[str, object]]
 ) -> None:
@@ -148,10 +173,28 @@ def plot_resource_headroom(float_rows: list[dict[str, object]], fixed_rows: list
 
 
 def plot_spillover_vs_h_maxk(float_rows: list[dict[str, object]], fixed_rows: list[dict[str, object]]) -> None:
+    plot_spillover_vs_h_maxk_stage(
+        float_rows,
+        fixed_rows,
+        stage="all",
+        name="02_resource_spillover_h_maxk.png",
+    )
+
+
+def plot_spillover_vs_h_maxk_stage(
+    float_rows: list[dict[str, object]],
+    fixed_rows: list[dict[str, object]],
+    stage: str,
+    name: str,
+) -> None:
     def max_series(rows: list[dict[str, object]], field: str) -> dict[int, float]:
         return max_by_h(rows, field)
 
     h = sorted({int(r["horizon"]) for r in float_rows})
+    all_vals: list[float] = []
+    for rows in [float_rows, fixed_rows]:
+        for field in ["bram_tile_util_pct", "slice_luts_util_pct", "dsps_util_pct"]:
+            all_vals.extend(max_series(rows, field).values())
 
     fig, axes = plt.subplots(1, 2, figsize=(12.0, 4.6), sharey=True, sharex=True)
     for ax, rows, title in [
@@ -160,19 +203,106 @@ def plot_spillover_vs_h_maxk(float_rows: list[dict[str, object]], fixed_rows: li
     ]:
         bram_m = max_series(rows, "bram_tile_util_pct")
         lut_m = max_series(rows, "slice_luts_util_pct")
-        lutram_m = max_series(rows, "lut_as_mem_util_pct")
+        dsp_m = max_series(rows, "dsps_util_pct")
 
-        ax.plot(h, [bram_m[x] for x in h], marker="o", linewidth=2.1, color="#1f77b4", label="BRAM (max over k)")
-        ax.plot(h, [lut_m[x] for x in h], marker="o", linewidth=2.1, color="#ff7f0e", label="LUT (max over k)")
-        ax.plot(h, [lutram_m[x] for x in h], marker="o", linewidth=2.1, color="#2ca02c", label="LUTRAM (max over k)")
+        if stage == "all":
+            ax.plot(h, [bram_m[x] for x in h], marker="o", linewidth=2.1, color="#1f77b4", label="BRAM")
+            ax.plot(h, [lut_m[x] for x in h], marker="o", linewidth=2.1, color="#ff7f0e", label="LUT")
+            ax.plot(h, [dsp_m[x] for x in h], marker="o", linewidth=2.1, color="#2ca02c", label="DSP")
         ax.axhline(100.0, color="#b22222", linestyle="--", linewidth=1.2, label="100% limit")
         ax.set_title(title)
         ax.set_xlabel("Horizon H")
+        ax.set_xlim(*padded_limits(h))
+        ax.set_ylim(0.0, padded_limits(all_vals)[1])
         ax.grid(True, alpha=0.3)
 
     axes[0].set_ylabel("Utilization [%]")
-    axes[0].legend(frameon=False, fontsize=8)
-    save(fig, "02_resource_spillover_h_maxk.png")
+    add_spillover_legend(axes[0])
+    save(fig, name)
+
+
+def plot_spillover_presentation_builds(float_rows: list[dict[str, object]], fixed_rows: list[dict[str, object]]) -> None:
+    plot_spillover_vs_h_maxk_stage(
+        float_rows,
+        fixed_rows,
+        stage="empty",
+        name="02_resource_spillover_h_maxk_empty.png",
+    )
+    plot_spillover_vs_h_maxk_stage(
+        float_rows,
+        fixed_rows,
+        stage="all",
+        name="02_resource_spillover_h_maxk_all.png",
+    )
+
+
+def plot_spillover_fixed_bram_lut(fixed_rows: list[dict[str, object]]) -> None:
+    plot_spillover_fixed_bram_lut_stage(
+        fixed_rows,
+        stage="all",
+        name="02_resource_spillover_fixed_bram_lut.png",
+    )
+
+
+def plot_spillover_fixed_bram_lut_stage(
+    fixed_rows: list[dict[str, object]],
+    stage: str,
+    name: str,
+) -> None:
+    h = sorted({int(r["horizon"]) for r in fixed_rows})
+    bram_m = max_by_h(fixed_rows, "bram_tile_util_pct")
+    lut_m = max_by_h(fixed_rows, "slice_luts_util_pct")
+    all_vals = list(bram_m.values()) + list(lut_m.values())
+
+    fig, ax = plt.subplots(figsize=(6.4, 4.6))
+    if stage == "all":
+        ax.plot(h, [bram_m[x] for x in h], marker="o", linewidth=2.1, color="#1f77b4", label="BRAM")
+        ax.plot(h, [lut_m[x] for x in h], marker="o", linewidth=2.1, color="#ff7f0e", label="LUT")
+    ax.set_xlabel("Horizon H")
+    ax.set_ylabel("Utilization [%]")
+    ax.set_xlim(*padded_limits(h))
+    ax.set_ylim(0.0, padded_limits(all_vals)[1])
+    ax.grid(True, alpha=0.3)
+    handles = [
+        plt.Line2D([], [], marker="o", linewidth=2.1, color="#1f77b4", label="BRAM"),
+        plt.Line2D([], [], marker="o", linewidth=2.1, color="#ff7f0e", label="LUT"),
+    ]
+    ax.legend(handles=handles, frameon=False, loc="upper left")
+    save(fig, name)
+
+
+def plot_spillover_fixed_bram_lut_presentation_builds(fixed_rows: list[dict[str, object]]) -> None:
+    plot_spillover_fixed_bram_lut_stage(
+        fixed_rows,
+        stage="empty",
+        name="02_resource_spillover_fixed_bram_lut_empty.png",
+    )
+    plot_spillover_fixed_bram_lut_stage(
+        fixed_rows,
+        stage="all",
+        name="02_resource_spillover_fixed_bram_lut_all.png",
+    )
+
+
+def plot_spillover_fixed_bram_only(fixed_rows: list[dict[str, object]]) -> None:
+    h = sorted({int(r["horizon"]) for r in fixed_rows})
+    bram_m = max_by_h(fixed_rows, "bram_tile_util_pct")
+    lut_m = max_by_h(fixed_rows, "slice_luts_util_pct")
+    all_vals = list(bram_m.values()) + list(lut_m.values())
+
+    fig, ax = plt.subplots(figsize=(6.4, 4.6))
+    ax.plot(h, [bram_m[x] for x in h], marker="o", linewidth=2.1, color="#1f77b4", label="BRAM")
+    ax.set_xlabel("Horizon H")
+    ax.set_ylabel("Utilization [%]")
+    ax.set_xlim(*padded_limits(h))
+    ax.set_ylim(0.0, padded_limits(all_vals)[1])
+    ax.grid(True, alpha=0.3)
+    handles = [
+        plt.Line2D([], [], marker="o", linewidth=2.1, color="#1f77b4", label="BRAM"),
+        plt.Line2D([], [], marker="o", linewidth=2.1, color="#ff7f0e", label="LUT"),
+    ]
+    ax.legend(handles=handles, frameon=False, loc="upper left")
+    save(fig, "02_resource_spillover_fixed_bram_only.png")
 
 
 def build_energy_table(
@@ -224,40 +354,74 @@ def build_energy_table(
 
 
 def plot_energy_curves(table: list[dict[str, float]]) -> None:
+    plot_energy_curves_stage(table, stage="all", name="03_energy_vs_h_k10.png")
+
+
+def plot_energy_curves_stage(table: list[dict[str, float]], stage: str, name: str) -> None:
     h = [int(r["horizon"]) for r in table]
     tiny_e = [float(r["tiny_energy_uj"]) for r in table]
     fl_e = [float(r["float_energy_uj"]) for r in table]
     fx_e = [float(r["fixed_energy_uj"]) for r in table]
+    all_vals = tiny_e + fl_e + fx_e
 
     fig, ax = plt.subplots(figsize=(8.6, 5.0))
-    ax.plot(h, tiny_e, marker="o", linewidth=2.2, color=SRC_COLORS["tiny"], label=f"TinyMPC estimate ({STM32_POWER_W_EST:.3f} W MCU)")
-    ax.plot(h, fl_e, marker="o", linewidth=2.2, color=SRC_COLORS["float"], label="FPGA float")
-    ax.plot(h, fx_e, marker="o", linewidth=2.2, color=SRC_COLORS["fixed"], label="FPGA fixed")
+    if stage in {"tinympc", "all"}:
+        ax.plot(h, tiny_e, marker="o", linewidth=2.2, color=SRC_COLORS["tiny"], label=f"TinyMPC (MCU)")
+    if stage == "all":
+        ax.plot(h, fl_e, marker="o", linewidth=2.2, color=SRC_COLORS["float"], label="FPGA float")
+        ax.plot(h, fx_e, marker="o", linewidth=2.2, color=SRC_COLORS["fixed"], label="FPGA fixed")
     ax.set_xlabel("Horizon H")
     ax.set_ylabel(f"Energy per solve at k={K_FOCUS} [uJ]")
+    ax.set_xlim(*padded_limits(h))
+    ax.set_ylim(0.0, padded_limits(all_vals)[1])
     ax.grid(True, alpha=0.3)
-    ax.legend(frameon=False)
+    handles = [
+        plt.Line2D([], [], marker="o", linewidth=2.2, color=SRC_COLORS["tiny"], label=f"TinyMPC (MCU)"),
+        plt.Line2D([], [], marker="o", linewidth=2.2, color=SRC_COLORS["float"], label="FPGA float"),
+        plt.Line2D([], [], marker="o", linewidth=2.2, color=SRC_COLORS["fixed"], label="FPGA fixed"),
+    ]
+    ax.legend(handles=handles, frameon=False, loc="upper left")
     ax.set_title("Energy per solve comparison")
-    save(fig, "03_energy_vs_h_k10.png")
+    save(fig, name)
 
 
 def plot_edp_curves(table: list[dict[str, float]]) -> None:
+    plot_edp_curves_stage(table, stage="all", name="04_edp_vs_h_k10.png")
+
+
+def plot_edp_curves_stage(table: list[dict[str, float]], stage: str, name: str) -> None:
     h = [int(r["horizon"]) for r in table]
     tiny_edp = [float(r["tiny_edp_uj_us"]) for r in table]
     fl_edp = [float(r["float_edp_uj_us"]) for r in table]
     fx_edp = [float(r["fixed_edp_uj_us"]) for r in table]
+    all_vals = tiny_edp + fl_edp + fx_edp
 
     fig, ax = plt.subplots(figsize=(8.6, 5.0))
-    ax.plot(h, tiny_edp, marker="o", linewidth=2.2, color=SRC_COLORS["tiny"], label="TinyMPC estimate")
-    ax.plot(h, fl_edp, marker="o", linewidth=2.2, color=SRC_COLORS["float"], label="FPGA float")
-    ax.plot(h, fx_edp, marker="o", linewidth=2.2, color=SRC_COLORS["fixed"], label="FPGA fixed")
+    if stage in {"tinympc", "all"}:
+        ax.plot(h, tiny_edp, marker="o", linewidth=2.2, color=SRC_COLORS["tiny"], label="TinyMPC (MCU)")
+    if stage == "all":
+        ax.plot(h, fl_edp, marker="o", linewidth=2.2, color=SRC_COLORS["float"], label="FPGA float")
+        ax.plot(h, fx_edp, marker="o", linewidth=2.2, color=SRC_COLORS["fixed"], label="FPGA fixed")
     ax.set_yscale("log")
     ax.set_xlabel("Horizon H")
     ax.set_ylabel(f"EDP at k={K_FOCUS} [uJ*us] (log scale)")
+    ax.set_xlim(*padded_limits(h))
+    ax.set_ylim(min(all_vals) * 0.9, max(all_vals) * 1.1)
     ax.grid(True, alpha=0.3, which="both")
-    ax.legend(frameon=False)
+    handles = [
+        plt.Line2D([], [], marker="o", linewidth=2.2, color=SRC_COLORS["tiny"], label="TinyMPC estimate"),
+        plt.Line2D([], [], marker="o", linewidth=2.2, color=SRC_COLORS["float"], label="FPGA float"),
+        plt.Line2D([], [], marker="o", linewidth=2.2, color=SRC_COLORS["fixed"], label="FPGA fixed"),
+    ]
+    ax.legend(handles=handles, frameon=False, loc="upper left")
     ax.set_title("Energy-delay product comparison")
-    save(fig, "04_edp_vs_h_k10.png")
+    save(fig, name)
+
+
+def plot_energy_edp_presentation_builds(table: list[dict[str, float]]) -> None:
+    for stage in ["empty", "tinympc", "all"]:
+        plot_energy_curves_stage(table, stage=stage, name=f"03_energy_vs_h_k10_{stage}.png")
+        plot_edp_curves_stage(table, stage=stage, name=f"04_edp_vs_h_k10_{stage}.png")
 
 
 def plot_improvement_ratios(table: list[dict[str, float]]) -> None:
@@ -357,15 +521,20 @@ def main() -> int:
     float_k10 = rows_by_k(float_rows, K_FOCUS)
     fixed_k10 = rows_by_k(fixed_rows, K_FOCUS)
 
-    plot_resource_k10(float_k10, fixed_k10)
+    # plot_resource_k10(float_k10, fixed_k10)
     plot_spillover_vs_h_maxk(float_rows, fixed_rows)
+    plot_spillover_presentation_builds(float_rows, fixed_rows)
+    plot_spillover_fixed_bram_lut(fixed_rows)
+    plot_spillover_fixed_bram_lut_presentation_builds(fixed_rows)
+    plot_spillover_fixed_bram_only(fixed_rows)
 
     energy_table = build_energy_table(tiny_k10, float_k10, fixed_k10)
     plot_energy_curves(energy_table)
     plot_edp_curves(energy_table)
-    plot_improvement_ratios(energy_table)
-    write_energy_table(energy_table)
-    write_summary(energy_table, float_rows, fixed_rows)
+    plot_energy_edp_presentation_builds(energy_table)
+    # plot_improvement_ratios(energy_table)
+    # write_energy_table(energy_table)
+    # write_summary(energy_table, float_rows, fixed_rows)
 
     print(f"Wrote results to: {OUTDIR}")
     return 0
